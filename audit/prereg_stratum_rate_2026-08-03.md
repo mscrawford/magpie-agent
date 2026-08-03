@@ -131,3 +131,35 @@ must not be reported as either vindication or refutation.
 
 `review_status: unreviewed` on any number this round produces, per invariant 15, until an
 independent session re-derives it from the raw artifacts.
+
+---
+
+## RUN STATUS — HALTED 2026-08-03 (compute budget)
+
+Round 61 was launched (`wf_a06aeb86-3aa`) and **stopped during the Enumerate phase** at
+Mike's instruction: compute unavailable until the following week. **No defect rate exists
+for this round and none may be inferred from anything below.**
+
+**Salvaged** (`audit/archive/rounds/round61_depth/PARTIAL_enumerate_salvage.json`): 2 of 3
+claim ledgers — the denominators, which are the expensive part of Enumerate.
+
+```
+modules/module_21.md   total_checkable = 371 claims   (11 classes)
+modules/module_59.md   total_checkable = 272 claims   (11 classes)
+modules/module_35.md   agent started, killed before returning — NOT salvaged
+```
+
+**What this does and does not license.** It fixes two of the three denominators, so the
+pooled n for a resumed round is already ~643 + module_35. That is *better* than the
+pre-registration's estimate of 300–500 pooled claims, which strengthens the power clause:
+at n≈900 the design separates "near 5.6%" from "near 20%" comfortably. It says **nothing**
+about defect density — no lens ran, no refuter ran.
+
+**The pre-registration above stands unmodified.** Prediction, decision rules, power clause
+and coverage requirement were all committed before any agent was dispatched (`ffd8673`) and
+are unchanged by this halt. Resuming does not re-open them.
+
+**To resume** (next week, per Mike): re-invoke with `resumeFromRunId: 'wf_a06aeb86-3aa'`
+**and the full args payload** — a resume replays cached agent results but does **not**
+restore `args`, which is precisely the failure the workflow's vacuity guard was written
+for after it produced an all-zero matrix that read as "the corpus is clean".

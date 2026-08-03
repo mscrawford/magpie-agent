@@ -1,0 +1,55 @@
+{
+ "_meta": {
+  "status": "PARTIAL \u2014 round 61 was STOPPED for compute budget on 2026-08-03, mid-Enumerate.",
+  "what_this_is": "Salvaged claim ledgers (the Enumerate phase: per-doc claim counts by class = the DENOMINATORS). No audit lenses, no refutation, no measurement ran. There is NO defect rate here and none may be inferred.",
+  "run_id": "wf_a06aeb86-3aa",
+  "prereg": "audit/prereg_stratum_rate_2026-08-03.md",
+  "completed": [
+   "modules/module_21.md",
+   "modules/module_59.md"
+  ],
+  "not_completed": [
+   "modules/module_35.md (enumerate agent started, killed before returning)"
+  ],
+  "resume": "Workflow({scriptPath: audit/tools/doc_depth_audit.workflow.js, resumeFromRunId: 'wf_a06aeb86-3aa'}) PLUS the full args payload \u2014 a resume does NOT restore args (the vacuity guard exists because of exactly that).",
+  "caution": "Cached agent results may themselves be empty; inspect the journal before assuming recovery."
+ },
+ "ledgers": {
+  "modules/module_59.md": {
+   "by_class": {
+    "attribution_declare": 10,
+    "attribution_populate": 9,
+    "attribution_read": 14,
+    "citation": 12,
+    "formula": 48,
+    "default_value": 23,
+    "realization": 7,
+    "mechanism": 69,
+    "data_flow_direction": 13,
+    "set_membership": 23,
+    "other": 44
+   },
+   "doc": "/Users/turnip/Documents/Work/Workspace/magpie/magpie-agent/modules/module_59.md",
+   "notes": "Extraction only, not verified. Near-verbatim repeats within a doc region counted once; doc-flagged double-statements (e.g. \"9 modules\" in QuickRef+Summary) counted twice. Excluded: \"Reality:\" prose, risk/centrality labels, hypothetical config recipes.",
+   "total_checkable": 272
+  },
+  "modules/module_21.md": {
+   "by_class": {
+    "attribution_declare": 33,
+    "attribution_populate": 9,
+    "attribution_read": 5,
+    "citation": 65,
+    "formula": 22,
+    "default_value": 29,
+    "realization": 1,
+    "mechanism": 66,
+    "data_flow_direction": 22,
+    "set_membership": 43,
+    "other": 76
+   },
+   "doc": "/Users/turnip/Documents/Work/Workspace/magpie/magpie-agent/modules/module_21.md",
+   "total_checkable": 371,
+   "notes": "Counts each distinct assertion occurrence, incl. cross-section restatements (equation counts, PR#866 changes, s21_cost_import=1500 etc. repeat 3-5x, each counted). Table rows/compound sentences split into sub-claims by module/dims/units/value. Advice and pure rationale prose skipped."
+  }
+ }
+}
