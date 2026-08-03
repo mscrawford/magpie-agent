@@ -39,7 +39,22 @@ precisely how a doc error becomes invisible.
 
 **When:** roughly quarterly. **Size:** 1–2 docs. **Budget:** ~$30–90/quarter.
 
-**Selection:** documented random draw *within strata*. ⛔ **The strata do not exist yet.** The 2026-08-03 `project/audit_exposure.json` was WITHDRAWN when adversarial review found its ground truth wrong (see the header of `scripts/derive_audit_exposure.py`). Until an exposure axis is rebuilt -- anchored on audit AGE against a develop SHA, derived from `validation_rounds.json` plus every `*_docaudits`/`*_verify` directory -- draw at random across all docs and record the draw.json`). Not by centrality,
+**Selection:** documented random draw *within RIGOUR strata* (seed recorded), from
+`project/../audit/audit_history_measurement.json` -> `rigour_level`:
+
+| level | meaning | what its record yields | module docs |
+|---|---|---|---|
+| 3 | claims enumerated + adversarially refuted | a **rate** (n/N) | 7 |
+| 2 | swept + verified | a **score**, no denominator | 22 |
+| 1 | swept only, never refuted | a **score**, no denominator | 17 |
+| 0 | never claim-level audited | nothing | 0 module docs (23 elsewhere) |
+
+Rigour measures **evidential weight, not predicted defect rate** -- prior level did not
+predict the depth-measured rate in the 8 docs where both exist. The point of stratifying
+is that a level-1/2 doc's "clean" verdict has no denominator behind it, so the population
+rate for that stratum is *unmeasured*. Estimating it is the first sampling round's job.
+Not by centrality, not by intuition: selection by salience is the survivorship bias R58
+and R59 both recorded against themselves.json`). Not by centrality,
 not by intuition — selection by salience is what produced the survivorship bias R58 and
 R59 both had to record against themselves.
 

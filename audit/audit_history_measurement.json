@@ -62,6 +62,9 @@
    "days_since": null,
    "last_code_base": null,
    "refutation_rounds": [],
+   "rigour_level": 0,
+   "rigour_by_round": {},
+   "rigour_meaning": "never claim-level audited",
    "ever_refuted": false,
    "in_ledger": false,
    "artifact_events": 0
@@ -77,6 +80,11 @@
    "days_since": 65,
    "last_code_base": null,
    "refutation_rounds": [],
+   "rigour_level": 1,
+   "rigour_by_round": {
+    "32": 1
+   },
+   "rigour_meaning": "swept only (a SCORE)",
    "ever_refuted": false,
    "in_ledger": true,
    "artifact_events": 1
@@ -92,6 +100,11 @@
    "days_since": 65,
    "last_code_base": null,
    "refutation_rounds": [],
+   "rigour_level": 1,
+   "rigour_by_round": {
+    "32": 1
+   },
+   "rigour_meaning": "swept only (a SCORE)",
    "ever_refuted": false,
    "in_ledger": true,
    "artifact_events": 1
@@ -105,6 +118,9 @@
    "days_since": null,
    "last_code_base": null,
    "refutation_rounds": [],
+   "rigour_level": 0,
+   "rigour_by_round": {},
+   "rigour_meaning": "never claim-level audited",
    "ever_refuted": false,
    "in_ledger": false,
    "artifact_events": 0
@@ -120,6 +136,11 @@
    "days_since": 65,
    "last_code_base": null,
    "refutation_rounds": [],
+   "rigour_level": 1,
+   "rigour_by_round": {
+    "32": 1
+   },
+   "rigour_meaning": "swept only (a SCORE)",
    "ever_refuted": false,
    "in_ledger": true,
    "artifact_events": 1
@@ -133,6 +154,9 @@
    "days_since": null,
    "last_code_base": null,
    "refutation_rounds": [],
+   "rigour_level": 0,
+   "rigour_by_round": {},
+   "rigour_meaning": "never claim-level audited",
    "ever_refuted": false,
    "in_ledger": false,
    "artifact_events": 0
@@ -146,6 +170,9 @@
    "days_since": null,
    "last_code_base": null,
    "refutation_rounds": [],
+   "rigour_level": 0,
+   "rigour_by_round": {},
+   "rigour_meaning": "never claim-level audited",
    "ever_refuted": false,
    "in_ledger": false,
    "artifact_events": 0
@@ -159,6 +186,9 @@
    "days_since": null,
    "last_code_base": null,
    "refutation_rounds": [],
+   "rigour_level": 0,
+   "rigour_by_round": {},
+   "rigour_meaning": "never claim-level audited",
    "ever_refuted": false,
    "in_ledger": false,
    "artifact_events": 0
@@ -174,6 +204,11 @@
    "days_since": 65,
    "last_code_base": null,
    "refutation_rounds": [],
+   "rigour_level": 1,
+   "rigour_by_round": {
+    "32": 1
+   },
+   "rigour_meaning": "swept only (a SCORE)",
    "ever_refuted": false,
    "in_ledger": true,
    "artifact_events": 1
@@ -189,6 +224,11 @@
    "days_since": 65,
    "last_code_base": null,
    "refutation_rounds": [],
+   "rigour_level": 1,
+   "rigour_by_round": {
+    "32": 1
+   },
+   "rigour_meaning": "swept only (a SCORE)",
    "ever_refuted": false,
    "in_ledger": true,
    "artifact_events": 1
@@ -202,6 +242,9 @@
    "days_since": null,
    "last_code_base": null,
    "refutation_rounds": [],
+   "rigour_level": 0,
+   "rigour_by_round": {},
+   "rigour_meaning": "never claim-level audited",
    "ever_refuted": false,
    "in_ledger": false,
    "artifact_events": 0
@@ -215,6 +258,9 @@
    "days_since": null,
    "last_code_base": null,
    "refutation_rounds": [],
+   "rigour_level": 0,
+   "rigour_by_round": {},
+   "rigour_meaning": "never claim-level audited",
    "ever_refuted": false,
    "in_ledger": false,
    "artifact_events": 0
@@ -228,6 +274,9 @@
    "days_since": null,
    "last_code_base": null,
    "refutation_rounds": [],
+   "rigour_level": 0,
+   "rigour_by_round": {},
+   "rigour_meaning": "never claim-level audited",
    "ever_refuted": false,
    "in_ledger": false,
    "artifact_events": 0
@@ -241,6 +290,9 @@
    "days_since": null,
    "last_code_base": null,
    "refutation_rounds": [],
+   "rigour_level": 0,
+   "rigour_by_round": {},
+   "rigour_meaning": "never claim-level audited",
    "ever_refuted": false,
    "in_ledger": false,
    "artifact_events": 0
@@ -254,6 +306,9 @@
    "days_since": null,
    "last_code_base": null,
    "refutation_rounds": [],
+   "rigour_level": 0,
+   "rigour_by_round": {},
+   "rigour_meaning": "never claim-level audited",
    "ever_refuted": false,
    "in_ledger": false,
    "artifact_events": 0
@@ -267,6 +322,9 @@
    "days_since": null,
    "last_code_base": null,
    "refutation_rounds": [],
+   "rigour_level": 0,
+   "rigour_by_round": {},
+   "rigour_meaning": "never claim-level audited",
    "ever_refuted": false,
    "in_ledger": false,
    "artifact_events": 0
@@ -280,6 +338,9 @@
    "days_since": null,
    "last_code_base": null,
    "refutation_rounds": [],
+   "rigour_level": 0,
+   "rigour_by_round": {},
+   "rigour_meaning": "never claim-level audited",
    "ever_refuted": false,
    "in_ledger": false,
    "artifact_events": 0
@@ -293,6 +354,9 @@
    "days_since": null,
    "last_code_base": null,
    "refutation_rounds": [],
+   "rigour_level": 0,
+   "rigour_by_round": {},
+   "rigour_meaning": "never claim-level audited",
    "ever_refuted": false,
    "in_ledger": false,
    "artifact_events": 0
@@ -308,6 +372,11 @@
    "days_since": 65,
    "last_code_base": null,
    "refutation_rounds": [],
+   "rigour_level": 1,
+   "rigour_by_round": {
+    "32": 1
+   },
+   "rigour_meaning": "swept only (a SCORE)",
    "ever_refuted": false,
    "in_ledger": true,
    "artifact_events": 1
@@ -321,6 +390,9 @@
    "days_since": null,
    "last_code_base": null,
    "refutation_rounds": [],
+   "rigour_level": 0,
+   "rigour_by_round": {},
+   "rigour_meaning": "never claim-level audited",
    "ever_refuted": false,
    "in_ledger": false,
    "artifact_events": 0
@@ -337,6 +409,12 @@
    "days_since": 58,
    "last_code_base": null,
    "refutation_rounds": [],
+   "rigour_level": 1,
+   "rigour_by_round": {
+    "30": 1,
+    "49": 1
+   },
+   "rigour_meaning": "swept only (a SCORE)",
    "ever_refuted": false,
    "in_ledger": true,
    "artifact_events": 1
@@ -352,6 +430,11 @@
    "days_since": 66,
    "last_code_base": null,
    "refutation_rounds": [],
+   "rigour_level": 1,
+   "rigour_by_round": {
+    "30": 1
+   },
+   "rigour_meaning": "swept only (a SCORE)",
    "ever_refuted": false,
    "in_ledger": true,
    "artifact_events": 0
@@ -367,6 +450,11 @@
    "days_since": 66,
    "last_code_base": null,
    "refutation_rounds": [],
+   "rigour_level": 1,
+   "rigour_by_round": {
+    "30": 1
+   },
+   "rigour_meaning": "swept only (a SCORE)",
    "ever_refuted": false,
    "in_ledger": true,
    "artifact_events": 0
@@ -385,6 +473,12 @@
    "refutation_rounds": [
     50
    ],
+   "rigour_level": 2,
+   "rigour_by_round": {
+    "32": 1,
+    "50": 2
+   },
+   "rigour_meaning": "swept+verified (a SCORE)",
    "ever_refuted": true,
    "in_ledger": true,
    "artifact_events": 2
@@ -398,6 +492,9 @@
    "days_since": null,
    "last_code_base": null,
    "refutation_rounds": [],
+   "rigour_level": 0,
+   "rigour_by_round": {},
+   "rigour_meaning": "never claim-level audited",
    "ever_refuted": false,
    "in_ledger": false,
    "artifact_events": 0
@@ -413,6 +510,11 @@
    "days_since": 65,
    "last_code_base": null,
    "refutation_rounds": [],
+   "rigour_level": 1,
+   "rigour_by_round": {
+    "32": 1
+   },
+   "rigour_meaning": "swept only (a SCORE)",
    "ever_refuted": false,
    "in_ledger": true,
    "artifact_events": 0
@@ -433,6 +535,13 @@
     54,
     60
    ],
+   "rigour_level": 3,
+   "rigour_by_round": {
+    "30": 1,
+    "54": 2,
+    "60": 3
+   },
+   "rigour_meaning": "enumerated+refuted (a RATE)",
    "ever_refuted": true,
    "in_ledger": true,
    "artifact_events": 9
@@ -452,6 +561,13 @@
    "refutation_rounds": [
     49
    ],
+   "rigour_level": 3,
+   "rigour_by_round": {
+    "30": 1,
+    "49": 2,
+    "60": 3
+   },
+   "rigour_meaning": "enumerated+refuted (a RATE)",
    "ever_refuted": true,
    "in_ledger": true,
    "artifact_events": 8
@@ -468,6 +584,12 @@
    "days_since": null,
    "last_code_base": null,
    "refutation_rounds": [],
+   "rigour_level": 3,
+   "rigour_by_round": {
+    "30": 1,
+    "60": 3
+   },
+   "rigour_meaning": "enumerated+refuted (a RATE)",
    "ever_refuted": false,
    "in_ledger": true,
    "artifact_events": 2
@@ -487,6 +609,13 @@
    "refutation_rounds": [
     49
    ],
+   "rigour_level": 3,
+   "rigour_by_round": {
+    "30": 1,
+    "49": 2,
+    "60": 3
+   },
+   "rigour_meaning": "enumerated+refuted (a RATE)",
    "ever_refuted": true,
    "in_ledger": true,
    "artifact_events": 8
@@ -505,6 +634,12 @@
    "refutation_rounds": [
     49
    ],
+   "rigour_level": 2,
+   "rigour_by_round": {
+    "30": 1,
+    "49": 2
+   },
+   "rigour_meaning": "swept+verified (a SCORE)",
    "ever_refuted": true,
    "in_ledger": true,
    "artifact_events": 3
@@ -521,6 +656,12 @@
    "days_since": null,
    "last_code_base": null,
    "refutation_rounds": [],
+   "rigour_level": 3,
+   "rigour_by_round": {
+    "30": 1,
+    "60": 3
+   },
+   "rigour_meaning": "enumerated+refuted (a RATE)",
    "ever_refuted": false,
    "in_ledger": true,
    "artifact_events": 6
@@ -536,6 +677,11 @@
    "days_since": 65,
    "last_code_base": null,
    "refutation_rounds": [],
+   "rigour_level": 1,
+   "rigour_by_round": {
+    "31": 1
+   },
+   "rigour_meaning": "swept only (a SCORE)",
    "ever_refuted": false,
    "in_ledger": true,
    "artifact_events": 1
@@ -554,6 +700,12 @@
    "refutation_rounds": [
     55
    ],
+   "rigour_level": 3,
+   "rigour_by_round": {
+    "30": 1,
+    "55": 3
+   },
+   "rigour_meaning": "enumerated+refuted (a RATE)",
    "ever_refuted": true,
    "in_ledger": true,
    "artifact_events": 7
@@ -572,6 +724,12 @@
    "refutation_rounds": [
     58
    ],
+   "rigour_level": 3,
+   "rigour_by_round": {
+    "33": 1,
+    "58": 3
+   },
+   "rigour_meaning": "enumerated+refuted (a RATE)",
    "ever_refuted": true,
    "in_ledger": false,
    "artifact_events": 3
@@ -587,6 +745,11 @@
    "days_since": 65,
    "last_code_base": null,
    "refutation_rounds": [],
+   "rigour_level": 1,
+   "rigour_by_round": {
+    "31": 1
+   },
+   "rigour_meaning": "swept only (a SCORE)",
    "ever_refuted": false,
    "in_ledger": true,
    "artifact_events": 1
@@ -602,6 +765,11 @@
    "days_since": 65,
    "last_code_base": null,
    "refutation_rounds": [],
+   "rigour_level": 1,
+   "rigour_by_round": {
+    "31": 1
+   },
+   "rigour_meaning": "swept only (a SCORE)",
    "ever_refuted": false,
    "in_ledger": true,
    "artifact_events": 1
@@ -620,6 +788,12 @@
    "refutation_rounds": [
     54
    ],
+   "rigour_level": 2,
+   "rigour_by_round": {
+    "33": 1,
+    "54": 2
+   },
+   "rigour_meaning": "swept+verified (a SCORE)",
    "ever_refuted": true,
    "in_ledger": true,
    "artifact_events": 3
@@ -635,6 +809,11 @@
    "days_since": 65,
    "last_code_base": null,
    "refutation_rounds": [],
+   "rigour_level": 1,
+   "rigour_by_round": {
+    "33": 1
+   },
+   "rigour_meaning": "swept only (a SCORE)",
    "ever_refuted": false,
    "in_ledger": false,
    "artifact_events": 1
@@ -650,6 +829,11 @@
    "days_since": 65,
    "last_code_base": null,
    "refutation_rounds": [],
+   "rigour_level": 1,
+   "rigour_by_round": {
+    "33": 1
+   },
+   "rigour_meaning": "swept only (a SCORE)",
    "ever_refuted": false,
    "in_ledger": false,
    "artifact_events": 1
@@ -665,6 +849,11 @@
    "days_since": 65,
    "last_code_base": null,
    "refutation_rounds": [],
+   "rigour_level": 1,
+   "rigour_by_round": {
+    "33": 1
+   },
+   "rigour_meaning": "swept only (a SCORE)",
    "ever_refuted": false,
    "in_ledger": false,
    "artifact_events": 1
@@ -682,6 +871,11 @@
    "refutation_rounds": [
     36
    ],
+   "rigour_level": 2,
+   "rigour_by_round": {
+    "36": 2
+   },
+   "rigour_meaning": "swept+verified (a SCORE)",
    "ever_refuted": true,
    "in_ledger": false,
    "artifact_events": 2
@@ -699,6 +893,11 @@
    "refutation_rounds": [
     37
    ],
+   "rigour_level": 2,
+   "rigour_by_round": {
+    "37": 2
+   },
+   "rigour_meaning": "swept+verified (a SCORE)",
    "ever_refuted": true,
    "in_ledger": false,
    "artifact_events": 2
@@ -717,6 +916,12 @@
    "refutation_rounds": [
     38
    ],
+   "rigour_level": 2,
+   "rigour_by_round": {
+    "34": 1,
+    "38": 2
+   },
+   "rigour_meaning": "swept+verified (a SCORE)",
    "ever_refuted": true,
    "in_ledger": false,
    "artifact_events": 3
@@ -735,6 +940,12 @@
    "refutation_rounds": [
     35
    ],
+   "rigour_level": 2,
+   "rigour_by_round": {
+    "34": 1,
+    "35": 2
+   },
+   "rigour_meaning": "swept+verified (a SCORE)",
    "ever_refuted": true,
    "in_ledger": false,
    "artifact_events": 3
@@ -750,6 +961,11 @@
    "days_since": 65,
    "last_code_base": null,
    "refutation_rounds": [],
+   "rigour_level": 1,
+   "rigour_by_round": {
+    "32": 1
+   },
+   "rigour_meaning": "swept only (a SCORE)",
    "ever_refuted": false,
    "in_ledger": true,
    "artifact_events": 1
@@ -768,6 +984,12 @@
    "refutation_rounds": [
     58
    ],
+   "rigour_level": 3,
+   "rigour_by_round": {
+    "33": 1,
+    "58": 3
+   },
+   "rigour_meaning": "enumerated+refuted (a RATE)",
    "ever_refuted": true,
    "in_ledger": false,
    "artifact_events": 3
@@ -783,6 +1005,11 @@
    "days_since": 65,
    "last_code_base": null,
    "refutation_rounds": [],
+   "rigour_level": 1,
+   "rigour_by_round": {
+    "33": 1
+   },
+   "rigour_meaning": "swept only (a SCORE)",
    "ever_refuted": false,
    "in_ledger": false,
    "artifact_events": 1
@@ -801,6 +1028,12 @@
    "refutation_rounds": [
     35
    ],
+   "rigour_level": 2,
+   "rigour_by_round": {
+    "34": 1,
+    "35": 2
+   },
+   "rigour_meaning": "swept+verified (a SCORE)",
    "ever_refuted": true,
    "in_ledger": false,
    "artifact_events": 3
@@ -819,6 +1052,12 @@
    "refutation_rounds": [
     54
    ],
+   "rigour_level": 2,
+   "rigour_by_round": {
+    "33": 1,
+    "54": 2
+   },
+   "rigour_meaning": "swept+verified (a SCORE)",
    "ever_refuted": true,
    "in_ledger": true,
    "artifact_events": 3
@@ -838,6 +1077,12 @@
     37,
     60
    ],
+   "rigour_level": 3,
+   "rigour_by_round": {
+    "37": 2,
+    "60": 3
+   },
+   "rigour_meaning": "enumerated+refuted (a RATE)",
    "ever_refuted": true,
    "in_ledger": false,
    "artifact_events": 8
@@ -858,6 +1103,13 @@
     35,
     54
    ],
+   "rigour_level": 2,
+   "rigour_by_round": {
+    "34": 1,
+    "35": 2,
+    "54": 2
+   },
+   "rigour_meaning": "swept+verified (a SCORE)",
    "ever_refuted": true,
    "in_ledger": true,
    "artifact_events": 5
@@ -875,6 +1127,11 @@
    "refutation_rounds": [
     37
    ],
+   "rigour_level": 2,
+   "rigour_by_round": {
+    "37": 2
+   },
+   "rigour_meaning": "swept+verified (a SCORE)",
    "ever_refuted": true,
    "in_ledger": false,
    "artifact_events": 2
@@ -892,6 +1149,11 @@
    "refutation_rounds": [
     37
    ],
+   "rigour_level": 2,
+   "rigour_by_round": {
+    "37": 2
+   },
+   "rigour_meaning": "swept+verified (a SCORE)",
    "ever_refuted": true,
    "in_ledger": false,
    "artifact_events": 2
@@ -907,6 +1169,11 @@
    "days_since": 65,
    "last_code_base": null,
    "refutation_rounds": [],
+   "rigour_level": 1,
+   "rigour_by_round": {
+    "34": 1
+   },
+   "rigour_meaning": "swept only (a SCORE)",
    "ever_refuted": false,
    "in_ledger": false,
    "artifact_events": 1
@@ -924,6 +1191,11 @@
    "refutation_rounds": [
     36
    ],
+   "rigour_level": 2,
+   "rigour_by_round": {
+    "36": 2
+   },
+   "rigour_meaning": "swept+verified (a SCORE)",
    "ever_refuted": true,
    "in_ledger": false,
    "artifact_events": 2
@@ -941,6 +1213,11 @@
    "refutation_rounds": [
     37
    ],
+   "rigour_level": 2,
+   "rigour_by_round": {
+    "37": 2
+   },
+   "rigour_meaning": "swept+verified (a SCORE)",
    "ever_refuted": true,
    "in_ledger": false,
    "artifact_events": 2
@@ -958,6 +1235,11 @@
    "refutation_rounds": [
     36
    ],
+   "rigour_level": 2,
+   "rigour_by_round": {
+    "36": 2
+   },
+   "rigour_meaning": "swept+verified (a SCORE)",
    "ever_refuted": true,
    "in_ledger": false,
    "artifact_events": 2
@@ -975,6 +1257,11 @@
    "refutation_rounds": [
     36
    ],
+   "rigour_level": 2,
+   "rigour_by_round": {
+    "36": 2
+   },
+   "rigour_meaning": "swept+verified (a SCORE)",
    "ever_refuted": true,
    "in_ledger": false,
    "artifact_events": 2
@@ -992,6 +1279,11 @@
    "refutation_rounds": [
     37
    ],
+   "rigour_level": 2,
+   "rigour_by_round": {
+    "37": 2
+   },
+   "rigour_meaning": "swept+verified (a SCORE)",
    "ever_refuted": true,
    "in_ledger": false,
    "artifact_events": 2
@@ -1009,6 +1301,11 @@
    "refutation_rounds": [
     36
    ],
+   "rigour_level": 2,
+   "rigour_by_round": {
+    "36": 2
+   },
+   "rigour_meaning": "swept+verified (a SCORE)",
    "ever_refuted": true,
    "in_ledger": false,
    "artifact_events": 2
@@ -1024,6 +1321,11 @@
    "days_since": 65,
    "last_code_base": null,
    "refutation_rounds": [],
+   "rigour_level": 1,
+   "rigour_by_round": {
+    "32": 1
+   },
+   "rigour_meaning": "swept only (a SCORE)",
    "ever_refuted": false,
    "in_ledger": true,
    "artifact_events": 1
@@ -1039,6 +1341,11 @@
    "days_since": 65,
    "last_code_base": null,
    "refutation_rounds": [],
+   "rigour_level": 1,
+   "rigour_by_round": {
+    "33": 1
+   },
+   "rigour_meaning": "swept only (a SCORE)",
    "ever_refuted": false,
    "in_ledger": false,
    "artifact_events": 1
@@ -1056,6 +1363,11 @@
    "refutation_rounds": [
     36
    ],
+   "rigour_level": 2,
+   "rigour_by_round": {
+    "36": 2
+   },
+   "rigour_meaning": "swept+verified (a SCORE)",
    "ever_refuted": true,
    "in_ledger": false,
    "artifact_events": 2
@@ -1076,6 +1388,13 @@
     38,
     55
    ],
+   "rigour_level": 3,
+   "rigour_by_round": {
+    "33": 1,
+    "38": 2,
+    "55": 3
+   },
+   "rigour_meaning": "enumerated+refuted (a RATE)",
    "ever_refuted": true,
    "in_ledger": false,
    "artifact_events": 9
@@ -1091,6 +1410,11 @@
    "days_since": 65,
    "last_code_base": null,
    "refutation_rounds": [],
+   "rigour_level": 1,
+   "rigour_by_round": {
+    "32": 1
+   },
+   "rigour_meaning": "swept only (a SCORE)",
    "ever_refuted": false,
    "in_ledger": true,
    "artifact_events": 1
@@ -1108,6 +1432,11 @@
    "refutation_rounds": [
     37
    ],
+   "rigour_level": 2,
+   "rigour_by_round": {
+    "37": 2
+   },
+   "rigour_meaning": "swept+verified (a SCORE)",
    "ever_refuted": true,
    "in_ledger": false,
    "artifact_events": 2
@@ -1123,6 +1452,11 @@
    "days_since": 65,
    "last_code_base": null,
    "refutation_rounds": [],
+   "rigour_level": 1,
+   "rigour_by_round": {
+    "31": 1
+   },
+   "rigour_meaning": "swept only (a SCORE)",
    "ever_refuted": false,
    "in_ledger": true,
    "artifact_events": 1
@@ -1141,6 +1475,12 @@
    "refutation_rounds": [
     55
    ],
+   "rigour_level": 3,
+   "rigour_by_round": {
+    "33": 1,
+    "55": 3
+   },
+   "rigour_meaning": "enumerated+refuted (a RATE)",
    "ever_refuted": true,
    "in_ledger": false,
    "artifact_events": 7
@@ -1156,6 +1496,11 @@
    "days_since": 65,
    "last_code_base": null,
    "refutation_rounds": [],
+   "rigour_level": 1,
+   "rigour_by_round": {
+    "32": 1
+   },
+   "rigour_meaning": "swept only (a SCORE)",
    "ever_refuted": false,
    "in_ledger": true,
    "artifact_events": 1
@@ -1171,6 +1516,11 @@
    "days_since": 65,
    "last_code_base": null,
    "refutation_rounds": [],
+   "rigour_level": 1,
+   "rigour_by_round": {
+    "32": 1
+   },
+   "rigour_meaning": "swept only (a SCORE)",
    "ever_refuted": false,
    "in_ledger": true,
    "artifact_events": 1
@@ -1186,6 +1536,11 @@
    "days_since": 65,
    "last_code_base": null,
    "refutation_rounds": [],
+   "rigour_level": 1,
+   "rigour_by_round": {
+    "34": 1
+   },
+   "rigour_meaning": "swept only (a SCORE)",
    "ever_refuted": false,
    "in_ledger": false,
    "artifact_events": 1
@@ -1203,6 +1558,11 @@
    "refutation_rounds": [
     35
    ],
+   "rigour_level": 2,
+   "rigour_by_round": {
+    "35": 2
+   },
+   "rigour_meaning": "swept+verified (a SCORE)",
    "ever_refuted": true,
    "in_ledger": false,
    "artifact_events": 2
@@ -1218,6 +1578,11 @@
    "days_since": 65,
    "last_code_base": null,
    "refutation_rounds": [],
+   "rigour_level": 1,
+   "rigour_by_round": {
+    "31": 1
+   },
+   "rigour_meaning": "swept only (a SCORE)",
    "ever_refuted": false,
    "in_ledger": true,
    "artifact_events": 1
@@ -1236,6 +1601,12 @@
    "refutation_rounds": [
     58
    ],
+   "rigour_level": 3,
+   "rigour_by_round": {
+    "33": 1,
+    "58": 3
+   },
+   "rigour_meaning": "enumerated+refuted (a RATE)",
    "ever_refuted": true,
    "in_ledger": false,
    "artifact_events": 3
@@ -1253,6 +1624,11 @@
    "refutation_rounds": [
     36
    ],
+   "rigour_level": 2,
+   "rigour_by_round": {
+    "36": 2
+   },
+   "rigour_meaning": "swept+verified (a SCORE)",
    "ever_refuted": true,
    "in_ledger": false,
    "artifact_events": 2
@@ -1270,6 +1646,11 @@
    "refutation_rounds": [
     36
    ],
+   "rigour_level": 2,
+   "rigour_by_round": {
+    "36": 2
+   },
+   "rigour_meaning": "swept+verified (a SCORE)",
    "ever_refuted": true,
    "in_ledger": false,
    "artifact_events": 2
@@ -1287,6 +1668,11 @@
    "refutation_rounds": [
     37
    ],
+   "rigour_level": 2,
+   "rigour_by_round": {
+    "37": 2
+   },
+   "rigour_meaning": "swept+verified (a SCORE)",
    "ever_refuted": true,
    "in_ledger": false,
    "artifact_events": 2
@@ -1300,6 +1686,9 @@
    "days_since": null,
    "last_code_base": null,
    "refutation_rounds": [],
+   "rigour_level": 0,
+   "rigour_by_round": {},
+   "rigour_meaning": "never claim-level audited",
    "ever_refuted": false,
    "in_ledger": false,
    "artifact_events": 0
@@ -1313,6 +1702,9 @@
    "days_since": null,
    "last_code_base": null,
    "refutation_rounds": [],
+   "rigour_level": 0,
+   "rigour_by_round": {},
+   "rigour_meaning": "never claim-level audited",
    "ever_refuted": false,
    "in_ledger": false,
    "artifact_events": 0
@@ -1326,6 +1718,9 @@
    "days_since": null,
    "last_code_base": null,
    "refutation_rounds": [],
+   "rigour_level": 0,
+   "rigour_by_round": {},
+   "rigour_meaning": "never claim-level audited",
    "ever_refuted": false,
    "in_ledger": false,
    "artifact_events": 0
@@ -1339,6 +1734,9 @@
    "days_since": null,
    "last_code_base": null,
    "refutation_rounds": [],
+   "rigour_level": 0,
+   "rigour_by_round": {},
+   "rigour_meaning": "never claim-level audited",
    "ever_refuted": false,
    "in_ledger": false,
    "artifact_events": 0
@@ -1352,6 +1750,9 @@
    "days_since": null,
    "last_code_base": null,
    "refutation_rounds": [],
+   "rigour_level": 0,
+   "rigour_by_round": {},
+   "rigour_meaning": "never claim-level audited",
    "ever_refuted": false,
    "in_ledger": false,
    "artifact_events": 0
@@ -1365,6 +1766,9 @@
    "days_since": null,
    "last_code_base": null,
    "refutation_rounds": [],
+   "rigour_level": 0,
+   "rigour_by_round": {},
+   "rigour_meaning": "never claim-level audited",
    "ever_refuted": false,
    "in_ledger": false,
    "artifact_events": 0
@@ -1380,6 +1784,11 @@
    "days_since": 65,
    "last_code_base": null,
    "refutation_rounds": [],
+   "rigour_level": 1,
+   "rigour_by_round": {
+    "32": 1
+   },
+   "rigour_meaning": "swept only (a SCORE)",
    "ever_refuted": false,
    "in_ledger": true,
    "artifact_events": 0
@@ -1395,6 +1804,11 @@
    "days_since": 65,
    "last_code_base": null,
    "refutation_rounds": [],
+   "rigour_level": 1,
+   "rigour_by_round": {
+    "32": 1
+   },
+   "rigour_meaning": "swept only (a SCORE)",
    "ever_refuted": false,
    "in_ledger": true,
    "artifact_events": 0
@@ -1408,6 +1822,9 @@
    "days_since": null,
    "last_code_base": null,
    "refutation_rounds": [],
+   "rigour_level": 0,
+   "rigour_by_round": {},
+   "rigour_meaning": "never claim-level audited",
    "ever_refuted": false,
    "in_ledger": false,
    "artifact_events": 0
@@ -1421,6 +1838,9 @@
    "days_since": null,
    "last_code_base": null,
    "refutation_rounds": [],
+   "rigour_level": 0,
+   "rigour_by_round": {},
+   "rigour_meaning": "never claim-level audited",
    "ever_refuted": false,
    "in_ledger": false,
    "artifact_events": 0

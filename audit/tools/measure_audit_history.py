@@ -50,6 +50,37 @@ SHAPES = [
 ]
 ROUND_RE = re.compile(r"^(?:pipeline_)?round(?P<n>\d+)_(?P<kind>\w+)$")
 
+# ---------------------------------------------------------------------------
+# RIGOUR LEVEL -- the axis that matters, per Mike 2026-08-03: "just because
+# something was audited does not mean it was audited with the same methodology
+# and rigour."
+#
+# Levels are about EVIDENTIAL WEIGHT, not predicted defect rate. Measured: prior
+# rigour does NOT predict the depth-audited rate (module_52 was level 2 and came
+# in low; module_34 was level 2 and came in at 19-32%). What the level tells you
+# is how much a doc's audit record LICENSES.
+#
+#   3  claims ENUMERATED + adversarially refuted -> yields a RATE (n/N)
+#   2  swept + a verify pass ran                 -> yields a SCORE (no denominator)
+#   1  swept only, never refuted                 -> yields a SCORE
+#   0  never claim-level audited
+#
+# The 1-vs-3 gap is not scope: R33's module_11 sweep checked attribution sets,
+# per-variable citations, equation bodies and the default realization, with greps
+# and positive controls -- the same classes R55's five lenses cover. The gap is
+# that a sweep SAMPLES a "high-value spine" and scores it, where a depth round
+# ENUMERATES every code-checkable claim. A score has no denominator.
+#
+# Decisive case on record: R37 swept module_34 -> "7/10, MOSTLY ACCURATE".
+# R60 enumerated the same doc -> 19-32% of claims defective, 6 Criticals.
+ENUMERATED_ROUNDS = {55, 58, 60}   # verified claim counts: 498, 595, 114/210
+
+# Rounds whose artifacts are NOT per-doc claim-level audits. R59 is a split QA
+# probe round (ledger type "split_qa_round"; its dir holds answers/ and audits/
+# subdirectories, not doc audits) -- counting it would contaminate the level-1
+# stratum that Step 1's random draw samples from.
+NON_AUDIT_ROUND_KINDS = ("answers", "audits", "calibration", "lenses", "split")
+
 
 # Artifact stems that abbreviate a doc name. Each mapping was VERIFIED by reading the
 # artifact's own header, not inferred from the abbreviation (2026-08-03).
@@ -91,7 +122,7 @@ def scan_artifacts():
         rnd = int(m["n"])
         # A dir whose kind is answers/audits holds Q&A probe records, not per-doc
         # claim-level audits; including them would inflate the history.
-        if m["kind"] in ("answers", "audits", "calibration", "lenses"):
+        if m["kind"] in NON_AUDIT_ROUND_KINDS:
             continue
         for f in sorted(x.name for x in d.iterdir() if x.is_file() and x.name.endswith(".md")):
             for shape_kind, rx in SHAPES:
@@ -153,6 +184,16 @@ def main():
         ev = art.get(dp, [])
         rounds = sorted({e["round"] for e in ev} | {r["round"] for r in led.get(dp, [])})
         refuted_rounds = sorted({e["round"] for e in ev if e["kind"] == "refutation"})
+        # rigour is per (doc, round): a round may refute some docs and not others
+        per_round_rigour = {}
+        for r in rounds:
+            if r in ENUMERATED_ROUNDS:
+                per_round_rigour[r] = 3
+            elif r in refuted_rounds:
+                per_round_rigour[r] = 2
+            else:
+                per_round_rigour[r] = 1
+        rigour = max(per_round_rigour.values()) if per_round_rigour else 0
         last = max(rounds) if rounds else None
         last_date = (meta.get(last) or {}).get("date") if last else None
         age = (today - date.fromisoformat(last_date)).days if last_date else None
@@ -165,6 +206,10 @@ def main():
             "days_since": age,
             "last_code_base": (meta.get(last) or {}).get("code_base"),
             "refutation_rounds": refuted_rounds,
+            "rigour_level": rigour,
+            "rigour_by_round": per_round_rigour,
+            "rigour_meaning": {3: "enumerated+refuted (a RATE)", 2: "swept+verified (a SCORE)",
+                               1: "swept only (a SCORE)", 0: "never claim-level audited"}[rigour],
             "ever_refuted": bool(refuted_rounds),
             "in_ledger": dp in led,
             "artifact_events": len(ev),
