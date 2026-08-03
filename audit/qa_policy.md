@@ -5,11 +5,10 @@ adopted — pending review.**
 
 This file exists because the project's default mode has been *improvement* — open-ended
 audit rounds, new validators, new MANDATEs — and that mode does not converge. A depth
-audit costs **$30–46 and 1.1–1.5M tokens per doc**; 39 of 46 module docs have never had
+audit costs **$30/doc and 1.13M tokens** (measured 2026-08-02, `audit/corpus_investigation_plan.md`; an earlier draft quoted a $30-46 / 1.1-1.5M range whose upper bound has no artifact anywhere in the repo, so it was removed rather than sourced); 39 of 46 module docs have never had
 one; and the highest-yield class those audits find is the class a generator would delete
 outright. Meanwhile the instruments themselves accreted faster than they were verified
-(R7's own words: the agent "accretes validators / MANDATEs / ledgers faster than it
-verifies they still run").
+(R7's record, `audit/pipeline_audit_rounds.json`: the agent "accretes machinery faster than it verifies it").
 
 **So the standing posture is measurement, not enumeration.** Audits stop being how the
 corpus gets fixed and become how the corpus gets *known*.
@@ -40,8 +39,7 @@ precisely how a doc error becomes invisible.
 
 **When:** roughly quarterly. **Size:** 1–2 docs. **Budget:** ~$30–90/quarter.
 
-**Selection:** documented random draw *within strata* (`depth_audited` /
-`lens_audited_unrefuted` / `never`, per `project/audit_exposure.json`). Not by centrality,
+**Selection:** documented random draw *within strata*. ⛔ **The strata do not exist yet.** The 2026-08-03 `project/audit_exposure.json` was WITHDRAWN when adversarial review found its ground truth wrong (see the header of `scripts/derive_audit_exposure.py`). Until an exposure axis is rebuilt -- anchored on audit AGE against a develop SHA, derived from `validation_rounds.json` plus every `*_docaudits`/`*_verify` directory -- draw at random across all docs and record the draw.json`). Not by centrality,
 not by intuition — selection by salience is what produced the survivorship bias R58 and
 R59 both had to record against themselves.
 
@@ -66,8 +64,7 @@ per-class rates and put R55's under suspicion.
 
 **Why it matters:** "the corpus decays with every upstream merge" is a load-bearing
 premise of the scaffolding-first argument, and the only durability evidence measured so
-far **cuts against fast decay** (R59 Arm A: R58's fixes held, 0 Criticals in ~720
-rewritten lines; once-attended-but-stale hubs sit at 7.7%, near the 5.6% floor rather
+far **cuts against fast decay** -- with a caveat that must travel with it. R59 Arm A was **5 probe questions**, not a claim-level audit; the ~720 sizes R58's *rewrite* (720 insertions across 5 commits), not an audit denominator. Arm A's own tally was 0 Critical / 2 Major / 4 Minor / 7 Info with 3 latent doc errors, and R59's record calls the arm contrast "a LEAD for a properly matched round, NOT an established rate". What it supports is narrow: no Critical resurfaced in rewritten regions. Also: once-attended-but-stale hubs sit at 7.7%, near the 5.6% floor rather
 than the ~20% cold level). Decay speed is currently a lead, not a number. This probe
 turns it into one and sets the long-run maintenance cadence.
 
@@ -81,6 +78,8 @@ The following require a **written reason plus Mike's go**, recorded in the round
 - new validators, new gate checks, new MANDATEs
 - taxonomy refinement or re-classification campaigns
 - any multi-doc depth campaign
+
+⚠️ **This reverses a live human decision, and that belongs at the gate.** The 2026-06-29 freeze was retired on 2026-07-17 **by Mike's instruction** -- he commissioned the R58 round, the automation and the fixes, and new validators went back on (Checks 38, 39). Putting "new validators" back to off-by-default is not the reinstatement of a lapsed policy; it is a reversal of a standing instruction, and needs an explicit decision rather than adoption by default.
 
 **The freeze this replaces, diagnosed correctly.** The 2026-06-29 freeze was retired
 because its premise ("corpus 9.52 = solved") was measured false. But its *error* was not
@@ -100,15 +99,11 @@ Stated here because it is easy to over-read, and the project has already recorde
 problem against itself (`BACKLOG.md`, 2026-07-31, ORPHAN CHECK DECISIONS):
 
 - **Three of four orphan checkers stay unwired by decision** (Check 37 bindability, 38
-  cfg-GAMS wiring, 39 fenced identifiers). Their self-tests run in CI while the checks
-  themselves never run on real docs, so a green CI is *consistent with those surfaces
-  being unscanned*. The BACKLOG's own words: *"'the gate is green' continues to mean less
+  cfg-GAMS wiring, 39 fenced identifiers). They are run OUT OF GATE by design -- on demand, feeding `handoff/MODEL_FINDINGS.md` (Check 38 was re-measured at full `config/default.cfg` scope: 3 dead keys of 312). The surfaces are not unscanned; they are unscanned *by the gate*, which is what a green gate otherwise implies. The BACKLOG's own words: *"'the gate is green' continues to mean less
   than it appears. That is the accounting problem, not a bug."*
 - **CI does not block on validator failure** unless `VALIDATOR_STRICT=true`
-  (`.github/workflows/validate.yml`). "Gating" in this repo means "fails the local gate
-  script", not "blocks a merge".
-- **Mutation survival across the checker battery is ~46%**, so a check reporting zero
-  findings is not licensed as evidence that the surface is clean.
+  (`.github/workflows/validate.yml`). Guard health (`selftest_validator.sh`) IS always blocking; it is the DOC-DRIFT job that is advisory unless the flag is set. "Gating" is split, not uniformly toothless.
+- **Mutation survival was 45.6% (502/1101 mutants, 29-checker roster, measured 2026-07-31, `audit/STATE_2026-07-31.md`, re-runnable via `audit/tools/mutate_checkers.py`)** against a <5% bar -- and it has drifted with the roster (54.9% -> 51.2% -> 46.1% -> 45.6%), so quote it with its date and roster or not at all. A check reporting zero findings is not licensed as evidence that the surface is clean.
 
 **Rule:** never report a green gate as evidence of corpus quality without naming which
 surfaces it does not cover.
@@ -121,8 +116,7 @@ Every round records its **measured** cost (dollars, tokens, wall clock) in its l
 entry. Any quality or coverage figure written into a doc, commit message, or ledger needs
 a persisted, re-runnable artifact behind it — a script or a result file. A number computed
 in a throwaway shell and written down is an anecdote, and must be quoted as one. The
-canonical failure is the **"9.52"**: one prose sentence, no computation, later cited 35
-times across 14 files, every citation reading as corroboration of a single unmeasured
+canonical failure is the **"9.52"**: one prose sentence, no computation, later cited ~35 times across 15 files (re-measured 2026-08-03: 43 mentions / 15 files; the earlier '14 files' was never itself verified), every citation reading as corroboration of a single unmeasured
 claim.
 
 ---

@@ -48,7 +48,8 @@
    "default": "absent == unreviewed",
    "rule": "A decision-relevant number is born `unreviewed`. It may not be cited in a plan, recommendation, or AGENT.md without its flag until an INDEPENDENT session -- one sharing no conversational context with the session that produced it -- has re-derived it from raw artifacts and set `second_read`. The flag travels with the citation.",
    "why": "Every headline this project has published survived only until an independent reader looked: the '9.52' (one unmeasured sentence, later cited 35x), 'the locus hypothesis is REFUTED' (an underpowered null), and the arena class effect at p=0.0012 (a unit-of-analysis error; trap-level p=0.036). The correction loop works, but only when a second reading happens -- so it is a standing requirement, not an occasional grace.",
-   "added": "2026-08-03 (Phase 0.5-D of the 2026-08 improvement plan)"
+   "added": "PROPOSED 2026-08-03, not yet adopted -- gated on G0.5d (Phase 0.5-D of the 2026-08 improvement plan)",
+   "per_round_stamping_rejected": "Round-level `second_read` stamps were applied on 2026-08-03 and REMOVED the same day. They over-certify: round 55 was stamped while still carrying `per_class_rates_status_2026_08_02: SUSPECT`, and the second reader explicitly used its per-class table as 'a bound, not a measurement'. Per this invariant the flag travels with the CITATION, not with the round -- a round is not a unit that can be reviewed as a whole."
   }
  },
  "regression_questions": [
@@ -7896,9 +7897,7 @@
    "followups": "R56 candidate: the depth audit's ENTIRE attribution yield (12 bugs) was mechanically derivable from the role map -- a recurring role-map-vs-doc consumer-set diff catches the class at ~zero marginal cost with ZERO LLM passes. Broadening that diff (var-block '**Consumers**:' fields + Oxford lists) already reproduces the R55 Critical in milliseconds AND found 2 omissions the 2.73M-token audit MISSED (module_52.md:443 M57 [later shown to be a slice-level FP, allowlisted] and module_58.md:391 M57 [REAL; module_58 was outside the audit scope]). CORRECTION recorded: data_flow_direction is NOT cheaply mechanizable -- both its Majors are slice-disjointness (M52 does populate vm_emissions_reg, just a disjoint slice), which needs GAMS index-set reasoning, not a role-map lookup.",
    "summary": "Depth-first probe of the 'doc accuracy is solved (9.52)' premise on the 3 highest-centrality hubs. 498 claims -> 28 confirmed findings (1 Critical + 7 Major refuted-and-survived). The premise does not hold at depth: 9.52 measured 'few bugs found at that depth/FNR', not 'few bugs exist'. But the corpus-wide verdict is TARGETED_ONLY, not a full campaign -- and the highest-leverage move is mechanization, not more LLM depth: every mechanized class is clean, and the audit's whole attribution yield was reproducible by a deterministic diff.",
    "r57_w0a_annotation": "R57/W0a ANNOTATION (2026-07-16, added per user decision 'annotate now, don't retract'): this round's headline was measured by an instrument whose ground-truth extractor had NO automated assertion. W0a mutation-tested the 24 rostered checkers: build_role_map/build_slice_role_map, build_producer_map, build_gams_index, build_canonical_map and every load_allowlist can be replaced with `raise` while the entire self-test battery stays green (67/164 functions = 41% dead-to-test; 50.3% mutation survival within detection logic). The self-tests cover the DIFFING half but never the map-BUILDING half -- they run in 30ms from a scratch copy with NO MAgPIE tree because they never read it. The only validation of the map builders was one-time manual historical replays, which are NOT automated and NOT gated (validate_consistency.sh references them only in comments; the battery never sets MAGPIE_DIR). CRUCIALLY, R57 then VALIDATED the role map empirically rather than leaving this as doubt: an independent re-derivation (own comment-stripper, own tokenizer, nothing imported from the module under test) found ZERO under-populated (module,var) pairs out of 438. So this round's 0.00 STANDS. One variable was dropped entirely -- vm_AEI, declared M41, consumed M30 -- because CROSS_IFACE_RE required a lowercase letter after the prefix; fixed at both duplicate sites, and the docs' vm_AEI claims were themselves CORRECT, so this was a coverage hole with zero doc-bug consequence. Permanent guard now installed: scripts/check_rolemap_completeness.py. The instrument was sound but UNGUARDED -- the measurement was lucky, not protected. It is protected now.",
-   "per_class_rates_status_2026_08_02": "SUSPECT pending consistency check: residual_density_per_100_claims was produced by the same two-agent mechanism (one agent classifies claims for denominators, another classifies defects) whose allocation disagreement voided R60's per-class rates on 2026-08-02 (cells like '8 citation defects / 2 citation claims'). R55 shows no >100% cell but was never consistency-checked. Pooled rate (28/498) and severity counts unaffected. See audit/corpus_investigation_plan.md READ FIRST.",
-   "review_status": "second_read",
-   "review_status_note": "re-derived from raw artifacts by an independent session 2026-08-02; see audit/tools/second_reader_reanalysis_2026_08_02.py and the review-outcome record"
+   "per_class_rates_status_2026_08_02": "SUSPECT pending consistency check: residual_density_per_100_claims was produced by the same two-agent mechanism (one agent classifies claims for denominators, another classifies defects) whose allocation disagreement voided R60's per-class rates on 2026-08-02 (cells like '8 citation defects / 2 citation claims'). R55 shows no >100% cell but was never consistency-checked. Pooled rate (28/498) and severity counts unaffected. See audit/corpus_investigation_plan.md READ FIRST."
   },
   {
    "round": 56,
@@ -8073,9 +8072,7 @@
      "what": "The 'left for review' claim was stale; the 39 Major/Minor findings were applied the same morning.",
      "evidence": "git log 71029ad..HEAD -- modules/ : 77a666f, 4d9bbb9, 228b26c, 2b74f9e, 3791bd1"
     }
-   ],
-   "review_status": "second_read",
-   "review_status_note": "re-derived from raw artifacts by an independent session 2026-08-02; see audit/tools/second_reader_reanalysis_2026_08_02.py and the review-outcome record"
+   ]
   },
   {
    "round": 59,

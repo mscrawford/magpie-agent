@@ -114,14 +114,15 @@ Rule: for each confirming instrument, state who authored its items, when relativ
 hypothesis, and from what pool. Prefer sampling items from an adversarially-refuted findings
 ledger over authoring them — sampling is provenance-clean by construction.
 
-**15. A decision-relevant number is born `unreviewed`.**
+**15. A decision-relevant number is born `unreviewed`.** *(PROPOSED 2026-08-03, not yet adopted -- gated on G0.5d. Unlike invariants 1-14 this one was NOT learned by violating it in a round; it generalises three post-hoc corrections.)*
 It may not be cited in a plan, a recommendation, or `AGENT.md` without that flag until an
 INDEPENDENT session -- one sharing no conversational context with the session that produced
 it -- has re-derived it from the raw artifacts and set `review_status: second_read`. The flag
 travels with the citation.
 Every headline this project has published survived only until an independent reader looked:
-the "9.52" (one unmeasured prose sentence, later cited 35 times across 14 files, every
-citation reading as corroboration of a single source); "the locus hypothesis is REFUTED" (an
+the "9.52" (one unmeasured prose sentence, later cited ~35 times across 15 files -- re-measured
+2026-08-03 as 43 mentions / 15 files; the '14 files' figure circulated unverified, which is
+the very failure this invariant addresses); "the locus hypothesis is REFUTED" (an
 underpowered null published as a result); and the arena class effect at p = 0.0012 (a
 unit-of-analysis error -- trap-level p = 0.036). In each case the correction loop worked, but
 only because a second reading happened, by commission or by luck. This invariant makes it

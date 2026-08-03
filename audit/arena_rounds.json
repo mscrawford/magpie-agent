@@ -156,6 +156,7 @@
   "default": "absent == unreviewed",
   "rule": "A decision-relevant number is born `unreviewed`. It may not be cited in a plan, recommendation, or AGENT.md without its flag until an INDEPENDENT session -- one sharing no conversational context with the session that produced it -- has re-derived it from raw artifacts and set `second_read`. The flag travels with the citation.",
   "why": "Every headline this project has published survived only until an independent reader looked: the '9.52' (one unmeasured sentence, later cited 35x), 'the locus hypothesis is REFUTED' (an underpowered null), and the arena class effect at p=0.0012 (a unit-of-analysis error; trap-level p=0.036). The correction loop works, but only when a second reading happens -- so it is a standing requirement, not an occasional grace.",
-  "added": "2026-08-03 (Phase 0.5-D of the 2026-08 improvement plan)"
+  "added": "PROPOSED 2026-08-03, not yet adopted -- gated on G0.5d (Phase 0.5-D of the 2026-08 improvement plan)",
+  "per_round_stamping_note": "The single arena round retains `second_read` because the 2026-08-02 independent re-derivation covered its two headline figures specifically (class effect -> trap-level p=0.036; arm null -> underpowered). Round-level stamps were REMOVED from validation_rounds.json as over-certifying -- see that file's per_round_stamping_rejected note."
  }
 }
