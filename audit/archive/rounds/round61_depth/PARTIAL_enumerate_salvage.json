@@ -29,7 +29,7 @@
     "set_membership": 23,
     "other": 44
    },
-   "doc": "/Users/turnip/Documents/Work/Workspace/magpie/magpie-agent/modules/module_59.md",
+   "doc": "modules/module_59.md",
    "notes": "Extraction only, not verified. Near-verbatim repeats within a doc region counted once; doc-flagged double-statements (e.g. \"9 modules\" in QuickRef+Summary) counted twice. Excluded: \"Reality:\" prose, risk/centrality labels, hypothetical config recipes.",
    "total_checkable": 272
   },
@@ -47,7 +47,7 @@
     "set_membership": 43,
     "other": 76
    },
-   "doc": "/Users/turnip/Documents/Work/Workspace/magpie/magpie-agent/modules/module_21.md",
+   "doc": "modules/module_21.md",
    "total_checkable": 371,
    "notes": "Counts each distinct assertion occurrence, incl. cross-section restatements (equation counts, PR#866 changes, s21_cost_import=1500 etc. repeat 3-5x, each counted). Table rows/compound sentences split into sub-claims by module/dims/units/value. Advice and pure rationale prose skipped."
   }
