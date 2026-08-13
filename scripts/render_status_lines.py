@@ -39,6 +39,29 @@ BLOCK_RE = re.compile(re.escape(START) + r".*?" + re.escape(END) + r"\n?", re.DO
 STATUS_RE = re.compile(r"^\*\*Status\*\*:.*$", re.M)
 # A Status line asserting verification/completeness it may not have earned.
 CLAIMS_RE = re.compile(r"verif|100%|complete|fully", re.I)
+# ...but a line that already CITES its evidence (an audit round or a commit SHA)
+# is the good form this script exists to promote -- overwriting it LOSES
+# information. `module_70.md` read "Verified against `0d7ebeb90`; R58 (2026-07-17)
+# corrected 11 defects", which is strictly more informative than anything
+# generated here, and the docstring above cites that very line as the model.
+EVIDENCED_RE = re.compile(r"\bR\d{1,3}\b|`[0-9a-f]{7,40}`")
+
+
+def should_replace(status_line: str) -> bool:
+    """Replace ONLY an unsupported verification claim.
+
+    Two classes must be left alone, both found live on 2026-08-13 after an
+    unguarded run destroyed them:
+      1. A Status line that is not a verification claim at all but SEMANTIC
+         content -- `module_54.md`'s "**CURRENTLY DISABLED - Placeholder for
+         future development**" and `module_31.md`'s "Functional alternative
+         realization (NOT deprecated; ...)". Replacing those deletes facts a
+         reader needs and that live nowhere else on the line.
+      2. A claim that already cites a round or SHA (see EVIDENCED_RE).
+    The earlier version computed CLAIMS_RE only to TAG the output and rewrote
+    every Status line regardless -- the tag looked like a guard and was not one.
+    """
+    return bool(CLAIMS_RE.search(status_line)) and not EVIDENCED_RE.search(status_line)
 
 
 def status_text(e):
@@ -115,9 +138,33 @@ def self_test():
         _say("FAIL: level-3 doc did not get its stronger, earned wording"); ok = False
     else:
         _say("PASS: level-3 wording distinguishes a measured rate from a score")
+    # PRESERVATION controls. All three shapes were destroyed by an unguarded run
+    # on 2026-08-13 and are pinned here as real strings from the corpus.
+    preserve_cases = [
+        ("preserve-semantic-disabled",
+         "**Status**: **CURRENTLY DISABLED - Placeholder for future development**"),
+        ("preserve-semantic-realization",
+         "**Status**: Functional alternative realization (NOT deprecated; not_used.txt "
+         "is a standard MAgPIE convention listing unused interface inputs, present in "
+         "26 realizations including default ones)."),
+        ("preserve-already-evidenced",
+         "**Status**: Verified against `0d7ebeb90`; R58 (2026-07-17) corrected 11 "
+         "defects — see §Verification for scope"),
+    ]
+    for label, line in preserve_cases:
+        if should_replace(line):
+            _say(f"FAIL {label}: would REWRITE a line that must be preserved"); ok = False
+        else:
+            _say(f"PASS {label}: left alone")
+    # ...and the converse, or the guard could preserve everything and look green.
+    if not should_replace("**Status**: ✅ Fully Verified (2025-10-12)"):
+        _say("FAIL preserve-guard-still-fires: an unsupported claim was NOT replaced"); ok = False
+    else:
+        _say("PASS preserve-guard-still-fires: unsupported claim still replaced")
+
     # A sentinel proves the CHECK ran, not that its cases did. Count the emitted
     # verdict lines and compare to the declared case count.
-    EXPECTED_CASES = 4   # the four cases above; the harness verdict is not self-counting
+    EXPECTED_CASES = 8   # 4 render cases + 3 preservation + 1 converse
     emitted = sum(1 for line in _emitted if line.startswith(("PASS", "FAIL")))
     if emitted != EXPECTED_CASES:
         _say(f"FAIL harness: {emitted} verdict lines emitted, {EXPECTED_CASES} expected "
@@ -133,31 +180,61 @@ def main():
     if "--self-test" in sys.argv:
         return self_test()
     check, dry = "--check" in sys.argv, "--dry-run" in sys.argv
+    # --exclude=module_21,module_35  -- leave these docs untouched.
+    #
+    # WHY THIS EXISTS. This generator replaces a doc's single `**Status**:` line
+    # with a 3-line marked block, i.e. +2 lines. In all three round-61 target docs
+    # the Status line sits at line 3, so rendering them would shift EVERY line
+    # below it by 2 -- invalidating the doc_line citation on all 136 findings that
+    # round produced. Exclude an in-flight or recently-audited doc until its
+    # findings have been applied, then render it.
+    excl = set()
+    for a in sys.argv:
+        if a.startswith("--exclude="):
+            excl |= {x.strip() for x in a.split("=", 1)[1].split(",") if x.strip()}
     hist = {e["doc"]: e for e in json.loads(HISTORY.read_text())["docs"]}
-    changed, ok, skipped = [], 0, 0
+    changed, ok, skipped, excluded, preserved = [], 0, 0, [], []
     for dp, e in sorted(hist.items()):
         p = AGENT_DIR / dp
         if not p.is_file():
+            continue
+        if p.stem in excl or dp in excl:
+            excluded.append(dp)
             continue
         cur = p.read_text(encoding="utf-8", errors="ignore")
         m = STATUS_RE.search(cur)   # raw: the generated block CONTAINS the line
         if not m:
             skipped += 1
             continue
+        already = BLOCK_RE.search(cur) is not None
+        if not already and not should_replace(m.group(0)):
+            # Not an unsupported verification claim -- leave it alone. See
+            # should_replace(); an unguarded run deleted three real ones.
+            preserved.append((dp, m.group(0)[:100]))
+            continue
         new = render(cur, e)
         if new == cur:
             ok += 1
             continue
-        claims = bool(CLAIMS_RE.search(m.group(0)))
-        changed.append((dp, e["rigour_level"], claims))
+        changed.append((dp, e["rigour_level"], True))
         if not (check or dry):
             p.write_text(new)
     for dp, lvl, claims in changed:
-        tag = "CLAIMED-VERIFIED" if claims else "restated"
         print(f"{'STALE' if check else ('WOULD-UPDATE' if dry else 'updated')}: "
-              f"{dp}  level={lvl}  [{tag}]")
+              f"{dp}  level={lvl}  [CLAIMED-VERIFIED]")
     print(f"-- {ok} current, {len(changed)} {'stale' if check else 'written'}, "
           f"{skipped} docs have no Status line (untouched)")
+    if preserved:
+        # Loud, not silent: these lines were DELIBERATELY not rewritten.
+        print(f"-- PRESERVED ({len(preserved)}) — Status line is not an unsupported "
+              f"verification claim (semantic content, or already cites a round/SHA):")
+        for dp, txt in preserved:
+            print(f"     {dp}: {txt}")
+    if excluded:
+        # Never let an exclusion be silent: a doc skipped by request looks exactly
+        # like a doc with nothing to do unless the run says otherwise.
+        print(f"-- EXCLUDED BY REQUEST ({len(excluded)}), Status line left as-is: "
+              f"{', '.join(excluded)}")
     return 1 if (check and changed) else 0
 
 
