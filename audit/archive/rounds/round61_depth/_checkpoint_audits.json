@@ -1,0 +1,1500 @@
+{
+ "round": 61,
+ "docs": [
+  {
+   "label": "module_21",
+   "klass": "module"
+  },
+  {
+   "label": "module_35",
+   "klass": "module"
+  },
+  {
+   "label": "module_59",
+   "klass": "module"
+  }
+ ],
+ "lens_coverage": {
+  "module_21": [
+   "declare_populate",
+   "consumer_read",
+   "config_realization",
+   "citation_formula",
+   "mechanism_direction"
+  ],
+  "module_35": [
+   "declare_populate",
+   "consumer_read",
+   "config_realization",
+   "citation_formula",
+   "mechanism_direction"
+  ],
+  "module_59": [
+   "declare_populate",
+   "consumer_read",
+   "config_realization",
+   "citation_formula",
+   "mechanism_direction"
+  ]
+ },
+ "ledgers": {
+  "module_21": {
+   "total_checkable": 371,
+   "by_class": {
+    "attribution_declare": 33,
+    "attribution_populate": 9,
+    "attribution_read": 5,
+    "citation": 65,
+    "formula": 22,
+    "default_value": 29,
+    "realization": 1,
+    "mechanism": 66,
+    "data_flow_direction": 22,
+    "set_membership": 43,
+    "other": 76
+   }
+  },
+  "module_35": {
+   "total_checkable": 290,
+   "by_class": {
+    "attribution_declare": 6,
+    "attribution_populate": 3,
+    "attribution_read": 18,
+    "citation": 2,
+    "formula": 71,
+    "default_value": 18,
+    "realization": 3,
+    "mechanism": 96,
+    "data_flow_direction": 22,
+    "set_membership": 17,
+    "other": 34
+   }
+  },
+  "module_59": {
+   "total_checkable": 221,
+   "by_class": {
+    "attribution_declare": 12,
+    "attribution_populate": 7,
+    "attribution_read": 9,
+    "citation": 18,
+    "formula": 33,
+    "default_value": 18,
+    "realization": 4,
+    "mechanism": 48,
+    "data_flow_direction": 23,
+    "set_membership": 16,
+    "other": 33
+   }
+  }
+ },
+ "bugs_by_doc": {
+  "module_21": [
+   {
+    "id": "module_21:1",
+    "severity": "Minor",
+    "bug_class": "citation",
+    "doc_line": "module_21.md:520",
+    "evidence": "config/default.cfg:647 (block header), config/default.cfg:711 (s21_min_trade_margin_forestry)",
+    "lenses": [
+     "declare_populate"
+    ]
+   },
+   {
+    "id": "module_21:2",
+    "severity": "Minor",
+    "bug_class": "citation",
+    "doc_line": "module_21.md:444",
+    "evidence": "modules/17_production/flexreg_apr16/equations.gms:10-11",
+    "lenses": [
+     "declare_populate",
+     "citation_formula"
+    ]
+   },
+   {
+    "id": "module_21:3",
+    "severity": "Minor",
+    "bug_class": "citation",
+    "doc_line": "module_21.md:798",
+    "evidence": "modules/21_trade/selfsuff_reduced_bilateral22/ (no presolve.gms present)",
+    "lenses": [
+     "declare_populate"
+    ]
+   },
+   {
+    "id": "module_21:4",
+    "severity": "Minor",
+    "bug_class": "attribution_read",
+    "doc_line": "module_21.md:623",
+    "evidence": "modules/21_trade/selfsuff_reduced/preloop.gms:12; modules/09_drivers/aug17/input.gms:22",
+    "lenses": [
+     "declare_populate"
+    ]
+   },
+   {
+    "id": "module_21:5",
+    "severity": "Minor",
+    "bug_class": "other",
+    "doc_line": "module_21.md:392",
+    "evidence": "modules/21_trade/selfsuff_reduced/input.gms:42-52; modules/21_trade/input/files",
+    "lenses": [
+     "declare_populate"
+    ]
+   },
+   {
+    "id": "module_21:6",
+    "severity": "Minor",
+    "bug_class": "mechanism",
+    "doc_line": "module_21.md:601",
+    "evidence": "modules/21_trade/selfsuff_reduced/equations.gms:12-14",
+    "lenses": [
+     "declare_populate"
+    ]
+   },
+   {
+    "id": "module_21:7",
+    "severity": "Minor",
+    "bug_class": "formula",
+    "doc_line": "module_21.md:667",
+    "evidence": "modules/21_trade/selfsuff_reduced/equations.gms:12-14",
+    "lenses": [
+     "declare_populate",
+     "mechanism_direction"
+    ]
+   },
+   {
+    "id": "module_21:8",
+    "severity": "Minor",
+    "bug_class": "realization",
+    "doc_line": "module_21.md:738",
+    "evidence": "modules/21_trade/selfsuff_reduced/declarations.gms:11-12 vs modules/21_trade/selfsuff_reduced_bilateral22/declarations.gms:9-10",
+    "lenses": [
+     "declare_populate"
+    ]
+   },
+   {
+    "id": "module_21:9",
+    "severity": "Minor",
+    "bug_class": "realization",
+    "doc_line": "module_21.md:775",
+    "evidence": "modules/21_trade/selfsuff_reduced/preloop.gms:27-31; modules/21_trade/selfsuff_reduced/declarations.gms:12",
+    "lenses": [
+     "declare_populate"
+    ]
+   },
+   {
+    "id": "module_21:10",
+    "severity": "Informational",
+    "bug_class": "other",
+    "doc_line": "module_21.md:412",
+    "evidence": "modules/21_trade/selfsuff_reduced_bilateral22/input.gms:71",
+    "lenses": [
+     "declare_populate",
+     "citation_formula"
+    ]
+   },
+   {
+    "id": "module_21:11",
+    "severity": "Informational",
+    "bug_class": "default_value",
+    "doc_line": "module_21.md:753",
+    "evidence": "config/default.cfg:655-657; modules/21_trade/selfsuff_reduced/input.gms:12-13",
+    "lenses": [
+     "declare_populate"
+    ]
+   },
+   {
+    "id": "module_21:12",
+    "severity": "Major",
+    "bug_class": "attribution_read",
+    "doc_line": "module_21.md:623,628,575-583",
+    "evidence": "modules/09_drivers/aug17/input.gms:22 (declares sm_fix_SSP2 / 2025 /); modules/21_trade/selfsuff_reduced/preloop.gms:12 (if(m_year(t_all) <= sm_fix_SSP2,)",
+    "lenses": [
+     "consumer_read"
+    ]
+   },
+   {
+    "id": "module_21:13",
+    "severity": "Minor",
+    "bug_class": "other",
+    "doc_line": "module_21.md:552",
+    "evidence": "config/default.cfg:676 (s21_trade_bal_damper present); config/default.cfg (no 'trade_scenario' match anywhere); modules/21_trade/selfsuff_reduced_bilateral22/realization.gms:37 (sole c21_trade_scenari",
+    "lenses": [
+     "consumer_read"
+    ]
+   },
+   {
+    "id": "module_21:14",
+    "severity": "Minor",
+    "bug_class": "citation",
+    "doc_line": "module_21.md:520,800",
+    "evidence": "config/default.cfg:647 (21_trade block header), :711 (s21_min_trade_margin_forestry <- 62); vs git show ee98739fd:config/default.cfg -> 644 header, 708 s21_min_trade_margin_forestry",
+    "lenses": [
+     "consumer_read"
+    ]
+   },
+   {
+    "id": "module_21:15",
+    "severity": "Minor",
+    "bug_class": "citation",
+    "doc_line": "module_21.md:444",
+    "evidence": "modules/17_production/flexreg_apr16/equations.gms:10-11 (definition); file length 15 lines; modules/16_demand/sector_may15/equations.gms:20,32,41,52,62,85 (six q16_supply_* equations define vm_supply)",
+    "lenses": [
+     "consumer_read"
+    ]
+   },
+   {
+    "id": "module_21:16",
+    "severity": "Minor",
+    "bug_class": "other",
+    "doc_line": "module_21.md:390-397,406-408",
+    "evidence": "modules/21_trade/selfsuff_reduced/input.gms:42-46 (f21_trade_margin, ./modules/21_trade/input/f21_trade_margin.cs3), :48-52 (f21_trade_tariff, ./modules/21_trade/input/f21_trade_tariff.cs3); consumed ",
+    "lenses": [
+     "consumer_read"
+    ]
+   },
+   {
+    "id": "module_21:17",
+    "severity": "Minor",
+    "bug_class": "default_value",
+    "doc_line": "module_21.md:753-756,522-531",
+    "evidence": "config/default.cfg:657 (cfg$gms$k_import21 <- \"wood, woodfuel\"); scripts/start_functions.R:346 (lucode2::manipulateConfig per-realization input.gms rewrite); modules/21_trade/selfsuff_reduced/input.gm",
+    "lenses": [
+     "consumer_read"
+    ]
+   },
+   {
+    "id": "module_21:18",
+    "severity": "Minor",
+    "bug_class": "mechanism",
+    "doc_line": "module_21.md:601",
+    "evidence": "modules/21_trade/selfsuff_reduced/equations.gms:12-14",
+    "lenses": [
+     "consumer_read"
+    ]
+   },
+   {
+    "id": "module_21:19",
+    "severity": "Minor",
+    "bug_class": "other",
+    "doc_line": "module_21.md:412",
+    "evidence": "modules/21_trade/selfsuff_reduced_bilateral22/input.gms:71 (USD05MER per tDM) vs :78 (USD17MER per tDM); modules/21_trade/selfsuff_reduced_bilateral22/declarations.gms:9 (i21_trade_margin ... USD17MER",
+    "lenses": [
+     "consumer_read"
+    ]
+   },
+   {
+    "id": "module_21:20",
+    "severity": "Informational",
+    "bug_class": "mechanism",
+    "doc_line": "module_21.md:657",
+    "evidence": "modules/21_trade/selfsuff_reduced/equations.gms:13,19,32,40,48,63,70,77 (=g=/=l=), :57 (only =e=); modules/80_optimization/nlp_apr17/solve.gms:14 (option nlp = conopt4); config/default.cfg:2303 (cfg$g",
+    "lenses": [
+     "consumer_read"
+    ]
+   },
+   {
+    "id": "module_21:21",
+    "severity": "Informational",
+    "bug_class": "citation",
+    "doc_line": "module_21.md:798",
+    "evidence": "modules/21_trade/selfsuff_reduced_bilateral22/ directory listing (no presolve.gms; scaling.gms present); modules/21_trade/selfsuff_reduced_bilateral22/realization.gms:68-74 (phases: sets, declarations",
+    "lenses": [
+     "consumer_read"
+    ]
+   },
+   {
+    "id": "module_21:22",
+    "severity": "Major",
+    "bug_class": "default_value",
+    "doc_line": "module_21.md:756",
+    "evidence": "config/default.cfg:657; scripts/start_functions.R:346; modules/21_trade/selfsuff_reduced/input.gms:12-13; modules/21_trade/selfsuff_reduced/preloop.gms:36-38; CHANGELOG.md:434",
+    "lenses": [
+     "config_realization"
+    ]
+   },
+   {
+    "id": "module_21:23",
+    "severity": "Major",
+    "bug_class": "mechanism",
+    "doc_line": "module_21.md:657",
+    "evidence": "modules/80_optimization/nlp_apr17/solve.gms:34; modules/21_trade/selfsuff_reduced/equations.gms:12,18,31,39,47,56,62,69,76",
+    "lenses": [
+     "config_realization"
+    ]
+   },
+   {
+    "id": "module_21:24",
+    "severity": "Minor",
+    "bug_class": "citation",
+    "doc_line": "module_21.md:798",
+    "evidence": "modules/21_trade/selfsuff_reduced_bilateral22/realization.gms:68-74",
+    "lenses": [
+     "config_realization"
+    ]
+   },
+   {
+    "id": "module_21:25",
+    "severity": "Minor",
+    "bug_class": "citation",
+    "doc_line": "module_21.md:520",
+    "evidence": "config/default.cfg:647; config/default.cfg:711; config/default.cfg:714",
+    "lenses": [
+     "config_realization"
+    ]
+   },
+   {
+    "id": "module_21:26",
+    "severity": "Minor",
+    "bug_class": "default_value",
+    "doc_line": "module_21.md:552",
+    "evidence": "modules/21_trade/selfsuff_reduced_bilateral22/realization.gms:37; config/default.cfg:676",
+    "lenses": [
+     "config_realization"
+    ]
+   },
+   {
+    "id": "module_21:27",
+    "severity": "Minor",
+    "bug_class": "default_value",
+    "doc_line": "module_21.md:520",
+    "evidence": "modules/21_trade/selfsuff_reduced_bilateral22/input.gms:26; modules/21_trade/selfsuff_reduced_bilateral22/preloop.gms:94; config/default.cfg:681,686,691,701",
+    "lenses": [
+     "config_realization"
+    ]
+   },
+   {
+    "id": "module_21:28",
+    "severity": "Minor",
+    "bug_class": "other",
+    "doc_line": "module_21.md:412",
+    "evidence": "modules/21_trade/selfsuff_reduced_bilateral22/input.gms:71; modules/21_trade/selfsuff_reduced_bilateral22/preloop.gms:12; modules/21_trade/selfsuff_reduced_bilateral22/declarations.gms:9",
+    "lenses": [
+     "config_realization"
+    ]
+   },
+   {
+    "id": "module_21:29",
+    "severity": "Minor",
+    "bug_class": "formula",
+    "doc_line": "module_21.md:667",
+    "evidence": "modules/21_trade/selfsuff_reduced/equations.gms:12-14",
+    "lenses": [
+     "config_realization"
+    ]
+   },
+   {
+    "id": "module_21:30",
+    "severity": "Minor",
+    "bug_class": "other",
+    "doc_line": "module_21.md:392",
+    "evidence": "modules/21_trade/selfsuff_reduced/input.gms:42-52",
+    "lenses": [
+     "config_realization"
+    ]
+   },
+   {
+    "id": "module_21:31",
+    "severity": "Minor",
+    "bug_class": "citation",
+    "doc_line": "module_21.md:731",
+    "evidence": "modules/21_trade/selfsuff_reduced/realization.gms:22-23 vs :33-34",
+    "lenses": [
+     "config_realization"
+    ]
+   },
+   {
+    "id": "module_21:32",
+    "severity": "Informational",
+    "bug_class": "mechanism",
+    "doc_line": "module_21.md:601",
+    "evidence": "modules/21_trade/selfsuff_reduced/equations.gms:12-14",
+    "lenses": [
+     "config_realization"
+    ]
+   },
+   {
+    "id": "module_21:33",
+    "severity": "Minor",
+    "bug_class": "citation",
+    "doc_line": "module_21.md:520 (repeated at :800)",
+    "evidence": "config/default.cfg:647 (block header), 653, 659, 673, 697, 711 (s21_min_trade_margin_forestry), 714 (next section)",
+    "lenses": [
+     "citation_formula"
+    ]
+   },
+   {
+    "id": "module_21:34",
+    "severity": "Minor",
+    "bug_class": "citation",
+    "doc_line": "module_21.md:798",
+    "evidence": "modules/21_trade/selfsuff_reduced_bilateral22/ (dir listing: declarations, equations, input, input/, postsolve, preloop, realization, scaling, sets)",
+    "lenses": [
+     "citation_formula"
+    ]
+   },
+   {
+    "id": "module_21:35",
+    "severity": "Minor",
+    "bug_class": "formula",
+    "doc_line": "module_21.md:601-603",
+    "evidence": "modules/21_trade/selfsuff_reduced/equations.gms:12-14",
+    "lenses": [
+     "citation_formula"
+    ]
+   },
+   {
+    "id": "module_21:36",
+    "severity": "Minor",
+    "bug_class": "formula",
+    "doc_line": "module_21.md:667",
+    "evidence": "modules/21_trade/selfsuff_reduced/equations.gms:13 (=g=), :57 (only =e=)",
+    "lenses": [
+     "citation_formula"
+    ]
+   },
+   {
+    "id": "module_21:37",
+    "severity": "Minor",
+    "bug_class": "citation",
+    "doc_line": "module_21.md:552",
+    "evidence": "modules/21_trade/selfsuff_reduced_bilateral22/realization.gms:37 ; config/default.cfg:676",
+    "lenses": [
+     "citation_formula"
+    ]
+   },
+   {
+    "id": "module_21:38",
+    "severity": "Minor",
+    "bug_class": "default_value",
+    "doc_line": "module_21.md:754 (also :377, :524-529)",
+    "evidence": "config/default.cfg:657 ; scripts/start_functions.R:346 ; modules/21_trade/selfsuff_reduced/input.gms:12-13 ; CHANGELOG.md:434",
+    "lenses": [
+     "citation_formula"
+    ]
+   },
+   {
+    "id": "module_21:39",
+    "severity": "Minor",
+    "bug_class": "other",
+    "doc_line": "module_21.md:392-397",
+    "evidence": "modules/21_trade/selfsuff_reduced/input.gms:42-52",
+    "lenses": [
+     "citation_formula"
+    ]
+   },
+   {
+    "id": "module_21:40",
+    "severity": "Minor",
+    "bug_class": "citation",
+    "doc_line": "module_21.md:731",
+    "evidence": "modules/21_trade/selfsuff_reduced/realization.gms:33-34 (@limitations); :22-23 (definition)",
+    "lenses": [
+     "citation_formula"
+    ]
+   },
+   {
+    "id": "module_21:41",
+    "severity": "Minor",
+    "bug_class": "mechanism",
+    "doc_line": "module_21.md:657",
+    "evidence": "modules/80_optimization/nlp_apr17/solve.gms:34 ; config/default.cfg:2303 ; modules/21_trade/selfsuff_reduced/equations.gms:13,19,32,40,48,63,70,77",
+    "lenses": [
+     "citation_formula"
+    ]
+   },
+   {
+    "id": "module_21:42",
+    "severity": "Informational",
+    "bug_class": "citation",
+    "doc_line": "module_21.md:34,51,53,59,76,85,220,264,286,320,343,362,377,731,755",
+    "evidence": "modules/21_trade/{selfsuff_reduced,exo,selfsuff_reduced_bilateral22}/ all contain input.gms, sets.gms, preloop.gms, realization.gms, equations.gms, declarations.gms",
+    "lenses": [
+     "citation_formula"
+    ]
+   },
+   {
+    "id": "module_21:43",
+    "severity": "Major",
+    "bug_class": "mechanism",
+    "doc_line": "module_21.md:601",
+    "evidence": "modules/21_trade/selfsuff_reduced/equations.gms:12-14",
+    "lenses": [
+     "mechanism_direction"
+    ]
+   },
+   {
+    "id": "module_21:44",
+    "severity": "Major",
+    "bug_class": "mechanism",
+    "doc_line": "module_21.md:656-658",
+    "evidence": "modules/80_optimization/nlp_apr17/solve.gms:34; modules/21_trade/selfsuff_reduced/equations.gms:13,19,32,40,48,63,70,77",
+    "lenses": [
+     "mechanism_direction"
+    ]
+   },
+   {
+    "id": "module_21:45",
+    "severity": "Major",
+    "bug_class": "default_value",
+    "doc_line": "module_21.md:756",
+    "evidence": "config/default.cfg:655-657; scripts/start_functions.R:346; modules/21_trade/selfsuff_reduced/input.gms:11-14",
+    "lenses": [
+     "mechanism_direction"
+    ]
+   },
+   {
+    "id": "module_21:46",
+    "severity": "Major",
+    "bug_class": "mechanism",
+    "doc_line": "module_21.md:775",
+    "evidence": "modules/21_trade/selfsuff_reduced/preloop.gms:25,27-31,33-34; modules/21_trade/selfsuff_reduced/input.gms:16-20; modules/21_trade/selfsuff_reduced_bilateral22/preloop.gms:60-72",
+    "lenses": [
+     "mechanism_direction"
+    ]
+   },
+   {
+    "id": "module_21:47",
+    "severity": "Minor",
+    "bug_class": "citation",
+    "doc_line": "module_21.md:444",
+    "evidence": "modules/17_production/flexreg_apr16/equations.gms:10-11",
+    "lenses": [
+     "mechanism_direction"
+    ]
+   },
+   {
+    "id": "module_21:48",
+    "severity": "Minor",
+    "bug_class": "data_flow_direction",
+    "doc_line": "module_21.md:406-408",
+    "evidence": "modules/21_trade/selfsuff_reduced/input.gms:42-52",
+    "lenses": [
+     "mechanism_direction"
+    ]
+   },
+   {
+    "id": "module_21:49",
+    "severity": "Minor",
+    "bug_class": "citation",
+    "doc_line": "module_21.md:520",
+    "evidence": "config/default.cfg:647 (section header), :653, :711, :714 (next section header)",
+    "lenses": [
+     "mechanism_direction"
+    ]
+   },
+   {
+    "id": "module_21:50",
+    "severity": "Minor",
+    "bug_class": "mechanism",
+    "doc_line": "module_21.md:738",
+    "evidence": "modules/21_trade/selfsuff_reduced/declarations.gms:11-12",
+    "lenses": [
+     "mechanism_direction"
+    ]
+   },
+   {
+    "id": "module_21:51",
+    "severity": "Informational",
+    "bug_class": "attribution_declare",
+    "doc_line": "module_21.md:314",
+    "evidence": "modules/09_drivers/aug17/input.gms:22; modules/21_trade/selfsuff_reduced/preloop.gms:12",
+    "lenses": [
+     "mechanism_direction"
+    ]
+   }
+  ],
+  "module_35": [
+   {
+    "id": "module_35:1",
+    "severity": "Major",
+    "bug_class": "mechanism",
+    "doc_line": "module_35.md:679",
+    "evidence": "modules/80_optimization/nlp_apr17/not_used.txt:2; modules/80_optimization/nlp_apr17/solve.gms:34; modules/80_optimization/lp_nlp_apr17/solve.gms:75-77; modules/10_land/landmatrix_dec18/equations.gms:5",
+    "lenses": [
+     "declare_populate",
+     "consumer_read",
+     "mechanism_direction"
+    ]
+   },
+   {
+    "id": "module_35:2",
+    "severity": "Major",
+    "bug_class": "data_flow_direction",
+    "doc_line": "module_35.md:991",
+    "evidence": "modules/56_ghg_policy/price_aug22/equations.gms:17-22; modules/56_ghg_policy/price_aug22/declarations.gms:34; modules/52_carbon/normal_dec17/equations.gms:19; modules/35_natveg/pot_forest_may24/equati",
+    "lenses": [
+     "declare_populate",
+     "consumer_read",
+     "config_realization",
+     "mechanism_direction"
+    ]
+   },
+   {
+    "id": "module_35:3",
+    "severity": "Major",
+    "bug_class": "attribution_read",
+    "doc_line": "module_35.md:972",
+    "evidence": "modules/59_som/static_jan19/equations.gms:23-24 (omitted real consumer); modules/32_forestry/dynamic_may24/equations.gms:80,86; modules/11_costs/default/equations.gms:35; modules/10_land/landmatrix_de",
+    "lenses": [
+     "declare_populate",
+     "config_realization",
+     "citation_formula"
+    ]
+   },
+   {
+    "id": "module_35:4",
+    "severity": "Minor",
+    "bug_class": "set_membership",
+    "doc_line": "module_35.md:974",
+    "evidence": "modules/35_natveg/pot_forest_may24/equations.gms:147,156,165-166 (M14 inputs); modules/35_natveg/pot_forest_may24/presolve.gms:117,240,242,248-252 (M52 inputs)",
+    "lenses": [
+     "declare_populate"
+    ]
+   },
+   {
+    "id": "module_35:5",
+    "severity": "Minor",
+    "bug_class": "set_membership",
+    "doc_line": "module_35.md:931",
+    "evidence": "modules/52_carbon/normal_dec17/input.gms:16; modules/56_ghg_policy/price_aug22/sets.gms:209; core/sets.gms:324",
+    "lenses": [
+     "declare_populate"
+    ]
+   },
+   {
+    "id": "module_35:6",
+    "severity": "Minor",
+    "bug_class": "set_membership",
+    "doc_line": "module_35.md:938",
+    "evidence": "modules/44_biodiversity/bv_btc_mar21/input.gms:15; modules/44_biodiversity/bv_btc_mar21/sets.gms:13",
+    "lenses": [
+     "declare_populate",
+     "consumer_read",
+     "mechanism_direction"
+    ]
+   },
+   {
+    "id": "module_35:7",
+    "severity": "Minor",
+    "bug_class": "mechanism",
+    "doc_line": "module_35.md:781",
+    "evidence": "modules/35_natveg/pot_forest_may24/presolve.gms:162 (vm_land.lo primforest), :177,179 (v35_secdforest.lo), :201 (vm_land.lo secdforest), :231 (vm_land.lo other)",
+    "lenses": [
+     "declare_populate",
+     "consumer_read",
+     "citation_formula"
+    ]
+   },
+   {
+    "id": "module_35:8",
+    "severity": "Minor",
+    "bug_class": "set_membership",
+    "doc_line": "module_35.md:1181",
+    "evidence": "audit/tools/compute_module_centrality.py output row for 35_natveg (Depends On = 10)",
+    "lenses": [
+     "declare_populate"
+    ]
+   },
+   {
+    "id": "module_35:9",
+    "severity": "Informational",
+    "bug_class": "other",
+    "doc_line": "module_35.md:62",
+    "evidence": "modules/35_natveg/pot_forest_may24/presolve.gms:13,19,24,30; modules/35_natveg/pot_forest_may24/input.gms:27",
+    "lenses": [
+     "declare_populate",
+     "config_realization",
+     "citation_formula"
+    ]
+   },
+   {
+    "id": "module_35:10",
+    "severity": "Informational",
+    "bug_class": "other",
+    "doc_line": "module_35.md:946",
+    "evidence": "modules/35_natveg/pot_forest_may24/declarations.gms:78; modules/35_natveg/pot_forest_may24/sets.gms:23-24",
+    "lenses": [
+     "declare_populate"
+    ]
+   },
+   {
+    "id": "module_35:11",
+    "severity": "Major",
+    "bug_class": "attribution_read",
+    "doc_line": "module_35.md:26",
+    "evidence": "modules/35_natveg/pot_forest_may24/equations.gms:147,156,165,166 (M14 params); presolve.gms:117,242,248-251 (M52 params); preloop.gms:20 (M28 param); modules/32_forestry/dynamic_may24/declarations.gms",
+    "lenses": [
+     "consumer_read",
+     "config_realization",
+     "citation_formula"
+    ]
+   },
+   {
+    "id": "module_35:12",
+    "severity": "Minor",
+    "bug_class": "attribution_populate",
+    "doc_line": "module_35.md:967",
+    "evidence": "modules/35_natveg/pot_forest_may24/equations.gms:25,26,31,197 (constraint LHS), :222 (RHS), presolve.gms:58 (.l read); vs genuine writes at presolve.gms:39,131,137 (pcm_land) and :149,174,197,198,221,",
+    "lenses": [
+     "consumer_read",
+     "citation_formula",
+     "mechanism_direction"
+    ]
+   },
+   {
+    "id": "module_35:13",
+    "severity": "Minor",
+    "bug_class": "attribution_read",
+    "doc_line": "module_35.md:25",
+    "evidence": "modules/35_natveg/pot_forest_may24/declarations.gms:27 (pm_max_forest_est declared); modules/32_forestry/dynamic_may24/equations.gms:86 and presolve.gms:22,23 (read)",
+    "lenses": [
+     "consumer_read"
+    ]
+   },
+   {
+    "id": "module_35:14",
+    "severity": "Minor",
+    "bug_class": "attribution_read",
+    "doc_line": "module_35.md:918",
+    "evidence": "modules/35_natveg/pot_forest_may24/preloop.gms:20 (im_forest_ageclass read); modules/28_ageclass/oct24/presolve.gms:9-13 (ac_est/ac_sub populated); modules/35_natveg/pot_forest_may24/equations.gms:61,",
+    "lenses": [
+     "consumer_read"
+    ]
+   },
+   {
+    "id": "module_35:15",
+    "severity": "Minor",
+    "bug_class": "attribution_read",
+    "doc_line": "module_35.md:903",
+    "evidence": "modules/56_ghg_policy/price_aug22/declarations.gms:34 (declared); modules/52_carbon/normal_dec17/equations.gms:19 (read); modules/56_ghg_policy/price_aug22/equations.gms:22 (read); modules/56_ghg_poli",
+    "lenses": [
+     "consumer_read",
+     "mechanism_direction"
+    ]
+   },
+   {
+    "id": "module_35:16",
+    "severity": "Minor",
+    "bug_class": "formula",
+    "doc_line": "module_35.md:518",
+    "evidence": "core/macros.gms:18 (m_growth_vegc(S,A,k,m,ac) = S + (A-S)*(1-exp(-k*(ac*5)))**m); modules/52_carbon/normal_dec17/start.gms:9 (start = 0), :28 (cell-level k and m); modules/52_carbon/normal_dec17/prelo",
+    "lenses": [
+     "consumer_read",
+     "mechanism_direction"
+    ]
+   },
+   {
+    "id": "module_35:17",
+    "severity": "Informational",
+    "bug_class": "set_membership",
+    "doc_line": "module_35.md:946",
+    "evidence": "modules/35_natveg/pot_forest_may24/declarations.gms:78; modules/35_natveg/pot_forest_may24/sets.gms:23-24",
+    "lenses": [
+     "consumer_read"
+    ]
+   },
+   {
+    "id": "module_35:18",
+    "severity": "Minor",
+    "bug_class": "default_value",
+    "doc_line": "module_35.md:873 (and :1120)",
+    "evidence": "modules/35_natveg/pot_forest_may24/preloop.gms:15-17 (and :34)",
+    "lenses": [
+     "config_realization"
+    ]
+   },
+   {
+    "id": "module_35:19",
+    "severity": "Minor",
+    "bug_class": "default_value",
+    "doc_line": "module_35.md:717-720",
+    "evidence": "modules/35_natveg/pot_forest_may24/input.gms:19-21 (all `/ 0 /`); config/default.cfg:1190; modules/35_natveg/pot_forest_may24/presolve.gms:279-281",
+    "lenses": [
+     "config_realization"
+    ]
+   },
+   {
+    "id": "module_35:20",
+    "severity": "Minor",
+    "bug_class": "mechanism",
+    "doc_line": "module_35.md:229-232",
+    "evidence": "config/default.cfg:1195-1199",
+    "lenses": [
+     "config_realization"
+    ]
+   },
+   {
+    "id": "module_35:21",
+    "severity": "Informational",
+    "bug_class": "other",
+    "doc_line": "module_35.md:876-884",
+    "evidence": "modules/35_natveg/pot_forest_may24/input.gms:9; modules/35_natveg/pot_forest_may24/preloop.gms:70-71; config/default.cfg:1168; scripts/start_functions.R:387; scripts/npi_ndc/start_npi_ndc.R:163-186",
+    "lenses": [
+     "config_realization"
+    ]
+   },
+   {
+    "id": "module_35:22",
+    "severity": "Major",
+    "bug_class": "data_flow_direction",
+    "doc_line": "module_35.md:991",
+    "evidence": "modules/56_ghg_policy/price_aug22/equations.gms:15-22; modules/52_carbon/normal_dec17/equations.gms:16-19; core/sets.gms:314-322",
+    "lenses": [
+     "citation_formula"
+    ]
+   },
+   {
+    "id": "module_35:23",
+    "severity": "Minor",
+    "bug_class": "set_membership",
+    "doc_line": "module_35.md:33",
+    "evidence": "modules/44_biodiversity/bii_target/declarations.gms:11; modules/44_biodiversity/bii_target/sets.gms:10-11; modules/44_biodiversity/bii_target/input.gms:17",
+    "lenses": [
+     "citation_formula"
+    ]
+   },
+   {
+    "id": "module_35:24",
+    "severity": "Major",
+    "bug_class": "mechanism",
+    "doc_line": "module_35.md:107",
+    "evidence": "modules/35_natveg/pot_forest_may24/equations.gms:162-168; modules/73_timber/default/equations.gms:44-51; core/sets.gms:262-263; modules/35_natveg/pot_forest_may24/realization.gms:26-27",
+    "lenses": [
+     "mechanism_direction"
+    ]
+   },
+   {
+    "id": "module_35:25",
+    "severity": "Major",
+    "bug_class": "mechanism",
+    "doc_line": "module_35.md:952",
+    "evidence": "modules/42_water_demand/ and modules/43_water_availability/ (absence of any vm_land reference across all realizations)",
+    "lenses": [
+     "mechanism_direction"
+    ]
+   },
+   {
+    "id": "module_35:26",
+    "severity": "Minor",
+    "bug_class": "formula",
+    "doc_line": "module_35.md:873",
+    "evidence": "modules/35_natveg/pot_forest_may24/preloop.gms:16-17",
+    "lenses": [
+     "mechanism_direction"
+    ]
+   },
+   {
+    "id": "module_35:27",
+    "severity": "Minor",
+    "bug_class": "attribution_read",
+    "doc_line": "module_35.md:918",
+    "evidence": "modules/35_natveg/pot_forest_may24/preloop.gms:20; modules/28_ageclass/oct24/presolve.gms:9-13",
+    "lenses": [
+     "mechanism_direction"
+    ]
+   },
+   {
+    "id": "module_35:28",
+    "severity": "Informational",
+    "bug_class": "formula",
+    "doc_line": "module_35.md:948",
+    "evidence": "core/macros.gms:18; modules/52_carbon/normal_dec17/preloop.gms:69-71; modules/52_carbon/normal_dec17/input.gms:46",
+    "lenses": [
+     "mechanism_direction"
+    ]
+   }
+  ],
+  "module_59": [
+   {
+    "id": "module_59:1",
+    "severity": "Critical",
+    "bug_class": "attribution_read",
+    "doc_line": "module_59.md:575-596",
+    "evidence": "modules/59_som/cellpool_jan23/preloop.gms:16,61,74,89 (pm_climate_class); modules/59_som/cellpool_jan23/preloop.gms:12,34 (fm_carbon_density)",
+    "lenses": [
+     "declare_populate"
+    ]
+   },
+   {
+    "id": "module_59:2",
+    "severity": "Major",
+    "bug_class": "attribution_read",
+    "doc_line": "module_59.md:570",
+    "evidence": "modules/56_ghg_policy/price_aug22/equations.gms:19-22 (q56_emis_pricing_co2); modules/52_carbon/normal_dec17/equations.gms:16-19 (q52_emis_co2_actual); modules/59_som/cellpool_jan23/preloop.gms:30,33 ",
+    "lenses": [
+     "declare_populate"
+    ]
+   },
+   {
+    "id": "module_59:3",
+    "severity": "Major",
+    "bug_class": "attribution_declare",
+    "doc_line": "module_59.md:1080",
+    "evidence": "modules/52_carbon/normal_dec17/input.gms:16 (declaration) vs :31 (override)",
+    "lenses": [
+     "declare_populate",
+     "consumer_read",
+     "config_realization",
+     "citation_formula",
+     "mechanism_direction"
+    ]
+   },
+   {
+    "id": "module_59:4",
+    "severity": "Major",
+    "bug_class": "formula",
+    "doc_line": "module_59.md:937",
+    "evidence": "modules/59_som/cellpool_jan23/equations.gms:46-52",
+    "lenses": [
+     "declare_populate"
+    ]
+   },
+   {
+    "id": "module_59:5",
+    "severity": "Minor",
+    "bug_class": "attribution_read",
+    "doc_line": "module_59.md:18",
+    "evidence": "modules/59_som/cellpool_jan23/preloop.gms:30,32,33,35; modules/56_ghg_policy/price_aug22/declarations.gms:19",
+    "lenses": [
+     "declare_populate"
+    ]
+   },
+   {
+    "id": "module_59:6",
+    "severity": "Minor",
+    "bug_class": "attribution_read",
+    "doc_line": "module_59.md:1076",
+    "evidence": "modules/59_som/cellpool_jan23/equations.gms:91; modules/59_som/cellpool_jan23/preloop.gms:17,110",
+    "lenses": [
+     "declare_populate"
+    ]
+   },
+   {
+    "id": "module_59:7",
+    "severity": "Minor",
+    "bug_class": "citation",
+    "doc_line": "module_59.md:63",
+    "evidence": "config/default.cfg:1978-1979",
+    "lenses": [
+     "declare_populate"
+    ]
+   },
+   {
+    "id": "module_59:8",
+    "severity": "Minor",
+    "bug_class": "citation",
+    "doc_line": "module_59.md:71",
+    "evidence": "config/default.cfg:1590",
+    "lenses": [
+     "declare_populate"
+    ]
+   },
+   {
+    "id": "module_59:9",
+    "severity": "Minor",
+    "bug_class": "citation",
+    "doc_line": "module_59.md:544",
+    "evidence": "modules/59_som/cellpool_jan23/postsolve.gms:13 (carry-forward), :15 START marker, :16-67 output definitions, :68 END marker",
+    "lenses": [
+     "declare_populate"
+    ]
+   },
+   {
+    "id": "module_59:10",
+    "severity": "Minor",
+    "bug_class": "set_membership",
+    "doc_line": "module_59.md:328",
+    "evidence": "modules/59_som/cellpool_jan23/input.gms:77; modules/59_som/cellpool_jan23/declarations.gms:23",
+    "lenses": [
+     "declare_populate"
+    ]
+   },
+   {
+    "id": "module_59:11",
+    "severity": "Minor",
+    "bug_class": "citation",
+    "doc_line": "module_59.md:558",
+    "evidence": "modules/51_nitrogen/rescaled_jan21/declarations.gms:20; modules/51_nitrogen/rescaled_jan21/equations.gms:58",
+    "lenses": [
+     "declare_populate"
+    ]
+   },
+   {
+    "id": "module_59:12",
+    "severity": "Minor",
+    "bug_class": "mechanism",
+    "doc_line": "module_59.md:557",
+    "evidence": "modules/51_nitrogen/rescaled_jan21/equations.gms:55-59; modules/56_ghg_policy/price_aug22/sets.gms:199-202",
+    "lenses": [
+     "declare_populate"
+    ]
+   },
+   {
+    "id": "module_59:13",
+    "severity": "Informational",
+    "bug_class": "other",
+    "doc_line": "module_59.md:1004",
+    "evidence": "modules/59_som/cellpool_jan23/equations.gms (102), preloop.gms (116), presolve.gms (33), input.gms (117)",
+    "lenses": [
+     "declare_populate"
+    ]
+   },
+   {
+    "id": "module_59:14",
+    "severity": "Informational",
+    "bug_class": "other",
+    "doc_line": "module_59.md:165",
+    "evidence": "modules/59_som/cellpool_jan23/preloop.gms:41-45",
+    "lenses": [
+     "declare_populate"
+    ]
+   },
+   {
+    "id": "module_59:15",
+    "severity": "Informational",
+    "bug_class": "formula",
+    "doc_line": "module_59.md:974",
+    "evidence": "modules/59_som/cellpool_jan23/presolve.gms:31-33",
+    "lenses": [
+     "declare_populate"
+    ]
+   },
+   {
+    "id": "module_59:16",
+    "severity": "Major",
+    "bug_class": "attribution_read",
+    "doc_line": "module_59.md:575",
+    "evidence": "modules/59_som/cellpool_jan23/preloop.gms:12,16,61,74,89",
+    "lenses": [
+     "consumer_read"
+    ]
+   },
+   {
+    "id": "module_59:17",
+    "severity": "Major",
+    "bug_class": "attribution_read",
+    "doc_line": "module_59.md:570",
+    "evidence": "modules/56_ghg_policy/price_aug22/equations.gms:19-22",
+    "lenses": [
+     "consumer_read"
+    ]
+   },
+   {
+    "id": "module_59:18",
+    "severity": "Major",
+    "bug_class": "set_membership",
+    "doc_line": "module_59.md:1046",
+    "evidence": "modules/50_nr_soil_budget/macceff_aug22/equations.gms:30; modules/51_nitrogen/rescaled_jan21/equations.gms:58",
+    "lenses": [
+     "consumer_read",
+     "config_realization",
+     "citation_formula",
+     "mechanism_direction"
+    ]
+   },
+   {
+    "id": "module_59:19",
+    "severity": "Major",
+    "bug_class": "mechanism",
+    "doc_line": "module_59.md:182",
+    "evidence": "modules/59_som/cellpool_jan23/declarations.gms:23; preloop.gms:12; equations.gms:64",
+    "lenses": [
+     "consumer_read"
+    ]
+   },
+   {
+    "id": "module_59:20",
+    "severity": "Minor",
+    "bug_class": "citation",
+    "doc_line": "module_59.md:544",
+    "evidence": "modules/59_som/cellpool_jan23/postsolve.gms:13,15,68",
+    "lenses": [
+     "consumer_read",
+     "config_realization",
+     "citation_formula",
+     "mechanism_direction"
+    ]
+   },
+   {
+    "id": "module_59:21",
+    "severity": "Minor",
+    "bug_class": "citation",
+    "doc_line": "module_59.md:64",
+    "evidence": "config/default.cfg:1978-1979",
+    "lenses": [
+     "consumer_read",
+     "config_realization",
+     "mechanism_direction"
+    ]
+   },
+   {
+    "id": "module_59:22",
+    "severity": "Minor",
+    "bug_class": "citation",
+    "doc_line": "module_59.md:71",
+    "evidence": "config/default.cfg:1590",
+    "lenses": [
+     "consumer_read",
+     "citation_formula",
+     "mechanism_direction"
+    ]
+   },
+   {
+    "id": "module_59:23",
+    "severity": "Minor",
+    "bug_class": "formula",
+    "doc_line": "module_59.md:558",
+    "evidence": "modules/51_nitrogen/rescaled_jan21/declarations.gms:20; equations.gms:58",
+    "lenses": [
+     "consumer_read",
+     "config_realization",
+     "citation_formula",
+     "mechanism_direction"
+    ]
+   },
+   {
+    "id": "module_59:24",
+    "severity": "Minor",
+    "bug_class": "other",
+    "doc_line": "module_59.md:716",
+    "evidence": "config/default.cfg:1969",
+    "lenses": [
+     "consumer_read"
+    ]
+   },
+   {
+    "id": "module_59:25",
+    "severity": "Informational",
+    "bug_class": "citation",
+    "doc_line": "module_59.md:1004",
+    "evidence": "modules/59_som/cellpool_jan23/equations.gms (102 lines)",
+    "lenses": [
+     "consumer_read"
+    ]
+   },
+   {
+    "id": "module_59:26",
+    "severity": "Informational",
+    "bug_class": "other",
+    "doc_line": "module_59.md:14",
+    "evidence": "modules/59_som/cellpool_jan23/preloop.gms:42,45",
+    "lenses": [
+     "consumer_read"
+    ]
+   },
+   {
+    "id": "module_59:27",
+    "severity": "Major",
+    "bug_class": "default_value",
+    "doc_line": "module_59.md:66-67",
+    "evidence": "config/default.cfg:1969; modules/59_som/cellpool_jan23/input.gms:91-116; modules/59_som/cellpool_jan23/preloop.gms:104-110; modules/59_som/cellpool_jan23/presolve.gms:31-33",
+    "lenses": [
+     "config_realization",
+     "mechanism_direction"
+    ]
+   },
+   {
+    "id": "module_59:28",
+    "severity": "Major",
+    "bug_class": "mechanism",
+    "doc_line": "module_59.md:182, 189, 352, 848-850",
+    "evidence": "modules/59_som/cellpool_jan23/declarations.gms:23; modules/59_som/cellpool_jan23/preloop.gms:12; modules/59_som/cellpool_jan23/equations.gms:64; config/default.cfg:1951 and :1590",
+    "lenses": [
+     "config_realization"
+    ]
+   },
+   {
+    "id": "module_59:29",
+    "severity": "Major",
+    "bug_class": "other",
+    "doc_line": "module_59.md:714-719",
+    "evidence": "config/default.cfg:1965-1969; config/default.cfg:150",
+    "lenses": [
+     "config_realization"
+    ]
+   },
+   {
+    "id": "module_59:30",
+    "severity": "Minor",
+    "bug_class": "citation",
+    "doc_line": "module_59.md:71",
+    "evidence": "config/default.cfg:1590",
+    "lenses": [
+     "config_realization"
+    ]
+   },
+   {
+    "id": "module_59:31",
+    "severity": "Minor",
+    "bug_class": "other",
+    "doc_line": "module_59.md:1004-1007",
+    "evidence": "modules/59_som/cellpool_jan23/equations.gms, preloop.gms, presolve.gms, input.gms",
+    "lenses": [
+     "config_realization"
+    ]
+   },
+   {
+    "id": "module_59:32",
+    "severity": "Minor",
+    "bug_class": "set_membership",
+    "doc_line": "module_59.md:328, 349",
+    "evidence": "modules/59_som/cellpool_jan23/input.gms:77; modules/59_som/cellpool_jan23/declarations.gms:23",
+    "lenses": [
+     "config_realization"
+    ]
+   },
+   {
+    "id": "module_59:33",
+    "severity": "Minor",
+    "bug_class": "attribution_read",
+    "doc_line": "module_59.md:1076-1080",
+    "evidence": "modules/10_land/landmatrix_dec18/declarations.gms:20; modules/30_croparea/simple_apr24/input.gms:71; modules/29_cropland/detail_apr24/declarations.gms:20; modules/59_som/cellpool_jan23/equations.gms:9",
+    "lenses": [
+     "config_realization"
+    ]
+   },
+   {
+    "id": "module_59:34",
+    "severity": "Minor",
+    "bug_class": "mechanism",
+    "doc_line": "module_59.md:1092",
+    "evidence": "modules/59_som/cellpool_jan23/declarations.gms:38-47; modules/59_som/cellpool_jan23/equations.gms:22; modules/11_costs/default/equations.gms:37",
+    "lenses": [
+     "config_realization"
+    ]
+   },
+   {
+    "id": "module_59:35",
+    "severity": "Minor",
+    "bug_class": "citation",
+    "doc_line": "module_59.md:1105, 1108",
+    "evidence": "modules/59_som/cellpool_jan23/postsolve.gms:13; modules/59_som/static_jan19/postsolve.gms:9 (both added by 931db85c4)",
+    "lenses": [
+     "config_realization"
+    ]
+   },
+   {
+    "id": "module_59:36",
+    "severity": "Informational",
+    "bug_class": "other",
+    "doc_line": "module_59.md:35, 319",
+    "evidence": "modules/59_som/cellpool_jan23/declarations.gms:41",
+    "lenses": [
+     "config_realization"
+    ]
+   },
+   {
+    "id": "module_59:37",
+    "severity": "Informational",
+    "bug_class": "formula",
+    "doc_line": "module_59.md:160, 345, 459",
+    "evidence": "modules/59_som/cellpool_jan23/preloop.gms:45",
+    "lenses": [
+     "config_realization"
+    ]
+   },
+   {
+    "id": "module_59:38",
+    "severity": "Major",
+    "bug_class": "mechanism",
+    "doc_line": "module_59.md:189 (also :182, :352, :848)",
+    "evidence": "modules/59_som/cellpool_jan23/declarations.gms:23; modules/59_som/cellpool_jan23/preloop.gms:12; modules/59_som/cellpool_jan23/equations.gms:61-64; config/default.cfg:1951,1590",
+    "lenses": [
+     "citation_formula"
+    ]
+   },
+   {
+    "id": "module_59:39",
+    "severity": "Minor",
+    "bug_class": "citation",
+    "doc_line": "module_59.md:63",
+    "evidence": "config/default.cfg:1978-1979",
+    "lenses": [
+     "citation_formula"
+    ]
+   },
+   {
+    "id": "module_59:40",
+    "severity": "Minor",
+    "bug_class": "citation",
+    "doc_line": "module_59.md:1004-1007",
+    "evidence": "modules/59_som/cellpool_jan23/{equations,preloop,presolve,input}.gms",
+    "lenses": [
+     "citation_formula",
+     "mechanism_direction"
+    ]
+   },
+   {
+    "id": "module_59:41",
+    "severity": "Minor",
+    "bug_class": "attribution_read",
+    "doc_line": "module_59.md:1073 (also :18, :22, :993)",
+    "evidence": "modules/56_ghg_policy/price_aug22/declarations.gms:19,34; modules/59_som/cellpool_jan23/preloop.gms:32,35; modules/59_som/cellpool_jan23/postsolve.gms:13",
+    "lenses": [
+     "citation_formula"
+    ]
+   },
+   {
+    "id": "module_59:42",
+    "severity": "Minor",
+    "bug_class": "attribution_read",
+    "doc_line": "module_59.md:1076 (also :1077, :1078)",
+    "evidence": "modules/59_som/cellpool_jan23/equations.gms:91; modules/59_som/cellpool_jan23/preloop.gms:17,109-110; modules/10_land/landmatrix_dec18/declarations.gms:20; modules/30_croparea/detail_apr24/input.gms:7",
+    "lenses": [
+     "citation_formula"
+    ]
+   },
+   {
+    "id": "module_59:43",
+    "severity": "Minor",
+    "bug_class": "attribution_read",
+    "doc_line": "module_59.md:570-573",
+    "evidence": "modules/56_ghg_policy/price_aug22/equations.gms:19-22",
+    "lenses": [
+     "citation_formula"
+    ]
+   },
+   {
+    "id": "module_59:44",
+    "severity": "Informational",
+    "bug_class": "formula",
+    "doc_line": "module_59.md:160 (also :459)",
+    "evidence": "modules/59_som/cellpool_jan23/preloop.gms:45",
+    "lenses": [
+     "citation_formula"
+    ]
+   },
+   {
+    "id": "module_59:45",
+    "severity": "Informational",
+    "bug_class": "other",
+    "doc_line": "module_59.md:328 (also :349)",
+    "evidence": "modules/59_som/cellpool_jan23/input.gms:77; modules/59_som/cellpool_jan23/declarations.gms:23",
+    "lenses": [
+     "citation_formula"
+    ]
+   },
+   {
+    "id": "module_59:46",
+    "severity": "Informational",
+    "bug_class": "default_value",
+    "doc_line": "module_59.md:346 (also :861)",
+    "evidence": "config/default.cfg:133; core/sets.gms:188",
+    "lenses": [
+     "citation_formula"
+    ]
+   },
+   {
+    "id": "module_59:47",
+    "severity": "Informational",
+    "bug_class": "other",
+    "doc_line": "module_59.md:35",
+    "evidence": "modules/59_som/cellpool_jan23/declarations.gms:41",
+    "lenses": [
+     "citation_formula"
+    ]
+   },
+   {
+    "id": "module_59:48",
+    "severity": "Informational",
+    "bug_class": "citation",
+    "doc_line": "module_59.md:1108",
+    "evidence": "modules/59_som/cellpool_jan23/postsolve.gms:12-13; modules/59_som/static_jan19/postsolve.gms:8-9",
+    "lenses": [
+     "citation_formula"
+    ]
+   },
+   {
+    "id": "module_59:49",
+    "severity": "Major",
+    "bug_class": "mechanism",
+    "doc_line": "module_59.md:1092",
+    "evidence": "modules/11_costs/default/equations.gms:37; modules/50_nr_soil_budget/macceff_aug22/equations.gms:22-32; modules/56_ghg_policy/price_aug22/equations.gms:19-22; modules/52_carbon/normal_dec17/equations.",
+    "lenses": [
+     "mechanism_direction"
+    ]
+   },
+   {
+    "id": "module_59:50",
+    "severity": "Major",
+    "bug_class": "mechanism",
+    "doc_line": "module_59.md:182, 189, 352, 848",
+    "evidence": "modules/59_som/cellpool_jan23/preloop.gms:12; modules/59_som/cellpool_jan23/equations.gms:61-64; config/default.cfg:1590,1951",
+    "lenses": [
+     "mechanism_direction"
+    ]
+   },
+   {
+    "id": "module_59:51",
+    "severity": "Major",
+    "bug_class": "data_flow_direction",
+    "doc_line": "module_59.md:570-573",
+    "evidence": "modules/56_ghg_policy/price_aug22/equations.gms:19-22; modules/52_carbon/normal_dec17/equations.gms:16-19; audit/integrated/depth_rolemap.json (vm_carbon_stock.read_by = ['52','56','59'])",
+    "lenses": [
+     "mechanism_direction"
+    ]
+   },
+   {
+    "id": "module_59:52",
+    "severity": "Major",
+    "bug_class": "set_membership",
+    "doc_line": "module_59.md:575-595",
+    "evidence": "modules/59_som/cellpool_jan23/preloop.gms:12,16,34,61,74,89",
+    "lenses": [
+     "mechanism_direction"
+    ]
+   },
+   {
+    "id": "module_59:53",
+    "severity": "Minor",
+    "bug_class": "set_membership",
+    "doc_line": "module_59.md:1073-1080",
+    "evidence": "modules/59_som/cellpool_jan23/equations.gms:91; modules/59_som/cellpool_jan23/preloop.gms:17,110",
+    "lenses": [
+     "mechanism_direction"
+    ]
+   },
+   {
+    "id": "module_59:54",
+    "severity": "Minor",
+    "bug_class": "mechanism",
+    "doc_line": "module_59.md:218",
+    "evidence": "modules/59_som/cellpool_jan23/equations.gms:69-75",
+    "lenses": [
+     "mechanism_direction"
+    ]
+   },
+   {
+    "id": "module_59:55",
+    "severity": "Minor",
+    "bug_class": "formula",
+    "doc_line": "module_59.md:816 and 937",
+    "evidence": "modules/59_som/cellpool_jan23/equations.gms:46-52",
+    "lenses": [
+     "mechanism_direction"
+    ]
+   },
+   {
+    "id": "module_59:56",
+    "severity": "Minor",
+    "bug_class": "default_value",
+    "doc_line": "module_59.md:713-719",
+    "evidence": "config/default.cfg:1969,1978,1979",
+    "lenses": [
+     "mechanism_direction"
+    ]
+   },
+   {
+    "id": "module_59:57",
+    "severity": "Minor",
+    "bug_class": "citation",
+    "doc_line": "module_59.md:1105-1108",
+    "evidence": "develop commit 931db85c4 (2026-06-25), touching modules/59_som/cellpool_jan23/postsolve.gms and modules/59_som/static_jan19/postsolve.gms",
+    "lenses": [
+     "mechanism_direction"
+    ]
+   }
+  ]
+ },
+ "NOTE": "PRE-VERIFY CHECKPOINT. Auditor-confirmed, NOT adversarially refuted -- Critical/Major are below this project's bar until a refuter verdict exists. Written before Verify so a rate-limit cap cannot destroy structured findings that already cost full price."
+}
