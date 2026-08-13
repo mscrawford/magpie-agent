@@ -46,6 +46,48 @@ the pooled rate only and say so.
 
 ## Built-in partial positive control
 
+> ### ⛔ AMENDMENT 2026-08-13 — THIS CONTROL IS VOID. It was already stale when written.
+>
+> **Recorded while the resumed run was still in flight, before any lens, refuter or
+> measurement result existed.** That timing is the point: an amendment written after
+> results is not an amendment, it is a rationalisation.
+>
+> The claim below — that `modules/module_21.md:690` still carries the "8 downstream
+> modules" defect — is **false, and was false on 2026-08-03 when this file was committed.**
+> Commit `38e4735` ("Land the Provides-To doc pass: two columns, Owns and Reaches"),
+> **2026-07-31**, three days *before* this pre-registration, rewrote those lines. `git blame
+> -L 688,693 modules/module_21.md` attributes 690–692 to `38e4735`; 688 and 693 are still
+> the 2025-10-27 originals, so the rewrite is exactly the control's target lines.
+>
+> The live text now reads: *"Changing trade balance equations → reaches 9 modules:
+> `11_costs` reads M21's three declared cost variables, and 8 more (16, 17, 18, 20, 38, 50,
+> 70, 71) read `vm_prod_reg`, which M21 writes into but `17_production` owns"* — i.e. it now
+> makes explicitly the ownership distinction whose absence *was* the defect.
+>
+> **Consequences, stated before the numbers arrive:**
+> 1. If the audit does **not** flag `module_21.md:690`, that is **not** a false-negative
+>    observation. It is correct behaviour on already-corrected text. The pre-registered
+>    inference "a miss ⇒ the headline rate is a floor" **does not apply** and must not be
+>    invoked.
+> 2. This round therefore has **no instrument-sensitivity check at all** — not a weak one,
+>    none. Any statement about the instrument's false-negative rate is unsupported by this
+>    round's design and must be recorded as UNDECIDED.
+> 3. Nothing else changes. The frame, seed, draw, prediction, falsifier, power clause,
+>    coverage requirement and decision rules are untouched and were committed before
+>    dispatch (`ffd8673`). This amendment removes a control; it does not touch the test.
+>
+> **Whether the replacement text is itself correct is not asserted here** — that is the
+> audit's job, and `module_21` is one of the three docs it is auditing. Only the narrow
+> fact is asserted: the specific defect this control named is no longer present in the form
+> it named.
+>
+> **How this got in.** The "known, confirmed, still-unfixed" status was carried forward
+> from a 2026-07-16 backlog entry and written into a pre-registration without re-deriving
+> it against the file. It is the same defect class this round exists to measure — a recorded
+> verdict relayed as a fact — reproduced in the instrument that was supposed to detect it.
+> A control must be re-verified against the artifact *at the moment it is pre-registered*,
+> not inherited from a ledger.
+
 `modules/module_21.md:690` carries a **known, confirmed, still-unfixed** defect (backlog,
 2026-07-16): it claims `vm_prod` "affects 8 downstream modules" where the verified truth is
 1. It was hand-verified as real and deliberately left unfixed.
