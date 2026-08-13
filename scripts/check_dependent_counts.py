@@ -452,16 +452,69 @@ def compute_truth(named: list[str], role: dict, producers: dict[str, str],
 
 
 # ---------------------------------------------------------------------------
+# MEMBERSHIP (set) CHECK  -- added 2026-08-13
+# ---------------------------------------------------------------------------
+# WHY THIS EXISTS. Comparing only the CARDINALITY lets two independent errors
+# cancel and read as clean. Measured live on module_30.md:23: the doc claimed
+# `vm_area` is "consumed by 7 downstream modules" and named
+#   {29, 18, 41, 42, 50, 53, 59}
+# while the role-map truth is
+#   {18, 29, 32, 42, 50, 53, 59}
+# Both are 7, so the count comparison passed with 0 mismatches -- yet the doc
+# names M41 (POPULATE-only under the current rule) and omits M32, a genuine
+# reader via `vm_area.l`/`.lo` at 32_forestry/dynamic_may24/presolve.gms:17
+# (the attribute-form read invisible to a `vm_area(` grep). The defect had been
+# caught at truth=8 on 2026-07-16 and went silently invisible on 2026-07-31 when
+# the POPULATE rule was refined and truth fell 8 -> 7; the doc line itself
+# (ad583d2, 2026-05-24) was never touched. A greening that is definitional
+# rather than corrective is exactly what a set comparison catches.
+#
+# PRECISION OVER RECALL, same as the rest of this checker. The set check runs
+# ONLY when the doc names module ids that resolve to EXACTLY the claimed count.
+# If extraction returns any other number, the claim is left to the count check
+# and recorded as not-set-comparable -- never guessed.
+_MOD_NUM_RE = re.compile(r"\b(\d{1,2})\b")
+# Bound the harvest at the claim's OWN sentence. Without this, trailing
+# commentary poisons it: module_30.md:23 carries an "(R24 audit correction ...
+# listed factor costs (38) ... omitted M29 ...)" tail, which pushed extraction
+# to 8 ids and made the claim skip -- i.e. the real defect stayed invisible.
+_SENTENCE_END_RE = re.compile(r"\.(?:\s|$)")
+
+
+def extract_named_modules(line: str, span: tuple[int, int],
+                          universe: set[str]) -> set[str] | None:
+    """Module ids the doc NAMES for this claim, or None if not confidently found.
+
+    `universe` is the set of module ids the role map knows about -- the same
+    domain compute_truth() draws truth from, so a comparison is apples-to-apples
+    and the function stays hermetic under injected fixtures.
+    """
+    tail = line[span[1]:]
+    m = _SENTENCE_END_RE.search(tail)
+    if m:
+        tail = tail[:m.start()]
+    ids = {f"{int(x.group(1)):02d}" for x in _MOD_NUM_RE.finditer(tail)}
+    ids &= universe
+    return ids or None
+
+
+# ---------------------------------------------------------------------------
 # DOC SCAN
 # ---------------------------------------------------------------------------
 
 def scan_doc(text: str, rel_path: str, role, producers, declared_by,
-             allow: set | None = None) -> tuple[list[dict], int, int, int]:
+             allow: set | None = None,
+             stats: dict | None = None) -> tuple[list[dict], int, int, int]:
     """Return (mismatches, n_claims_found, n_evaluated, n_skipped) for one doc.
 
-    mismatches: [{lineno, pattern, scope, named, claimed, truth, truth_set, row}]
+    mismatches: [{lineno, pattern, scope, named, claimed, truth, truth_set, row,
+                  kind}]  -- kind in {"count", "membership"}
+    `stats`, when supplied, is updated in place with set-check coverage
+    (`set_checked` / `set_not_comparable`). Passed as a dict rather than extra
+    return values so no existing call site changes arity.
     """
     allow = allow or set()
+    universe = {mod for roles in role.values() for mod in roles}
     fname = Path(rel_path).name
     mod_m = re.search(r"module_(\d{1,2})", fname)
     doc_own = f"{int(mod_m.group(1)):02d}" if mod_m else None
@@ -492,16 +545,40 @@ def scan_doc(text: str, rel_path: str, role, producers, declared_by,
                 continue
             n_eval += 1
             truth_count, truth_set = truth
-            if c["count"] == truth_count:
-                continue
             key = f"{lineno}:{c['pattern']}"
-            if (rel_path, key) in allow or (fname, key) in allow:
+            allowed = (rel_path, key) in allow or (fname, key) in allow
+
+            if c["count"] != truth_count:
+                if allowed:
+                    continue
+                mismatches.append({
+                    "file": rel_path, "line": lineno, "pattern": c["pattern"],
+                    "scope": c["scope"], "named": c["named"], "claimed": c["count"],
+                    "truth": truth_count, "truth_set": sorted(truth_set, key=int),
+                    "row": line.strip()[:160], "kind": "count",
+                })
+                continue
+
+            # Counts agree -> the membership check is the only thing that can
+            # still catch this claim. Two offsetting errors look identical to
+            # a correct claim under cardinality alone.
+            doc_set = extract_named_modules(line, c["span"], universe)
+            if doc_set is None or len(doc_set) != c["count"]:
+                if stats is not None:
+                    stats["set_not_comparable"] = stats.get("set_not_comparable", 0) + 1
+                continue
+            if stats is not None:
+                stats["set_checked"] = stats.get("set_checked", 0) + 1
+            if doc_set == truth_set or allowed:
                 continue
             mismatches.append({
                 "file": rel_path, "line": lineno, "pattern": c["pattern"],
                 "scope": c["scope"], "named": c["named"], "claimed": c["count"],
                 "truth": truth_count, "truth_set": sorted(truth_set, key=int),
-                "row": line.strip()[:160],
+                "doc_set": sorted(doc_set, key=int),
+                "omitted": sorted(truth_set - doc_set, key=int),
+                "phantom": sorted(doc_set - truth_set, key=int),
+                "row": line.strip()[:160], "kind": "membership",
             })
     return mismatches, n_found, n_eval, n_skipped
 
@@ -528,6 +605,7 @@ def main() -> int:
     all_mismatches: list[dict] = []
     total_found = total_eval = total_skipped = 0
     n_docs = 0
+    stats: dict = {}
 
     for doc in sorted(DOCS_DIR.glob("module_*.md")):
         if doc.name.endswith("_notes.md"):
@@ -535,7 +613,7 @@ def main() -> int:
         n_docs += 1
         rel = str(doc.relative_to(AGENT_DIR))
         text = doc.read_text(encoding="utf-8", errors="ignore")
-        mism, nf, ne, ns = scan_doc(text, rel, role, producers, declared_by, allow)
+        mism, nf, ne, ns = scan_doc(text, rel, role, producers, declared_by, allow, stats)
         all_mismatches.extend(mism)
         total_found += nf
         total_eval += ne
@@ -548,6 +626,16 @@ def main() -> int:
           f"{total_skipped} skipped (hedged / ambiguous / var not in role map).")
     print(f"{CHECK_NAME}: role map = {len(role)} interface vars; "
           f"{len(declared_by)} modules with a declared-var index.")
+    # SET-CHECK COVERAGE, always printed. A count comparison cannot see two
+    # offsetting errors (module_30.md:23 was green for 13 days that way), so the
+    # membership check exists -- but it only applies where the doc NAMES its
+    # modules. Reporting the sub-denominator keeps "0 membership findings" from
+    # reading as "every set verified".
+    _sc = stats.get("set_checked", 0)
+    _sn = stats.get("set_not_comparable", 0)
+    print(f"{CHECK_NAME}: membership check = {_sc} of {_sc + _sn} count-agreeing "
+          f"claim(s) also had their SET verified ({_sn} did not name their modules "
+          f"resolvably and were left to the count check alone).")
 
     if total_eval == 0:
         print(f"\n{CHECK_NAME}: 0 claims evaluated — this run proves NOTHING about doc "
@@ -557,9 +645,17 @@ def main() -> int:
         rows = all_mismatches if not summary_only else all_mismatches[:30]
         for f in rows:
             named = f"`{'`, `'.join(f['named'])}`" if f["named"] else "(whole-module)"
-            print(f"  {f['file']}:{f['line']}  [{f['pattern']}] {named} claims "
-                  f"{f['claimed']} modules but role-map truth is {f['truth']} "
-                  f"(modules: {','.join(f['truth_set'])}). Line: {f['row']}")
+            if f.get("kind") == "membership":
+                print(f"  {f['file']}:{f['line']}  [{f['pattern']}] {named} MEMBERSHIP: "
+                      f"the count ({f['claimed']}) is RIGHT but the SET is WRONG - "
+                      f"doc omits {{{','.join(f['omitted']) or '-'}}}, "
+                      f"doc names {{{','.join(f['phantom']) or '-'}}} which truth lacks. "
+                      f"doc={','.join(f['doc_set'])} vs truth={','.join(f['truth_set'])}. "
+                      f"Line: {f['row']}")
+            else:
+                print(f"  {f['file']}:{f['line']}  [{f['pattern']}] {named} claims "
+                      f"{f['claimed']} modules but role-map truth is {f['truth']} "
+                      f"(modules: {','.join(f['truth_set'])}). Line: {f['row']}")
         if summary_only and len(all_mismatches) > 30:
             print(f"  ... and {len(all_mismatches) - 30} more")
     else:
@@ -682,6 +778,54 @@ def self_test() -> int:
         "99 modules depend on `vm_nonexistent`\n",
         0,
     ))
+
+    # ---- MEMBERSHIP (set) CHECK controls, added 2026-08-13 -------------------
+    # Replays the real module_30.md:23 shape: the COUNT is right and the SET is
+    # wrong, which the cardinality comparison alone cannot see.
+    # vm_alpha truth = {20, 30, 40}.
+    memb_cases = [
+        # (label, text, expect_mismatches, expect_set_checked)
+        ("pos-membership-count-right-set-wrong",
+         "3 modules depend on `vm_alpha`: a (20), b (30), c (50)\n", 1, 1),
+        ("neg-membership-set-correct",
+         "3 modules depend on `vm_alpha`: a (20), b (30), c (40)\n", 0, 1),
+        # THE TRAP that made the naive version miss the real bug: a trailing
+        # sentence naming another module id. Harvest must stop at the claim's own
+        # sentence. expect_set_checked=1 is the VACUITY GUARD -- without the
+        # sentence bound this line yields 4 ids != 3, the set check never runs,
+        # and the case would still report 0 mismatches and look green.
+        ("neg-membership-trailing-sentence-ignored",
+         "3 modules depend on `vm_alpha`: a (20), b (30), c (40). Earlier wording "
+         "listed (60), since removed\n", 0, 1),
+        # A claim that names nothing resolvable must be left to the count check
+        # and recorded as not-comparable, never guessed.
+        ("neg-membership-no-named-modules",
+         "3 modules depend on `vm_alpha`\n", 0, 0),
+    ]
+    for label, text, expect_n, expect_sc in memb_cases:
+        st: dict = {}
+        mism, nf, ne, ns = scan_doc(text, "modules/module_10.md", role, producers,
+                                    declared_by, None, st)
+        got_n, got_sc = len(mism), st.get("set_checked", 0)
+        if got_n == expect_n and got_sc == expect_sc:
+            print(f"  SELF-TEST PASS [{label}] (mismatches={got_n} set_checked={got_sc})")
+        else:
+            ok = False
+            print(f"  SELF-TEST FAIL [{label}]: expected {expect_n} mismatch(es) and "
+                  f"set_checked={expect_sc}, got {got_n} and {got_sc}: {mism}")
+
+    # The positive membership case must carry the diagnostic fields a reader
+    # needs; a bare "mismatch" count would not tell anyone WHICH module is wrong.
+    st = {}
+    mism, *_ = scan_doc("3 modules depend on `vm_alpha`: a (20), b (30), c (50)\n",
+                        "modules/module_10.md", role, producers, declared_by, None, st)
+    if (len(mism) == 1 and mism[0].get("kind") == "membership"
+            and mism[0].get("omitted") == ["40"] and mism[0].get("phantom") == ["50"]):
+        print("  SELF-TEST PASS [membership-diagnostics] (omitted=['40'] phantom=['50'])")
+    else:
+        ok = False
+        print(f"  SELF-TEST FAIL [membership-diagnostics]: expected kind=membership, "
+              f"omitted=['40'], phantom=['50'], got {mism}")
 
     for label, text, expect_n in cases:
         mism, nf, ne, ns = run(text)
