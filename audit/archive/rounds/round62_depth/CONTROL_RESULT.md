@@ -45,3 +45,34 @@ This means the fix is **contingent on a convention Mike has not ratified** — t
 R59(b) adjudication. It is not wrong; it is one of two defensible readings, and it is the one
 that keeps the doc consistent with Check 35's truth source. If the convention is revisited, the
 line moves, which the doc now says in place.
+
+*(Resolved 2026-08-14: Mike ratified READ — inequalities never populate; landed with the full
+role-map and doc cascade in commit `ac90bf8`. The control agent's plain-code reading of 8 was
+the ratified one.)*
+
+## ⚠️ 2026-08-14 review amendment — the PASS was not blind, and licenses less than §1 claims
+
+An adversarial review found the control's target defect was available to the agent through
+**two channels inside the prompt package it was handed**:
+
+1. The instrument's own grep-guard carries it as a worked example, verbatim:
+   *"(R33: module 32 reads vm_area.l/.lo in presolve.gms:17, invisible to 'vm_area(')"*
+   (`audit/tools/doc_depth_audit.workflow.js`, GREP_GUARD block) — the exact code fact whose
+   omission from the doc IS the pre-registered defect.
+2. `audit/integrated/depth_rolemap.json` lists `"32"` in `vm_area.read_by`, and the audit
+   prompt instructs agents to check the role map FIRST for attribution claims.
+
+So "was not told what the defect was" is technically true and materially misleading, and
+"independently reported" is wrong in substance: an agent handed the true consumer set noticing
+that the doc's list differs from it is guaranteed by construction — it is also exactly what
+Check 35 now does mechanically for free. The pre-registration's non-circularity note
+("module_30 is not in the draw") defended against the wrong circularity, and the pre-registered
+abort gate was effectively un-failable. What the PASS still evidences: agent competence at the
+diff-and-verify mechanics (the `presolve.gms:17` citation and the default-realization check
+were real code work), and the two unplanned results above are unaffected. What it does NOT
+evidence: instrument sensitivity on the `attribution_read` class. The deeper mechanism, for
+future controls: **guard-text worked examples are drawn from famous past defects — the same
+defects a control designer reaches for — so this collision is the default, not bad luck.** Rule
+going forward (banked in `feedback_historical_replay_positive_control`): before registering a
+control, grep the instrument's prompt text AND its ground-truth tables for the target's
+identifiers; a hit on either disqualifies the target.

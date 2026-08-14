@@ -6,6 +6,28 @@ survive when all three docs are counted in the same unit?
 
 **Answer: the effect survives almost unchanged. The p-value does not, and never did.**
 
+> **⚠️ Same-day adversarial review (2026-08-14; every figure re-derived from the raw
+> artifacts and reproduced). Three amendments to how this document may be cited:**
+> 1. **The honest headline is sharper than "p ≈ 0.02–0.08".** The clustering numerator
+>    (5/6/10) fails its own calibration: per-doc it contradicts the verify agents' duplicate
+>    calls in 2 of the 3 docs (it merges `module_35` `:2`/`:22`, which the verifier
+>    adjudicated as distinct defects on one line, and splits `module_59` `:38` out of the
+>    four-site cluster the verifier calls one defect), and the two disagreements cancel
+>    (+1/−1) to a lucky matching total of 21. The defensible statement is therefore: **not
+>    significant under R61's own ground-truth numerator — p = 0.0725–0.0784 on every
+>    denominator set; the ~2.2x ratio survives.** Do not cite the range as if both ends were
+>    equally credible.
+> 2. **The invariance check below is not a check for the pooled row.** Count =
+>    21 × L_corpus/L_sample = 323.16 identically — the re-measured denominator cancels
+>    algebraically, so that cell could not have failed under ANY re-enumeration. Read it as
+>    a transcription checksum. The `module_59`-based row (614→596) can move, but it measures
+>    cross-doc multiplicity homogeneity, not scoring validity.
+> 3. **The denominators now have a persisted artifact.** The original commit wrote only the
+>    totals into this markdown (a NO-FIGURE-WITHOUT-ARTIFACT violation); the three agents'
+>    full ledgers were salvaged same-day, verbatim and path-scrubbed, into
+>    `RESCORE_enumerate_salvage.json` (per-class splits + top restated-fact clusters with
+>    line numbers; by_class sums verified).
+
 ## Method
 
 The expensive half was reused, not re-run: the **21 adjudicated Critical+Major defects** already
@@ -92,6 +114,14 @@ make every future rate incomparable and forced this re-score in the first place.
 
 ## Status
 
-`review_status: unreviewed`. Numerator reused from R61's adjudicated set; denominators measured
-2026-08-14 by three Sonnet agents, each self-reporting roughly ±15% precision — which is wider
-than the gap between the two numerator conventions and should be carried on every figure above.
+`review_status: re-derived 2026-08-14` — a same-day adversarial review recomputed every figure
+from `_checkpoint_audits.json` + the three `verify__*.md` and reproduced all of them (Fisher,
+Wilson, both numerator conventions, the corpus tables). Caveat on independence: the reviewing
+session inherited the producing session's compacted summary, so under the strictest reading of
+arena invariant 15 this is not yet a clean `second_read`; Mike's ruling is on the decision
+ledger. Numerator reused from R61's adjudicated set; denominators measured 2026-08-14 by three
+Sonnet agents (full ledgers: `RESCORE_enumerate_salvage.json`), each self-reporting roughly
+±15% precision — wider than the gap between the two numerator conventions, and under
+differential worst cases (±15% opposite directions per arm) the Fisher p spans ~0.004–0.15 and
+the ratio ~1.9–3.5x, so no significance statement survives the stated precision; the direction
+and rough magnitude do.

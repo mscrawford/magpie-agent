@@ -801,6 +801,15 @@ def self_test() -> int:
         # and recorded as not-comparable, never guessed.
         ("neg-membership-no-named-modules",
          "3 modules depend on `vm_alpha`\n", 0, 0),
+        # THE UNIVERSE FILTER (`ids &= universe`) pinned. A stray small number in
+        # the same sentence ("see table 7") must be filtered by the role-map
+        # universe so the harvest still resolves to exactly the claimed count and
+        # the set check RUNS. Added 2026-08-14 after mutation testing showed
+        # deleting `ids &= universe` left the whole suite GREEN: without the
+        # filter this line harvests 4 ids != 3, the claim silently degrades to
+        # count-only (set_checked=0), and the expectation below goes RED.
+        ("neg-membership-universe-filters-stray-number",
+         "3 modules depend on `vm_alpha`: a (20), b (30), c (40), see table 7\n", 0, 1),
     ]
     for label, text, expect_n, expect_sc in memb_cases:
         st: dict = {}

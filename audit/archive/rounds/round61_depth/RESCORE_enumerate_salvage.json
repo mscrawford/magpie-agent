@@ -1,0 +1,467 @@
+{
+ "_meta": {
+  "what_this_is": "SALVAGED per-doc claim ledgers for the R61 common-unit RE-SCORE (RESCORE_common_unit_2026-08-14.md). Three Sonnet agents, dispatched 2026-08-14 ~06:48, each given the unit: ONE ENTRY PER DISTINCT CODE FACT, restatements pooled as sites, scope by content type. Self-reported precision roughly +/-15% each.",
+  "provenance": "Recovered 2026-08-14 (same day) from the dispatching session's subagent transcripts, verbatim from each agent's final return; committed because the original re-score wrote only the totals into the markdown (a Rule-4 NO-FIGURE-WITHOUT-ARTIFACT violation found by the same-day adversarial review). top_multiplicity lists are the agents' own top restated-fact clusters with doc line numbers.",
+  "consistency_check": "distinct_facts 193/255/156 and total_sites 352/394/345 match the RESCORE table exactly; by_class sums verified equal to distinct_facts for all three docs.",
+  "docs_at": "all three docs verified unchanged since 2026-08-03 (last commits 2026-07-31 and 2026-08-01)"
+ },
+ "ledgers": {
+  "modules/module_21.md": {
+   "doc": "modules/module_21.md",
+   "distinct_facts": 193,
+   "total_sites": 352,
+   "by_class": {
+    "attribution_declare": 18,
+    "attribution_populate": 11,
+    "attribution_read": 2,
+    "citation": 35,
+    "formula": 23,
+    "default_value": 15,
+    "realization": 3,
+    "mechanism": 51,
+    "data_flow_direction": 10,
+    "set_membership": 10,
+    "other": 15
+   },
+   "top_multiplicity": [
+    {
+     "fact": "vm_cost_trade_feasibility flows M21->M11, summed individually in q11_cost_reg",
+     "sites": 10,
+     "lines": [
+      14,
+      22,
+      292,
+      425,
+      431,
+      435,
+      588,
+      589,
+      626,
+      690
+     ]
+    },
+    {
+     "fact": "vm_cost_trade_margin flows M21->M11, summed individually in q11_cost_reg",
+     "sites": 8,
+     "lines": [
+      14,
+      22,
+      425,
+      430,
+      588,
+      589,
+      626,
+      690
+     ]
+    },
+    {
+     "fact": "vm_cost_trade_tariff flows M21->M11, summed individually in q11_cost_reg",
+     "sites": 8,
+     "lines": [
+      14,
+      22,
+      425,
+      429,
+      588,
+      589,
+      626,
+      690
+     ]
+    },
+    {
+     "fact": "selfsuff_reduced_bilateral22 is alternative realization of M21",
+     "sites": 7,
+     "lines": [
+      4,
+      7,
+      12,
+      24,
+      468,
+      484,
+      798
+     ]
+    },
+    {
+     "fact": "exo is alternative realization of M21",
+     "sites": 7,
+     "lines": [
+      4,
+      7,
+      468,
+      473,
+      550,
+      785,
+      797
+     ]
+    },
+    {
+     "fact": "selfsuff_reduced is default realization of M21",
+     "sites": 7,
+     "lines": [
+      4,
+      11,
+      12,
+      343,
+      470,
+      522,
+      782
+     ]
+    },
+    {
+     "fact": "vm_prod_reg populated by / provided by Module 17",
+     "sites": 6,
+     "lines": [
+      107,
+      441,
+      577,
+      630,
+      652,
+      692
+     ]
+    },
+    {
+     "fact": "selfsuff_reduced equation set = 9 named equations",
+     "sites": 5,
+     "lines": [
+      7,
+      91,
+      468,
+      471,
+      782
+     ]
+    },
+    {
+     "fact": "s21_min_trade_margin_forestry default = 62 USD17MER/tDM",
+     "sites": 5,
+     "lines": [
+      346,
+      362,
+      529,
+      545,
+      550
+     ]
+    },
+    {
+     "fact": "s21_cost_import default = 1500 USD17MER/tDM",
+     "sites": 5,
+     "lines": [
+      286,
+      345,
+      384,
+      528,
+      544
+     ]
+    }
+   ],
+   "excluded_content_types": [
+    "self-referential doc-verification metadata (Status/Verified badges, Formula Accuracy, Code Truth Compliance, Verified-Against methodology list)",
+    "advice/recommendations (Safe/Dangerous Modifications framing)",
+    "risk/centrality/safety labels (Risk Level, Hub Type, CRITICAL PARTICIPANT)",
+    "testing instructions/checklists (Testing Protocol, Required Testing)",
+    "predictions/troubleshooting if-changed statements (Common Issues)",
+    "bibliographic references (Schmitz et al. 2012)",
+    "cross-references to other markdown docs (cross_module/*.md pointers)"
+   ],
+   "notes": "Policy: same predicate over named trio (e.g. 3 vm_cost_trade_* vars) split into 1 fact/variable; set/equation-name enumerations=1 fact per set; formula content vs its file:line citation counted as 2 separate facts; more-specific restatement=same fact, new site."
+  },
+  "modules/module_35.md": {
+   "doc": "modules/module_35.md",
+   "distinct_facts": 255,
+   "total_sites": 394,
+   "by_class": {
+    "attribution_declare": 10,
+    "attribution_populate": 5,
+    "attribution_read": 22,
+    "citation": 9,
+    "formula": 78,
+    "default_value": 18,
+    "realization": 3,
+    "mechanism": 67,
+    "data_flow_direction": 8,
+    "set_membership": 28,
+    "other": 7
+   },
+   "top_multiplicity": [
+    {
+     "fact": "20 tC/ha vegetation-carbon threshold separates forest from other land",
+     "sites": 9,
+     "lines": [
+      19,
+      63,
+      99,
+      105,
+      109,
+      117,
+      121,
+      1103,
+      1177
+     ]
+    },
+    {
+     "fact": "equations.gms contains 32 equations total",
+     "sites": 7,
+     "lines": [
+      44,
+      46,
+      360,
+      362,
+      1017,
+      1175,
+      1195
+     ]
+    },
+    {
+     "fact": "v35_secdforest.lo floor = max(harvest-share, M22-protection, natural-origin area)",
+     "sites": 6,
+     "lines": [
+      338,
+      340,
+      789,
+      840,
+      842,
+      846
+     ]
+    },
+    {
+     "fact": "Module 11 reads vm_cost_hvarea_natveg from M35",
+     "sites": 5,
+     "lines": [
+      25,
+      693,
+      909,
+      972,
+      1218
+     ]
+    },
+    {
+     "fact": "Module 32 reads pm_max_forest_est from M35",
+     "sites": 5,
+     "lines": [
+      25,
+      610,
+      915,
+      972,
+      1220
+     ]
+    },
+    {
+     "fact": "s35_forest_damage=2 (shifting-ag fadeout) is the DEFAULT disturbance mode",
+     "sites": 5,
+     "lines": [
+      18,
+      182,
+      187,
+      194,
+      855
+     ]
+    },
+    {
+     "fact": "youngsecdf matures to secdforest when uncalib. carbon density > 20 tC/ha",
+     "sites": 5,
+     "lines": [
+      106,
+      111,
+      116,
+      125,
+      329
+     ]
+    },
+    {
+     "fact": "Age classes ac0..ac300,acx = 62 classes; acx = mature/absorbing, >300yr",
+     "sites": 5,
+     "lines": [
+      17,
+      96,
+      134,
+      153,
+      946
+     ]
+    },
+    {
+     "fact": "Module 73 reads vm_prod_natveg from M35",
+     "sites": 4,
+     "lines": [
+      25,
+      69,
+      906,
+      972
+     ]
+    },
+    {
+     "fact": "M35 tracks 3 land types: primforest, secdforest, other land",
+     "sites": 4,
+     "lines": [
+      16,
+      60,
+      85,
+      946
+     ]
+    }
+   ],
+   "excluded_content_types": [
+    "advice/recommendations",
+    "risk/centrality/safety labels (incl. rank/reaches/interface-degree metrics)",
+    "hypothetical config recipes (Sec 11)",
+    "predictions of hypothetical effects (Sec 11)",
+    "testing instructions/checklists (Sec 13)",
+    "self-referential doc-quality metadata (verification footer, AI Response Pattern, Source-verified tags)",
+    "bibliographic/cross-doc pointers",
+    "real-world 'Reality:' comparison claims not checkable against MAgPIE code (Sec 12)"
+   ],
+   "notes": "Full 1228-line doc read in 2 passes, tallied section-by-section against a scratch ledger. High site:fact ratio reflects heavy restatement across QuickRef/body/Sec10/Summary/footer. Dense multi-clause sentences generally kept as one fact rather than fully atomized."
+  },
+  "modules/module_59.md": {
+   "doc": "modules/module_59.md",
+   "distinct_facts": 156,
+   "total_sites": 345,
+   "by_class": {
+    "attribution_declare": 8,
+    "attribution_populate": 1,
+    "attribution_read": 2,
+    "citation": 4,
+    "formula": 28,
+    "default_value": 15,
+    "realization": 5,
+    "mechanism": 32,
+    "data_flow_direction": 20,
+    "set_membership": 14,
+    "other": 27
+   },
+   "top_multiplicity": [
+    {
+     "fact": "q59_som_pool: actual pool = lossrate-weighted avg of target & transition carbon density",
+     "sites": 8,
+     "lines": [
+      146,
+      169,
+      301,
+      582,
+      816,
+      936,
+      987,
+      989
+     ]
+    },
+    {
+     "fact": "i59_subsoilc_density = fm_carbon_density - f59_topsoilc_density; static, not land-use-responsive",
+     "sites": 7,
+     "lines": [
+      71,
+      184,
+      189,
+      349,
+      435,
+      847,
+      918
+     ]
+    },
+    {
+     "fact": "Module 59 (cellpool_jan23) uses IPCC 2019 Guidelines stock-change-factor methodology",
+     "sites": 7,
+     "lines": [
+      5,
+      12,
+      51,
+      86,
+      982,
+      985,
+      1042
+     ]
+    },
+    {
+     "fact": "q59_carbon_soil: vm_carbon_stock(soilc) = v59_som_pool + vm_land * subsoil density",
+     "sites": 6,
+     "lines": [
+      71,
+      176,
+      571,
+      578,
+      803,
+      960
+     ]
+    },
+    {
+     "fact": "q59_nr_som: N release = (transition carbon - target) * lossrate / timestep / 15",
+     "sites": 6,
+     "lines": [
+      204,
+      239,
+      308,
+      582,
+      822,
+      944
+     ]
+    },
+    {
+     "fact": "C:N ratio of soils fixed at 15:1 (equations.gms:76)",
+     "sites": 6,
+     "lines": [
+      214,
+      761,
+      822,
+      857,
+      924,
+      944
+     ]
+    },
+    {
+     "fact": "vm_nr_som_fertilizer(j) units = Mt N/yr (million tonnes N per year)",
+     "sites": 6,
+     "lines": [
+      34,
+      238,
+      260,
+      312,
+      316,
+      1029
+     ]
+    },
+    {
+     "fact": "1-year SOM convergence rate = 15% (i59_lossrate = 1-0.85^1)",
+     "sites": 6,
+     "lines": [
+      14,
+      56,
+      91,
+      164,
+      853,
+      986
+     ]
+    },
+    {
+     "fact": "Default/active realization for module 59 is cellpool_jan23",
+     "sites": 5,
+     "lines": [
+      4,
+      21,
+      45,
+      82,
+      1058
+     ]
+    },
+    {
+     "fact": "s59_cost_scm_recur default = 65 USD17MER/ha (input.gms:15)",
+     "sites": 5,
+     "lines": [
+      41,
+      279,
+      284,
+      405,
+      645
+     ]
+    }
+   ],
+   "excluded_content_types": [
+    "hypothetical config recipes + predicted effects (Section 11; Section 15 Enhancement/Impact)",
+    "testing/debugging instructions and checklists (procedural framing itself, not embedded fact restatements)",
+    "risk/centrality/safety labels (Risk Level, Centrality, modification-risk tags)",
+    "self-referential doc-quality metadata (Verified Against, AI Response Pattern, R58 audit-history narrative, Status)",
+    "bibliographic references (Smith et al. 2008, Uludere Aragon et al. 2024, author credits)",
+    "advice/recommendations (Module Dependencies: Check Module X)",
+    "real-world domain caveats not about MAgPIE code (\"Reality: ...\" bullets)",
+    "cross-references to other doc files (cross_module/*.md pointers)"
+   ],
+   "notes": "Manual line-by-line count. Definition-blocks (Calc/Source/Units/Meaning) folded to 1 fact; citations merged into parent fact per spec. Heavy overlap across Quick Ref/Sec 3-4/Sec 9/bottom Dependency-Chains tables drives multiplicity. Est. +/-15%."
+  }
+ }
+}

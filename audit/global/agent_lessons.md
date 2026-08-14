@@ -73,3 +73,17 @@ The AGENT.md file (formerly CLAUDE.md) serves as the agent's primary instruction
 **Mitigation hook**: When synthesizing a round, treat any Critical-tier fabricated-name claim as `tier_uncertainty: true` until grep-verified. This is now a binding rule for the synthesis phase, not a suggestion.
 
 *Source: R24 Q4-B2 (downgraded from Critical to nothing); see `audit/archive/rounds/round24_synthesis.md` and `audit/archive/rounds/round24_audits/Q4_audit.md` for the original audit and `audit/validation_rounds.json` R24 entry for the corrected score.*
+
+---
+
+## Check-35 claim binding: a backticked var in an explanatory aside silently changes WHAT a claim checks (2026-08-14)
+
+**What happened**: The 2026-08-13 fix to `module_30.md:25` appended a parenthetical explaining why M41 was excluded from `vm_area`'s consumer list, quoting the constraint formula in backticks: `` `sum(kcr, vm_area(j2,kcr,"irrigated")) =l= vm_AEI(j2)` ``. Check 35's NAMED resolution collects EVERY backticked cross-iface var on the claim line, so the claim silently re-bound from "consumers of `vm_area`" to "consumers of the UNION {`vm_area`, `vm_AEI`} minus BOTH declarers" — and because M41 declares `vm_AEI`, M41 was excluded from truth by a different mechanism than the one under dispute. The line stayed checker-green before AND after the R59(b) ruling flipped the underlying convention, in both cases partly by accident.
+
+**Why this matters**: the doc author, the checker, and the reader each believed the claim was about `vm_area` alone. A green checkmark on a claim whose binding drifted is worse than no check — it certifies the wrong proposition. This is the write-side twin of the count-vs-set cancellation this checker's membership mode was built to catch.
+
+**Lesson**: on a line carrying a dependent-count claim, never backtick a cross-interface variable that is not the claim's subject. Reference equations by name (`q41_area_irrig` — a `q`-prefix token does not match the cross-iface regex) or name the second variable in plain prose. The `ac90bf8` rewrite of `module_30.md:25` does exactly this and now binds to `vm_area` alone (NAMED=[vm_area], truth 8, set-check green on merit).
+
+**Mitigation hook**: when editing any line Check 35 evaluates, re-run the checker and confirm the claim's `named` list still contains exactly the intended subject — the probe is three lines of Python against `extract_claims()`.
+
+*Source: 2026-08-14 adversarial review of `7a317ca`; fix landed in `ac90bf8`.*

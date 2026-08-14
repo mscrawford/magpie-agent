@@ -93,6 +93,19 @@ stratum. The method reproduces the human adjudication where the adjudication exi
 only calibration available; on Stratum B the dedup is unvalidated and the `module_21` 3.0x figure
 in particular should be read as a bound, not a point estimate.
 
+> **⚠️ 2026-08-14 review amendment: the calibration above is an AGGREGATE-ONLY match, and the
+> sentence "the method reproduces the human adjudication" is wrong at doc level.** Clustering
+> gives 5/6/10 per doc; the verify agents give 5/7/9. The method disagrees with the human calls
+> in BOTH docs where they differ — it merges `module_35` `:2`/`:22` (same line 991, but the
+> verifier adjudicated them as two distinct defects: the M35→M52→M56 chain vs the
+> `vm_emissions_reg` channel) and splits `module_59` `:38` out of the four-site cluster the
+> verifier explicitly labels "duplicate of :28" (its primary line 189 differs from the cluster's
+> 182). The +1/−1 cancel in the total. In both cases the documented human call withstands
+> inspection, so the verify-call convention (5/7/9) is the ground truth and the clustering split
+> is a mechanical proxy validated only by a cancelling coincidence. Consequence: §5's p = 0.022
+> holds only under the proxy; under ground truth it is p = 0.0725 on these denominators
+> (0.0784 on the re-scored ones) — see `RESCORE_common_unit_2026-08-14.md`, review block.
+
 The largest single cluster is `module_59` `:1073–1080`, seven rows for one defect region, filed
 under three different classes (`attribution_declare`, `attribution_read`, `set_membership`) and
 two severities.
