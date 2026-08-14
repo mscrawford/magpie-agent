@@ -104,18 +104,37 @@ const CLASS_ENUM = ['attribution_declare', 'attribution_populate', 'attribution_
 
 const LEDGER_SCHEMA = {
   type: 'object', additionalProperties: false,
-  required: ['doc', 'total_checkable', 'by_class', 'notes'],
+  required: ['doc', 'total_checkable', 'total_sites', 'by_class', 'notes'],
   properties: {
     doc: { type: 'string' },
-    total_checkable: { type: 'integer', description: 'count of load-bearing, code-checkable claims in the doc' },
+    total_checkable: { type: 'integer', description: 'count of DISTINCT load-bearing, code-checkable facts (one entry per fact; restatements pooled -- see the counting unit in the prompt)' },
+    total_sites: { type: 'integer', description: 'total assertion sites across the doc (>= total_checkable; a fact restated at 3 places contributes 3 here and 1 to total_checkable)' },
     by_class: {
       type: 'object', additionalProperties: false,
       required: CLASS_ENUM,
       properties: Object.fromEntries(CLASS_ENUM.map(c => [c, { type: 'integer' }])),
     },
-    notes: { type: 'string', description: '<=300 chars' },
+    notes: { type: 'string', description: '<=300 chars; MUST state which section classes you excluded from scope' },
   },
 }
+
+// ONE classifier, both sides of every rate (2026-08-14, R61 §3's fix): the enumerate agents
+// (denominators) and the lens agents (numerators) receive THIS SAME definitions block, so a
+// finding's bug_class and the ledger bucket it is rated against share a definition. R61
+// measured the cost of not doing this: two per-class cells over 100% and 42% of multi-row
+// defect clusters carrying inconsistent bug_class across lenses.
+const CLASS_DEFS = `CLASS DEFINITIONS (bucket in the MOST SPECIFIC matching class):
+  attribution_declare  - WHICH MODULE DECLARES an interface var (the declarations.gms line).
+  attribution_populate - WHICH MODULE POPULATES it (defining =e= equation, assignment, or .fx; per the ratified R59(b) rule, inequalities NEVER populate).
+  attribution_read     - WHICH MODULE READS/CONSUMES it (equation membership incl. inequality constraints, presolve/postsolve .l/.lo reads, consumer-set claims).
+  citation             - a modules/.../file.gms:LINE reference being accurate.
+  formula              - an equation formula / mathematical relationship.
+  default_value        - a scalar/parameter default value.
+  realization          - a realization name / which realization is default.
+  mechanism            - "MAgPIE models/accounts for X" (mechanistic-vs-parameterized).
+  data_flow_direction  - A hands off to B / receives from (serial-vs-parallel).
+  set_membership       - a set's members / a count / a range.
+  other                - any other code-checkable factual claim.`
 
 const DOC_AUDIT_SCHEMA = {
   type: 'object', additionalProperties: false,
@@ -187,14 +206,33 @@ function enumeratePrompt(doc) {
 
 TARGET DOC: ${AGENT_DIR}/${doc.path}
 
-Read the WHOLE doc. Count every LOAD-BEARING, CODE-CHECKABLE claim and bucket it by class:
-  attribution_declare (which module declares a var), attribution_populate (which populates it), attribution_read (which reads/consumes it),
-  citation (a modules/.../file.gms:LINE reference), formula (an equation formula/relationship), default_value (a scalar/parameter default),
-  realization (a realization name / which is default), mechanism ("MAgPIE models/accounts for X"), data_flow_direction (A hands off to B / receives from),
-  set_membership (a set's members / a count / a range), other (any other code-checkable factual claim).
-Count a claim once, in its most specific class. Skip pure prose/advice that no code could confirm or refute.
+COUNTING UNIT — fixed by decision 2026-08-14 (D1). Do NOT improvise your own policy; prior
+rounds let each agent pick and their denominators became mutually incomparable (213 vs 108 on
+same-length docs; a 371-vs-193 occurrence-vs-fact split on one doc).
+  - ONE ENTRY PER DISTINCT CODE FACT. A fact restated in several places is ONE fact with
+    several SITES: it contributes 1 to total_checkable and its by_class bucket, and one per
+    occurrence to total_sites.
+  - Two assertions are DIFFERENT facts iff they differ in any checkable particular (value,
+    set member, module, direction, cited file:line target). Otherwise they are restatements.
+  - SCOPE by CONTENT TYPE, never by section number or heading. Include any statement a
+    read/grep of the GAMS tree could confirm or refute, WHEREVER it appears — including
+    inside testing checklists, config recipes, warnings and advisory prose. Exclude only
+    sentences with no code-checkable content (pure advice, rationale, hypotheticals). Never
+    drop a whole section; scope sentence by sentence.
 
-OUTPUT: return the schema. total_checkable = sum of by_class. This is the COVERAGE DENOMINATOR for the measurement — be thorough and honest, not conservative.`
+${CLASS_DEFS}
+
+OUTPUT DISCIPLINE (a prior enumerate agent DIED on the 64,000 output-token ceiling and its
+doc entered Audit with no denominator): do NOT list every fact in your reply; tally as you
+read. Your notes field states, in <=300 chars, the dedup you applied and any content you
+judged out of scope.
+
+PERSIST FIRST: before returning, write your complete ledger JSON (exactly the object you
+will return) to ${ARC}/round${R}_depth/_ledger_${doc.label}.json (create directories if
+needed). Repo-relative paths ONLY inside that file — this repo is public and absolute
+machine paths have leaked through agent echoes before. Then return the schema.
+total_checkable = sum of by_class. This is the COVERAGE DENOMINATOR for the measurement —
+be thorough and honest, not conservative.`
 }
 
 function lensAuditPrompt(doc, lens) {
@@ -208,6 +246,12 @@ YOUR LENS (${lens.key}): ${lens.focus}
 ${ROLEMAP_CLAUSE}
 
 Read the rubric ${RUBRIC} for severity tiers and bug classes. Wrong consumer/populator SETS and inverted/false defaults are Critical-prone; citation drift to materially-different content is Major.
+
+${CLASS_DEFS}
+Your bug_class MUST use these definitions — they are the SAME definitions the coverage
+ledger (your denominator) was bucketed with. A finding classified loosely lands in a class
+whose denominator never counted the claim, which is how a prior round produced per-class
+rates over 100%.
 
 ${MANDATES}
 
@@ -232,8 +276,16 @@ ${ROLEMAP_CLAUSE}
 
 ${GREP_GUARD}
 
-BUGS TO VERIFY (deduped across lenses):
-${JSON.stringify(bugs.map(b => ({ id: b.id, severity: b.severity, bug_class: b.bug_class, doc_line: b.doc_line, claim_in_doc: b.claim_in_doc, reality_in_code: b.reality_in_code, file_evidence: b.file_evidence, proposed_fix: b.proposed_fix })), null, 1)}
+BUGS TO VERIFY (deduped across lenses; 'cluster' marks primary-line CANDIDATE duplicates):
+${JSON.stringify(bugs.map(b => ({ id: b.id, severity: b.severity, bug_class: b.bug_class, doc_line: b.doc_line, cluster: b.cluster, cluster_n: b.cluster_n, claim_in_doc: b.claim_in_doc, reality_in_code: b.reality_in_code, file_evidence: b.file_evidence, proposed_fix: b.proposed_fix })), null, 1)}
+
+DUPLICATE ADJUDICATION (your call is ground truth): bugs sharing a 'cluster' value were
+grouped mechanically by primary doc line. For EVERY such group, and for any duplicates the
+clustering missed (a multi-site defect can lead with different sites in different rows),
+state explicitly in your report which bug ids are ONE defect and which are DISTINCT. The
+mechanical key is a proxy measured to both over-merge (two distinct defects on one line) and
+under-merge; your explicit duplicate calls are what the measurement's defect-level numerator
+is built from, so make them complete -- every id appears in exactly one stated group.
 
 For EACH bug:
 STEP A - MECHANICAL CITATION CHECK: for file_evidence and any file:line in proposed_fix, run test -f, wc -l, and read the exact line (does it contain the claimed token?). If the file is absent / line out of range / line lacks the content -> citation_ok=false, verdict=CITATION_FAILED. Record exact cmds+results in evidence.
@@ -266,11 +318,13 @@ OUTPUT: write full verification to ${ARC}/round${R}_depth/verify__${doc.label}.m
 // The output filename is also per-round-and-doc-set now: a fixed MEASUREMENT.md meant a
 // second block silently overwrote the first block's report.
 function measurePrompt(matrix, perDoc) {
-  const labels = DOCS.map(d => `${d.label} [${d.klass}]`).join(', ')
-  const slug = DOCS.map(d => d.label).join('+').slice(0, 80)
+  // liveDocs, not DOCS: an aborted-at-Enumerate doc was NOT audited and must not be
+  // presented to the synthesizer as if it were (it appears in validity instead).
+  const labels = liveDocs.map(d => `${d.label} [${d.klass}]`).join(', ')
+  const slug = liveDocs.map(d => d.label).join('+').slice(0, 80)
   return `You are the MEASUREMENT synthesizer for a depth-first doc-accuracy audit.
 
-DOCS ACTUALLY AUDITED THIS RUN (${DOCS.length}): ${labels}
+DOCS ACTUALLY AUDITED THIS RUN (${liveDocs.length}): ${labels}
 Reason about THESE docs only. Do not assume they are hubs, central, stale, or representative
 of anything; their selection is stated in the round record, not inferable from this prompt.
 
@@ -347,10 +401,20 @@ const ledgers = await parallel(DOCS.map((doc) => async () =>
 const ledgerByLabel = {}
 DOCS.forEach((d, i) => { ledgerByLabel[d.label] = ledgers[i] })
 
+// NULL-LEDGER ABORT (2026-08-14, R62 stage-1 fix). A doc whose enumerate died must NOT
+// proceed: module_38's agent hit the 64k output-token ceiling, `.catch(() => null)`
+// swallowed it, and 8+ Opus lens agents ran against a doc with NO denominator, yielding
+// total_checkable:0 downstream. The vacuity guard covers an empty DOC LIST; this covers a
+// null LEDGER. Aborted docs are named in validity and cost nothing further.
+const deadDocs = DOCS.filter(d => !ledgerByLabel[d.label])
+deadDocs.forEach(d => log(`!! NULL-LEDGER ABORT ${d.label}: enumerate returned no ledger -- doc EXCLUDED from Audit/Verify/Measure (it has no denominator). Fix the enumerate failure and re-run; no Opus lens will be spent on it.`))
+const liveDocs = DOCS.filter(d => ledgerByLabel[d.label])
+if (!liveDocs.length) throw new Error('NULL-LEDGER ABORT: every enumerate failed -- nothing to audit.')
+
 phase('Audit')
 // For each doc, run K decorrelated Opus lenses (all in one flat parallel pool).
 const auditJobs = []
-DOCS.forEach((doc) => LENSES.forEach((lens) => {
+liveDocs.forEach((doc) => LENSES.forEach((lens) => {
   auditJobs.push({ doc, lens })
 }))
 const audits = await parallel(auditJobs.map((j) => async () =>
@@ -361,7 +425,7 @@ const audits = await parallel(auditJobs.map((j) => async () =>
 
 // Dedup bugs per doc across lenses (union coverage, single verification per unique claim).
 const bugsByDoc = {}
-DOCS.forEach(d => { bugsByDoc[d.label] = {} })
+liveDocs.forEach(d => { bugsByDoc[d.label] = {} })
 audits.filter(Boolean).forEach(a => {
   const label = a._label
   ;(a.bugs || []).filter(b => b && b.confirmed).forEach(b => {
@@ -369,6 +433,25 @@ audits.filter(Boolean).forEach(a => {
     if (!bugsByDoc[label][k]) bugsByDoc[label][k] = { ...b, id: `${label}:${Object.keys(bugsByDoc[label]).length + 1}`, lenses: [a.lens] }
     else bugsByDoc[label][k].lenses.push(a.lens)
   })
+})
+
+// PRIMARY-LINE CLUSTER ANNOTATION (2026-08-14, R61 §2's fix -- annotate, do not merge).
+// normClaim keys on prose, so one defect filed by 5 lenses with 5 phrasings survives as up
+// to 5 rows (R61: 136 rows = 69 defects, 2.0x pooled). Cluster candidates on the FIRST line
+// number in doc_line (the primary range; "(also ...)" tails ignored by construction). The
+// clusters are CANDIDATES handed to the refuter, never auto-merged: measured against the
+// verify agents' own duplicate calls, this key both over-merges (two distinct defects on one
+// line: module_35:991) and under-merges (a four-site defect whose rows lead with different
+// sites: module_59 :19/:28/:38 vs :50), so the refuter's call is ground truth and every
+// pre-registration must name which numerator convention it will score.
+liveDocs.forEach(d => {
+  const byLine = {}
+  Object.values(bugsByDoc[d.label]).forEach(b => {
+    const m = String(b.doc_line || '').match(/:(\d+)/)
+    const key = m ? `${d.label}@${m[1]}` : `${d.label}@?${b.id}`
+    ;(byLine[key] = byLine[key] || []).push(b)
+  })
+  Object.entries(byLine).forEach(([key, bs]) => bs.forEach(b => { b.cluster = key; b.cluster_n = bs.length }))
 })
 
 // ---------- STRUCTURED CHECKPOINT, per doc, BEFORE the expensive Verify phase ----------
@@ -386,11 +469,13 @@ const CKPT = `${ARC}/round${R}_depth/_checkpoint_audits.json`
 const ckpt = {
   round: R,
   docs: DOCS.map(d => ({ label: d.label, klass: d.klass })),
-  lens_coverage: Object.fromEntries(DOCS.map(d => [d.label, audits.filter(a => a && a._label === d.label).map(a => a.lens)])),
-  ledgers: Object.fromEntries(DOCS.map(d => [d.label, ledgerByLabel[d.label] ? { total_checkable: ledgerByLabel[d.label].total_checkable, by_class: ledgerByLabel[d.label].by_class } : null])),
-  bugs_by_doc: Object.fromEntries(DOCS.map(d => [d.label, Object.values(bugsByDoc[d.label]).map(b => ({
+  docs_aborted_null_ledger: deadDocs.map(d => d.label),
+  lens_coverage: Object.fromEntries(liveDocs.map(d => [d.label, audits.filter(a => a && a._label === d.label).map(a => a.lens)])),
+  ledgers: Object.fromEntries(liveDocs.map(d => [d.label, { total_checkable: ledgerByLabel[d.label].total_checkable, total_sites: ledgerByLabel[d.label].total_sites, by_class: ledgerByLabel[d.label].by_class }])),
+  bugs_by_doc: Object.fromEntries(liveDocs.map(d => [d.label, Object.values(bugsByDoc[d.label]).map(b => ({
     id: b.id, severity: b.severity, bug_class: b.bug_class, doc_line: b.doc_line,
     evidence: String(b.file_evidence || '').slice(0, 200), lenses: b.lenses,
+    cluster: b.cluster, cluster_n: b.cluster_n,
   }))])),
   NOTE: 'PRE-VERIFY CHECKPOINT. Auditor-confirmed, NOT adversarially refuted -- Critical/Major are below this project\'s bar until a refuter verdict exists. Written before Verify so a rate-limit cap cannot destroy structured findings that already cost full price.',
 }
@@ -401,7 +486,7 @@ await agent(
 
 phase('Verify')
 // Adversarially refute every Critical/Major (cap per doc to bound cost); Minor/Info pass through unverified but are NOT counted as confirmed in the density.
-const verifyByDoc = await parallel(DOCS.map((doc) => async () => {
+const verifyByDoc = await parallel(liveDocs.map((doc) => async () => {
   const all = Object.values(bugsByDoc[doc.label])
   const toVerify = all.filter(b => b.severity === 'Critical' || b.severity === 'Major').slice(0, 30)
   if (!toVerify.length) return { label: doc.label, verdicts: [] }
@@ -432,7 +517,7 @@ const emptyCell = () => ({ Critical: 0, Major: 0, Minor: 0, Informational: 0 })
 const matrix = { pooled: { by_class: {}, denominator: { total: 0, by_class: {} } }, per_doc: {} }
 CLASS_ENUM.forEach(c => { matrix.pooled.by_class[c] = emptyCell(); matrix.pooled.denominator.by_class[c] = 0 })
 
-const perDoc = DOCS.map(doc => {
+const perDoc = liveDocs.map(doc => {
   const led = ledgerByLabel[doc.label] || { total_checkable: 0, by_class: {} }
   const bugs = Object.values(bugsByDoc[doc.label])
   const confirmed = bugs.filter(isConfirmed)
@@ -493,18 +578,19 @@ log(`dedup: ${dedup.findings} findings -> ${dedup.distinct_defects} distinct def
 // nearly always succeed (they are cheap and run first). A partial run therefore produces a
 // FULL denominator against a PARTIAL numerator and understates density by construction.
 const lensesByDoc = {}
-DOCS.forEach(d => { lensesByDoc[d.label] = audits.filter(a => a && a._label === d.label).length })
-const incompleteDocs = DOCS.filter(d => lensesByDoc[d.label] < LENSES.length).map(d => d.label)
+liveDocs.forEach(d => { lensesByDoc[d.label] = audits.filter(a => a && a._label === d.label).length })
+const incompleteDocs = liveDocs.filter(d => lensesByDoc[d.label] < LENSES.length).map(d => d.label)
 const refutersRun = verifyByDoc.filter(v => (v.verdicts || []).length > 0 || v.report_file).length
-const armsCovered = [...new Set(DOCS.filter(d => lensesByDoc[d.label] === LENSES.length).map(d => d.klass))]
+const armsCovered = [...new Set(liveDocs.filter(d => lensesByDoc[d.label] === LENSES.length).map(d => d.klass))]
 const validity = {
-  reportable: incompleteDocs.length === 0 && droppedNoVerdict === 0,
-  lenses_expected: DOCS.length * LENSES.length,
+  reportable: incompleteDocs.length === 0 && droppedNoVerdict === 0 && deadDocs.length === 0,
+  lenses_expected: liveDocs.length * LENSES.length,
   lenses_returned: audits.filter(Boolean).length,
-  docs_with_full_lens_coverage: DOCS.length - incompleteDocs.length,
+  docs_aborted_null_ledger: deadDocs.map(d => d.label),
+  docs_with_full_lens_coverage: liveDocs.length - incompleteDocs.length,
   docs_incomplete: incompleteDocs,
   refuters_run: refutersRun,
-  refuters_expected: DOCS.length,
+  refuters_expected: liveDocs.length,
   crit_major_dropped_unadjudicated: droppedNoVerdict,
   arms_with_full_coverage: armsCovered,
   WARNING: null,
@@ -512,6 +598,7 @@ const validity = {
 if (!validity.reportable) {
   validity.WARNING =
     'PARTIAL RUN -- THE MATRIX IS NOT A MEASUREMENT. ' +
+    (deadDocs.length ? `${deadDocs.length} doc(s) ABORTED at Enumerate with a null ledger (${deadDocs.map(d => d.label).join(', ')}) and are ABSENT from every cell -- the round did not measure its full pre-registered draw. ` : '') +
     `${droppedNoVerdict} Critical/Major finding(s) were dropped for lack of a refuter verdict, so ` +
     'Critical/Major cells read 0 because refutation did not run, NOT because none were found. ' +
     `${incompleteDocs.length} doc(s) have partial lens coverage while their FULL ledger denominator is ` +
@@ -523,12 +610,13 @@ if (!validity.reportable) {
 
 phase('Measure')
 const measure = await agent(measurePrompt(matrix, perDoc.map(d => ({ ...d, confirmed_bugs: undefined }))) +
-  (validity.reportable ? '' : `\n\n!! VALIDITY: ${validity.WARNING}\nFully covered docs ONLY: ${DOCS.filter(d => lensesByDoc[d.label] === LENSES.length).map(d => d.label).join(', ') || 'NONE'}. Return verdict UNDECIDED unless every pre-registered criterion can be evaluated on fully covered docs alone.`),
+  (validity.reportable ? '' : `\n\n!! VALIDITY: ${validity.WARNING || `${deadDocs.length} doc(s) were ABORTED at Enumerate (null ledger) and are absent from every number above.`}\nFully covered docs ONLY: ${liveDocs.filter(d => lensesByDoc[d.label] === LENSES.length).map(d => d.label).join(', ') || 'NONE'}. Return verdict UNDECIDED unless every pre-registered criterion can be evaluated on fully covered docs alone.`),
   { label: 'measure', phase: 'Measure', model: 'opus', schema: MEASURE_SCHEMA }).catch(() => null)
 
 return {
   round: R,
-  docs: DOCS.map(d => d.label),
+  docs: DOCS.map(d => d.label),                                       // the pre-registered draw
+  docs_audited: liveDocs.map(d => d.label),                           // the docs every number covers
   doc_klass: Object.fromEntries(DOCS.map(d => [d.label, d.klass])),   // locus arm, for post-hoc aggregation
   lenses: LENSES.map(l => l.key),
   matrix,
