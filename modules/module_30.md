@@ -22,7 +22,7 @@
 
 Module 30 (Croparea) is a **core production module** that calculates crop-specific agricultural area allocation, combines area with yields to determine production, enforces rotational constraints to prevent over-specialization, and computes associated carbon stocks and biodiversity values for cropland.
 
-This module provides the critical interface variable `vm_area(j,kcr,w)` that is consumed by 7 downstream modules: residues (18), cropland (29), forestry (32), water demand (42), nitrogen (50), methane (53), and soil organic matter (59). (R24 audit correction — earlier wording listed factor costs (38), but M38 has zero references to `vm_area` across all its realizations, and omitted M29 which reads `vm_area` in `q29_cropland`. R61 correction, 2026-08-13 — **added forestry (32)**, which reads `vm_area.l`/`vm_area.lo` in `32_forestry/dynamic_may24/presolve.gms:17`; that is an attribute-form read, invisible to a `vm_area(` grep, which is why it was missed for months. **Removed irrigation (41)**: M41's only use of the variable is `sum(kcr, vm_area(j2,kcr,"irrigated")) =l= vm_AEI(j2)` in `q41_area_irrig`, present in both realizations — a constraint that co-determines `vm_area` rather than consuming a value M30 produced, so the role map classifies M41 POPULATE, not READ, under the 2026-07-31 rule. If that classification is ever revisited, this line moves with it.)
+This module provides the critical interface variable `vm_area(j,kcr,w)` that is consumed by 8 downstream modules: residues (18), cropland (29), forestry (32), irrigation infrastructure (41), water demand (42), nitrogen (50), methane (53), and soil organic matter (59). (R24 audit correction — earlier wording listed factor costs (38), but M38 has zero references to `vm_area` across all its realizations, and omitted M29 which reads `vm_area` in `q29_cropland`. R61 correction, 2026-08-13 — **added forestry (32)**, which reads `vm_area.l`/`vm_area.lo` in `32_forestry/dynamic_may24/presolve.gms:17`; that is an attribute-form read, invisible to a `vm_area(` grep, which is why it was missed for months. R59(b) ruling, 2026-08-14 — **irrigation (41) is a READer**: its only use is the bound `q41_area_irrig` (the irrigated slice may not exceed the area equipped for irrigation), and the ratified convention is that an inequality CONSTRAINS a variable rather than populating it — so M41 belongs in this consumer list, with the annotation that it constrains `vm_area` rather than using its value.)
 
 **Key Responsibilities**:
 - Calculate agricultural production from area × yield (`equations.gms:14-15`)
@@ -1327,8 +1327,8 @@ Module 30 provides **crop area** that Module 50 uses for nitrogen fertilizer dem
 
 ### Dependency Chains
 
-**Centrality Rank**: **5 of 46 modules** (ranked by `Reaches`; one of the highest-centrality modules)
-**Interface degree**: Owns 10 / **Reaches 16** (gap +6) / depends on 10
+**Centrality Rank**: **2 of 46 modules** (ranked by `Reaches`; one of the highest-centrality modules — rose from 5 on 2026-08-14 when the R59(b) ruling stopped crediting constraint edges as writes, which deflated M31/M41 and made M30 the sole populator of `vm_area`)
+**Interface degree**: Owns 11 / **Reaches 17** (gap +6) / depends on 10
 **Hub Type**: **Central Production Hub** (crop allocation + production calculation)
 
 **Provides To** (9 modules):
@@ -1418,9 +1418,9 @@ Module 30 ──→ vm_area ──→ Module 29 ──→ vm_land("crop") ──
 **Risk Level**: 🔴 **EXTREME RISK**
 
 **Justification**:
-- **Rank 5 of 46** modules (one of highest-centrality)
+- **Rank 2 of 46** modules (one of highest-centrality)
 - Participates in **ALL FIVE conservation laws**
-- **Reaches 16 modules** (10 of them via variables it declares)
+- **Reaches 17 modules** (11 of them via variables it declares)
 - **3+ circular dependency cycles**
 - Core module for food security, water allocation, land use
 

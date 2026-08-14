@@ -16,12 +16,17 @@ WHAT'S NEW: a ROLE-RESOLVED reference map computed from code
 comments, and classifies each occurrence of a cross-module interface var
 (vm_/pm_/im_/pcm_/fm_) as POPULATE or READ:
 
-  * POPULATE  — the var is the LEADING identifier of an equation LHS
+  * POPULATE  — the var is the LEADING identifier of a DEFINING equation LHS
                 (`qNN.. VAR(dims) =e= ...`) or of an assignment LHS
-                (`VAR(dims) = ...`, `VAR.fx/.lo/.up/.l(dims) = ...`).
-                Leading-identifier-only, so a var inside a `sum()` on the LHS,
-                or inside a `$()` condition, is NOT a false populate. Ambiguity
-                (multi-line, macro, no clear LHS) defaults to READ — a false
+                (`VAR(dims) = ...`; among attribute writes only `.fx` counts,
+                see _POPULATING_ATTRS), or (2026-07-31) the endogenous vm_
+                SUBJECT of a defining `=e=` balance equation whose lead token
+                is `sum(...)`. INEQUALITIES NEVER POPULATE (R59(b) ruling,
+                2026-08-14): `sum(vm_x) =l= vm_cap` bounds vm_x exactly as
+                `.up` would, and `A =l= B` === `B =g= A`, so the side a var
+                sits on carries no role information. A var inside a `$()`
+                condition is NOT a false populate. Ambiguity (multi-line,
+                macro, no clear LHS) defaults to READ — a false
                 populate-omission is therefore structurally impossible.
   * READ      — anywhere else in a statement (RHS, `.l/.m` attribute reads,
                 domain/condition, macro args).
@@ -337,11 +342,21 @@ def _classify_statement(stmt: str) -> tuple[set[str], set[str]]:
     idx_dd = stmt.find("..")
     relm = REL_OP_RE.search(stmt)
     is_equation = False
+    # R59(b) ruling (Mike, 2026-08-14): only a DEFINING equation (`=e=`) can
+    # populate. An inequality is the equation form of a bound, and this module
+    # already rules that bounds do not populate (`_POPULATING_ATTRS`: .lo/.up
+    # "bound a range; the solver still picks within it"). The clincher is
+    # rewrite-invariance: `sum(vm_area) =l= vm_AEI` and `vm_AEI =g= sum(vm_area)`
+    # are the SAME constraint, but a side-sensitive rule would credit a different
+    # populator for each spelling -- so which side a variable sits on cannot
+    # carry role information. Inequality membership contributes READs only.
+    eq_defines = False
     if idx_dd != -1 and relm and relm.start() > idx_dd:
         is_equation = True
         header = stmt[:idx_dd]
         body = stmt[idx_dd + 2:]
         rel2 = REL_OP_RE.search(body)
+        eq_defines = rel2.group().lower() == "=e="
         lhs = body[: rel2.start()]
         rest = body[rel2.end():] + " " + header
     else:
@@ -364,6 +379,10 @@ def _classify_statement(stmt: str) -> tuple[set[str], set[str]]:
         attr_m = _ATTR_SUFFIX_RE.match(lhs[lead.end():])
         attr = attr_m.group(1).lower() if attr_m else None
         determines_value = attr is None or attr in _POPULATING_ATTRS
+        # R59(b): a lead identifier on an INEQUALITY's left side does not
+        # populate either -- `vm_x =l= cap` bounds vm_x exactly as `.up` would.
+        if is_equation and not eq_defines:
+            determines_value = False
         if determines_value and CROSS_IFACE_RE.match(base) and is_interface_var(base):
             pop.add(base)
     # Balance / aggregation equations (2026-07-31). When an EQUATION's LHS lead
@@ -387,7 +406,15 @@ def _classify_statement(stmt: str) -> tuple[set[str], set[str]]:
     # Refined 2026-07-31 (second pass): `_is_bilinear_factor` excludes a
     # candidate that only ever appears multiplied by ANOTHER VARIABLE, which is a
     # factor in a product rather than the subject the constraint determines.
-    if is_equation and not pop:
+    # Narrowed 2026-08-14 (R59(b) ruling): the fallback fires for DEFINING
+    # equations only. `sum(land, vm_land) =e= sum(pcm_land)` pins the aggregate
+    # and genuinely determines the variable; `sum(kcr, vm_area(..,"irrigated"))
+    # =l= vm_AEI` bounds it against another ENDOGENOUS variable -- no value
+    # flows anywhere, exactly like a `.up` write, which this module already
+    # refuses to credit as POPULATE. The 2026-07-31 "subject vs factor" framing
+    # answered a different question (which var inside the LHS), not whether an
+    # inequality's subject is populated at all.
+    if is_equation and eq_defines and not pop:
         for cand in _cross_vars(lhs):
             if (ENDOGENOUS_IFACE_RE.match(cand) and is_interface_var(cand)
                     and not _is_bilinear_factor(lhs, cand)):
@@ -1326,15 +1353,21 @@ def self_test() -> int:
         ("summed vm_ on an equation LHS is POPULATE",
          'q10_land_area(j2) .. sum(land, vm_land(j2,land)) =e= sum(land, pcm_land(j2,land))',
          {"vm_land"}, {"pcm_land"}),
-        # 21_trade/selfsuff_reduced/equations.gms
-        ("summed vm_ with =g= is POPULATE",
+        # 21_trade/selfsuff_reduced/equations.gms -- R59(b) ruling 2026-08-14:
+        # an inequality bounds, it does not populate. vm_prod_reg's defining
+        # `=e=` lives in 17_production; M21's trade balance READS it.
+        ("summed vm_ with =g= is READ, not POPULATE (R59(b))",
          'q21_trade_glo(k_trade).. sum(i2 ,vm_prod_reg(i2,k_trade)) =g= '
          'sum(i2, vm_supply(i2,k_trade)) + sum(ct, f21_trade_balanceflow(ct,k_trade))',
-         {"vm_prod_reg"}, {"vm_supply"}),
-        # 41_area_equipped_for_irrigation/endo_apr13/equations.gms
-        ("summed vm_ with =l= is POPULATE",
+         set(), {"vm_prod_reg", "vm_supply"}),
+        # 41_area_equipped_for_irrigation/endo_apr13/equations.gms -- THE R59(b)
+        # anchor case (Mike, 2026-08-14): M41 is a CONSUMER of vm_area; the
+        # constraint is the equation form of a bound against endogenous vm_AEI.
+        # `sum(vm_area) =l= vm_AEI` === `vm_AEI =g= sum(vm_area)`, so a rule
+        # that keys on the side would credit a different populator per spelling.
+        ("summed vm_ with =l= is READ, not POPULATE (R59(b))",
          'q41_area_irrig(j2) .. sum(kcr, vm_area(j2,kcr,"irrigated")) =l= vm_AEI(j2)',
-         {"vm_area"}, {"vm_AEI"}),
+         set(), {"vm_area", "vm_AEI"}),
         # 15_food/anthro_iso_jun22/equations.gms — lead is a module-LOCAL v15_
         # variable; im_demography is a coefficient inside the LHS sum.
         ("im_ coefficient on an equation LHS stays READ, never POPULATE",
@@ -1349,10 +1382,12 @@ def self_test() -> int:
          'fm_attributes("nr",oilcake_substitutes20) ) =g= sum(kpr, '
          'v20_secondary_substitutes(i2,"oilcakes",kpr) * fm_attributes("nr",kpr))',
          set(), {"fm_attributes"}),
-        # --- SUBJECT vs FACTOR (2026-07-31, second pass) -----------------------
-        # The pair that fixes the operator framing. The question is NOT `=e=` vs
-        # `=l=`/`=g=`; it is whether the constraint's LHS treats the variable as
-        # its SUBJECT or as one FACTOR of a product of variables.
+        # --- SUBJECT vs FACTOR (2026-07-31; reframed 2026-08-14) ---------------
+        # Two orthogonal questions decide the fallback. (1) R59(b): does the
+        # equation DEFINE (`=e=`) or merely BOUND (`=l=`/`=g=`)? Only defining
+        # equations populate. (2) Within an `=e=`, is the variable the LHS's
+        # SUBJECT or one FACTOR of a product of variables? The q38 case below
+        # now fails both tests; q32 passes both and pins the factor logic.
         #
         # 38_factor_costs/sticky_labor/equations.gms — q38_labor_share_target.
         # `v38_laborhours_need` is a VARIABLE, so this is a bilinear product, and

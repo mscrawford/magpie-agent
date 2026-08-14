@@ -643,14 +643,14 @@
  "vm_area": {
   "declared_in": "30_croparea",
   "populated_by": [
-   "30",
-   "41"
+   "30"
   ],
   "read_by": [
    "18",
    "29",
    "30",
    "32",
+   "41",
    "42",
    "50",
    "53",
@@ -951,9 +951,7 @@
  },
  "vm_dem_feed": {
   "declared_in": "70_livestock",
-  "populated_by": [
-   "70"
-  ],
+  "populated_by": [],
   "read_by": [
    "16",
    "70"
@@ -1135,8 +1133,7 @@
  "vm_landexpansion": {
   "declared_in": "10_land",
   "populated_by": [
-   "10",
-   "35"
+   "10"
   ],
   "read_by": [
    "10",
@@ -1180,12 +1177,11 @@
  "vm_lu_transitions": {
   "declared_in": "10_land",
   "populated_by": [
-   "10",
-   "29",
-   "35"
+   "10"
   ],
   "read_by": [
    "10",
+   "29",
    "35",
    "59"
   ]
@@ -1336,7 +1332,6 @@
   "declared_in": "17_production",
   "populated_by": [
    "30",
-   "31",
    "71",
    "73"
   ],
@@ -1376,8 +1371,7 @@
   "populated_by": [
    "17",
    "18",
-   "20",
-   "21"
+   "20"
   ],
   "read_by": [
    "16",
@@ -1507,8 +1501,7 @@
  "vm_watdem": {
   "declared_in": "42_water_demand",
   "populated_by": [
-   "42",
-   "43"
+   "42"
   ],
   "read_by": [
    "42",

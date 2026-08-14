@@ -687,9 +687,11 @@ Module 16 (Demand) ──→ vm_supply(i,k) ──→ Module 21 (Trade)
 **Dangerous Modifications**:
 - ⚠️ Removing global production constraint → violates food balance
 - ⚠️ Hardcoding trade flows → can make model infeasible
-- ⚠️ Changing trade balance equations → reaches 9 modules: `11_costs` reads M21's three
-  declared cost variables, and 8 more (16, 17, 18, 20, 38, 50, 70, 71) read `vm_prod_reg`,
-  which M21 writes into but `17_production` owns
+- ⚠️ Changing trade balance equations → directly reaches 1 module by interface (`11_costs`
+  reads M21's three declared cost variables), but the trade balance CONSTRAINS `vm_prod_reg`
+  (owned by `17_production`) from below, co-determining production for the 8 modules
+  (16, 17, 18, 20, 38, 50, 70, 71) that read it (R59(b) ruling 2026-08-14: an inequality
+  constrains a variable, it does not write into it)
 - ⚠️ Modifying feasibility import mechanism → can break emergency food supply
 
 **Required Testing** (for ANY modification):

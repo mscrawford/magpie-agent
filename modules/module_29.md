@@ -1070,7 +1070,7 @@ Module 29 does NOT directly participate in water balance (no water equations), b
 ### Dependency Chains
 
 **Centrality Rank**: 7 of 46 modules (ranked by `Reaches`)
-**Interface degree**: Owns 7 / **Reaches 15** (gap +8) / depends on 11
+**Interface degree**: Owns 7 / **Reaches 15** (gap +8) / depends on 10
 **Hub Type**: **Aggregation Hub** (aggregates cropland components: area + fallow + tree cover)
 
 > ✅ **RESOLVED (2026-07-31)** — this block carried an R58 caveat that the cited source
