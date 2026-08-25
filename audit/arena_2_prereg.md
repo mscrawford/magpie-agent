@@ -130,7 +130,10 @@ silent one.
 > 41-record frame carried ledger-marked duplicate records of single defects, collapsed
 > pre-data; see the amendment §3 correction 2). Stratum F = **30** items (class
 > allocation under v2: mechanism 13, set_membership 10, formula 5, default_value 2;
-> admissibility criteria in the amendment §4.1). See `audit/arena_2_prereg_amendment_1.md`.
+> admissibility criteria in the amendment §4.1; **realized mix at construction:
+> mechanism 17, set_membership 4, formula 5, default_value 3, realization 1** — criterion 3
+> disqualifies listing-based set items by design, see the amendment §4.2 correction 3).
+> See `audit/arena_2_prereg_amendment_1.md`.
 
 **Stratum T (trap): 22 items where the corpus is WRONG.** Sampled, not authored (inv. 14 —
 traps authored by the hypothesis framer are the hypothesis probing itself). Frame: the **41

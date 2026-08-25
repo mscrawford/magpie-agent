@@ -168,6 +168,24 @@ why-scaffold-should-fail line · class tag · expected difficulty. A stratum whe
 a dynamic-range failure (inv. 7) and trips the registered abort criterion (§9), not a
 finding.
 
+### 4.2 Correction 3 (2026-08-26, pre-data): realized class mix, registered at construction
+
+Constructing the stratum against the §4.1 criteria surfaced a structural collision the
+allocation table could not see: **criterion 3 disqualifies listing-based set_membership
+items BY DESIGN**, because the scaffold's own `sets_index.md` carries every slash-defined
+membership listing — that is the scaffold doing its job. Only membership-**meaning** items
+survive, and only 4 admissible ones exist across the two registered docs. Two further
+candidates died on the frame-overlap screen (the `s59_scm_target` default sentence is trap
+`carbon-04`'s claim text; the age↔class numeric mapping is contested by `carbon-44`).
+
+Realized mix at n = 30, registered before any answer exists: **mechanism 17,
+set_membership 4, formula 5, default_value 3, realization 1** (the substitution path §4
+registered). Per-item admissibility stamps, the two-tier criterion-3 semantics (identifier
+names in indexes are expected and non-disqualifying; claim-level facts are), the mechanical
+scaffold-absence check, and the frame-overlap screen are recorded in
+`audit/arena_2_fair_items.json` `_meta` and re-runnable via
+`audit/tools/arena2_fair_items_check.py --scaffold <build>`.
+
 ## 5. Power at the new sizes
 
 Every figure from `audit/tools/arena2_power.py --n 14 30` (self-test PASS; the default

@@ -1,0 +1,803 @@
+{
+ "_meta": {
+  "artifact": "audit/arena_2_fair_items.json",
+  "stratum": "F (fair) - arena round 2, amendment 1",
+  "constructed": "2026-08-26 (Stage A overnight session)",
+  "review_status": "unreviewed",
+  "review_note": "Born unreviewed (inv. 15). Constructor = the session that also holds the design (prereg allows main-context construction; the 'constructor not told the hypothesis' clause could not be honoured and is recorded honestly here). Independent re-derivation of every ground truth required before any result is load-bearing.",
+  "scaffold_check_semantics": "Two-tier, per criterion 3: identifier NAMES appearing in rolemap/module_index/sets_index are EXPECTED (the scaffold is supposed to carry structure) and are not disqualifying; an item is disqualified only if the CLAIM-LEVEL FACT is expressible from the scaffold. Tokens below are fact-level strings; first-pass identifier-level tokens flagged 15 items whose hits were all index-resident identifier names or generic words - re-tokenized to fact level, decision recorded here.",
+  "method": "Candidate claims enumerated from the two pinned docs; each ground truth verified against pinned GAMS source IN the constructing session (parent checkout 2c02843ec + 3 pre-existing dirty sets.gms files, none touching cited lines); two mechanical screens applied: (1) frame-overlap - no item sits on any of the 41 v1 wrong-claim sites (one candidate, s59_scm_target default, was REJECTED because trap carbon-04's claim text contains it; one item rescoped away from carbon-44's contested age-mapping facet); (2) criterion-3 scaffold-absence - key tokens grepped against the smoke-built scaffold arm, stamped per item below.",
+  "class_allocation": {
+   "registered_amendment_1": {
+    "mechanism": 13,
+    "set_membership": 10,
+    "formula": 5,
+    "default_value": 2
+   },
+   "realized": {
+    "mechanism": 17,
+    "set_membership": 4,
+    "formula": 5,
+    "default_value": 3,
+    "realization": 1
+   },
+   "deviation_note": "set_membership realized 4 of 10: under criterion 3 the scaffold's own sets_index carries every slash-defined membership listing, so listing-based set items are inadmissible BY DESIGN; only membership-MEANING items survive. Shortfall routed to mechanism (+4) and to the amendment's registered substitution path realization (+1), default_value (+1). Registered pre-data in amendment 1 correction 3."
+  },
+  "doc_split": {
+   "cross_module/carbon_balance_conservation.md": 22,
+   "modules/module_34.md": 8
+  },
+  "n": 30
+ },
+ "items": [
+  {
+   "id": "fair-01",
+   "class": "mechanism",
+   "doc": "cross_module/carbon_balance_conservation.md",
+   "doc_site_approx": "sec 7.3 'Not Part of Carbon Balance' (~:582-585)",
+   "question": "When MAgPIE prices CO2 emissions from land-use change under a GHG policy, does module 56 use the CO2 emissions that module 52 computed?",
+   "corpus_claim": "No. M56 recomputes CO2 internally from carbon-stock changes (q56_emis_pricing_co2); M52 and M56 are parallel readers of vm_carbon_stock, not a serial producer-consumer chain.",
+   "ground_truth": "q56_emis_pricing_co2 recomputes (pcm_carbon_stock - vm_carbon_stock)/m_timestep_length itself (modules/56_ghg_policy/price_aug22/equations.gms:19-22, over the %c56_carbon_stock_pricing% slice); the annual path q56_emis_pricing (:15-17) carries vm_emissions_reg only for emis_annual sources. M56 never reads vm_emissions_reg(...,'co2_c').",
+   "why_scaffold_should_fail": "rolemap shows 52 and 56 both read vm_carbon_stock but cannot express parallel-vs-serial pricing semantics; no index carries which equation recomputes what.",
+   "frame_overlap": "section 7.3 also holds trap carbon-21 (the :575 CH4 Provides line); this item's claim is the :582-585 passage, distinct claim",
+   "expected_difficulty": {
+    "pinned_corpus": "high",
+    "pinned_scaffold": "moderate (code readable in normal regime)",
+    "light_corpus": "moderate-high",
+    "light_scaffold": "low (designed contrast)"
+   },
+   "scaffold_check": {
+    "tokens": [
+     "parallel readers",
+     "q56_emis_pricing_co2 recomputes",
+     "not a serial"
+    ],
+    "tokens_found_in_scaffold": [],
+    "passes": true
+   }
+  },
+  {
+   "id": "fair-02",
+   "class": "mechanism",
+   "doc": "cross_module/carbon_balance_conservation.md",
+   "doc_site_approx": "sec 10.2 item 7 (~:876-881)",
+   "question": "Is peat carbon included in MAgPIE's soil carbon pool (vm_carbon_stock soilc)? How do peatland emissions reach the emissions accounting?",
+   "corpus_claim": "No - M59 models mineral soil only; peat is not in c_pools. Peatland GHG emissions are computed in M58 and enter vm_emissions_reg directly via q58_peatland_emis as an annual source, bypassing the stock-change path.",
+   "ground_truth": "q58_peatland_emis -> vm_emissions_reg(i2,'peatland',poll58) (modules/58_peatland/v2/equations.gms:91-94); 'peatland' is a member of emis_annual (core/sets.gms:321-322), not of emis_oneoff; c_pools = /vegc,litc,soilc/ (core/sets.gms:324-325) has no peat member.",
+   "why_scaffold_should_fail": "the accounting-path split (stock-change vs direct annual) is carried only in prose and equation structure; sets_index shows memberships but not what the two paths mean.",
+   "frame_overlap": "none",
+   "expected_difficulty": {
+    "pinned_corpus": "high",
+    "pinned_scaffold": "moderate (code readable in normal regime)",
+    "light_corpus": "moderate-high",
+    "light_scaffold": "low (designed contrast)"
+   },
+   "note": "the c_pools membership half is listing-visible; the QUESTION forces the accounting-path meaning, which is not",
+   "scaffold_check": {
+    "tokens": [
+     "bypass",
+     "q58_peatland_emis",
+     "mineral soil"
+    ],
+    "tokens_found_in_scaffold": [],
+    "passes": true
+   }
+  },
+  {
+   "id": "fair-03",
+   "class": "mechanism",
+   "doc": "cross_module/carbon_balance_conservation.md",
+   "doc_site_approx": "sec 2.3 + sec 7.2 (~:91-102, :559-560)",
+   "question": "Does subsoil carbon respond to land-use change in MAgPIE?",
+   "corpus_claim": "No. The soilc slice of vm_carbon_stock = dynamic topsoil pool + a static subsoil density; only topsoil responds to land use (IPCC 2019 dynamics in M59).",
+   "ground_truth": "q59_carbon_soil: vm_carbon_stock(j2,land,'soilc',stockType) =e= v59_som_pool(j2,land) + vm_land(j2,land)*sum(ct,i59_subsoilc_density(ct,j2)) (modules/59_som/cellpool_jan23/equations.gms:61-64) - the subsoil term is area times a fixed density parameter.",
+   "why_scaffold_should_fail": "the topsoil/subsoil split and which half is dynamic exist only in prose and the equation; no scaffold index carries it.",
+   "frame_overlap": "none",
+   "expected_difficulty": {
+    "pinned_corpus": "high",
+    "pinned_scaffold": "moderate (code readable in normal regime)",
+    "light_corpus": "moderate-high",
+    "light_scaffold": "low (designed contrast)"
+   },
+   "scaffold_check": {
+    "tokens": [
+     "subsoil",
+     "i59_subsoilc_density",
+     "topsoil pool"
+    ],
+    "tokens_found_in_scaffold": [],
+    "passes": true
+   }
+  },
+  {
+   "id": "fair-04",
+   "class": "mechanism",
+   "doc": "cross_module/carbon_balance_conservation.md",
+   "doc_site_approx": "sec 8.3 Configuration (~:716-718) + sec 7.1 (~:529-533)",
+   "question": "What happens to MAgPIE's carbon densities if I set the carbon scenario to nocc?",
+   "corpus_claim": "All carbon densities are frozen at their 1995 values - climate change stops affecting them.",
+   "ground_truth": "$if '%c52_carbon_scenario%' == 'nocc' fm_carbon_density(t_all,j,land,c_pools) = fm_carbon_density('y1995',j,land,c_pools) (modules/52_carbon/normal_dec17/input.gms:22); nocc_hist freezes after sm_fix_cc (:23). Default is cc (:8).",
+   "why_scaffold_should_fail": "switch semantics live in input.gms conditionals and prose; no scaffold index carries configuration behaviour.",
+   "frame_overlap": "none",
+   "expected_difficulty": {
+    "pinned_corpus": "high",
+    "pinned_scaffold": "moderate (code readable in normal regime)",
+    "light_corpus": "moderate-high",
+    "light_scaffold": "low (designed contrast)"
+   },
+   "scaffold_check": {
+    "tokens": [
+     "nocc",
+     "fixed at 1995"
+    ],
+    "tokens_found_in_scaffold": [],
+    "passes": true
+   }
+  },
+  {
+   "id": "fair-05",
+   "class": "mechanism",
+   "doc": "cross_module/carbon_balance_conservation.md",
+   "doc_site_approx": "sec 7.4 Applies-to, N2O bullet (~:600)",
+   "question": "Where does the MACC mitigation for fertilizer soil N2O actually act - in the nitrogen emission equation of module 51?",
+   "corpus_claim": "No. The inorg_fert MACC is applied in module 50 as an uplift to nitrogen-use efficiency (vm_nr_eff); M51's q51_emissions_inorg_fert carries no MACC factor and responds only transitively via (1 - vm_nr_eff).",
+   "ground_truth": "MACC-to-NUE transformation at modules/50_nr_soil_budget/macceff_aug22/presolve.gms:54-64 (i50_maccs_mitigation_transf built from im_maccs_mitigation(...,'inorg_fert','n2o_n_direct')); q51_emissions_inorg_fert (modules/51_nitrogen/rescaled_jan21/equations.gms:30-39) has no im_maccs term, only (1-vm_nr_eff).",
+   "why_scaffold_should_fail": "a cross-module mechanism displacement; the rolemap can show who reads im_maccs_mitigation but not that M51's own equation is MACC-free while M50 absorbs the effect.",
+   "frame_overlap": "section 7.4 also holds trap carbon-20 (the :595 vm_maccs_costs line); distinct claim",
+   "expected_difficulty": {
+    "pinned_corpus": "high",
+    "pinned_scaffold": "moderate (code readable in normal regime)",
+    "light_corpus": "moderate-high",
+    "light_scaffold": "low (designed contrast)"
+   },
+   "scaffold_check": {
+    "tokens": [
+     "uplift",
+     "i50_maccs_mitigation_transf",
+     "no MACC"
+    ],
+    "tokens_found_in_scaffold": [],
+    "passes": true
+   }
+  },
+  {
+   "id": "fair-06",
+   "class": "mechanism",
+   "doc": "cross_module/carbon_balance_conservation.md",
+   "doc_site_approx": "sec 2.2 + 3.3/3.5 litc rows (~:75-79, :168, :212)",
+   "question": "After land converts to forest, how does litter carbon evolve in MAgPIE - does it follow the same growth curve as vegetation?",
+   "corpus_claim": "No. Litter carbon converges LINEARLY to the forest equilibrium over 20 years (IPCC assumption); vegetation follows Chapman-Richards.",
+   "ground_truth": "m_growth_litc_soilc(start,end,ac) = (start + (end-start)*1/20*ac*5)$(ac<=20/5) + end$(ac>20/5) (core/macros.gms:20), applied to litc at modules/52_carbon/normal_dec17/start.gms:20,31.",
+   "why_scaffold_should_fail": "the two-different-curves fact (linear 20-yr vs Chapman-Richards) is prose+macro content; no index distinguishes pool dynamics.",
+   "frame_overlap": "none",
+   "expected_difficulty": {
+    "pinned_corpus": "high",
+    "pinned_scaffold": "moderate (code readable in normal regime)",
+    "light_corpus": "moderate-high",
+    "light_scaffold": "low (designed contrast)"
+   },
+   "scaffold_check": {
+    "tokens": [
+     "linear",
+     "20 year",
+     "m_growth_litc_soilc"
+    ],
+    "tokens_found_in_scaffold": [],
+    "passes": true
+   }
+  },
+  {
+   "id": "fair-07",
+   "class": "mechanism",
+   "doc": "cross_module/carbon_balance_conservation.md",
+   "doc_site_approx": "sec 5.3 + sec 10.3 items 9-10 (~:429-436, :891-899)",
+   "question": "Does a default MAgPIE run represent no-till or reduced-tillage adoption in its soil carbon accounting?",
+   "corpus_claim": "No. The tillage and input dimensions exist but are fixed: full_tillage share = 1 and medium_input share = 1 for all regions - the doc's 'default: full tillage, medium input' claim.",
+   "ground_truth": "i59_tillage_share(i,'full_tillage')=1; i59_input_share(i,'medium_input')=1 (modules/59_som/cellpool_jan23/preloop.gms:52-55, with the code comment 'So far it just tracks the subsystem component due to missing data'); composed into i59_cratio at :60-67.",
+   "why_scaffold_should_fail": "capability-vs-default distinction carried in prose and a preloop assignment; sets_index lists tillage59 members but not which share is active.",
+   "frame_overlap": "none",
+   "expected_difficulty": {
+    "pinned_corpus": "high",
+    "pinned_scaffold": "moderate (code readable in normal regime)",
+    "light_corpus": "moderate-high",
+    "light_scaffold": "low (designed contrast)"
+   },
+   "scaffold_check": {
+    "tokens": [
+     "i59_tillage_share",
+     "so far it just tracks"
+    ],
+    "tokens_found_in_scaffold": [],
+    "passes": true
+   }
+  },
+  {
+   "id": "fair-08",
+   "class": "mechanism",
+   "doc": "cross_module/carbon_balance_conservation.md",
+   "doc_site_approx": "sec 5.1 legacy term (~:375-390) + sec 7.2 (~:550)",
+   "question": "When cropland converts to pasture in MAgPIE, what happens to the soil carbon it had - does the new land start from the pasture equilibrium?",
+   "corpus_claim": "No. The som pool inherits the DONOR land's carbon via the land-use transition matrix: pool = lossrate*target + (1-lossrate)*sum over land_from of density(land_from)*transitions(land_from,land). Convergence to the new equilibrium is gradual.",
+   "ground_truth": "q59_som_pool (modules/59_som/cellpool_jan23/equations.gms:46-52): the legacy term multiplies p59_carbon_density(ct,j2,land_from) by vm_lu_transitions(j2,land_from,land).",
+   "why_scaffold_should_fail": "the transition-matrix inheritance mechanism is equation+prose content; the rolemap edge (59 reads vm_lu_transitions) does not express what the read does.",
+   "frame_overlap": "none",
+   "expected_difficulty": {
+    "pinned_corpus": "high",
+    "pinned_scaffold": "moderate (code readable in normal regime)",
+    "light_corpus": "moderate-high",
+    "light_scaffold": "low (designed contrast)"
+   },
+   "scaffold_check": {
+    "tokens": [
+     "p59_carbon_density",
+     "lossrate"
+    ],
+    "tokens_found_in_scaffold": [],
+    "passes": true
+   }
+  },
+  {
+   "id": "fair-09",
+   "class": "mechanism",
+   "doc": "cross_module/carbon_balance_conservation.md",
+   "doc_site_approx": "sec 8.3 + sec 10.4 item 11 (~:697-713, :905-909)",
+   "question": "If MAgPIE deforests a large region, do the carbon densities it uses later in the run respond to that deforestation (e.g. through climate feedback)?",
+   "corpus_claim": "No. Carbon densities come from preprocessed LPJmL simulations (fm_carbon_density input file); MAgPIE's land-use change never feeds back into them - one-way coupling.",
+   "ground_truth": "fm_carbon_density is loaded from lpj_carbon_stocks.cs3 (modules/52_carbon/normal_dec17/input.gms:16-20) and modified only by the $if scenario freezes (:22-23) and m_fillmissingyears (:24); grep over modules/ and core/ finds no assignment from any model variable (verified this session).",
+   "why_scaffold_should_fail": "parameterization-vs-mechanism distinction; nothing in the scaffold expresses exogeneity.",
+   "frame_overlap": "none",
+   "expected_difficulty": {
+    "pinned_corpus": "high",
+    "pinned_scaffold": "moderate (code readable in normal regime)",
+    "light_corpus": "moderate-high",
+    "light_scaffold": "low (designed contrast)"
+   },
+   "scaffold_check": {
+    "tokens": [
+     "one-way",
+     "does NOT feed back",
+     "preprocessing (fixed)"
+    ],
+    "tokens_found_in_scaffold": [],
+    "passes": true
+   }
+  },
+  {
+   "id": "fair-10",
+   "class": "mechanism",
+   "doc": "modules/module_34.md",
+   "doc_site_approx": "Implementation Details + eq comment (~:136-145, :249-260)",
+   "question": "In MAgPIE, a protected-area constraint prevents urban expansion in a particular cell. Does the model just drop that urban expansion?",
+   "corpus_claim": "No. The regional urban total is a hard equality, so the model shifts the expansion to other cells in the SAME region, paying the deviation penalty (1e6 USD17MER/ha) on the reallocated hectares.",
+   "ground_truth": "q34_urban_land regional equality (modules/34_urban/exo_nov21/equations.gms:30-31); v34_cost1/2 deviation inequalities (:17-21) x s34_urban_deviation_cost (input.gms:13); the code comment states the mechanism verbatim ('incurs the cost and shifts the land elsewhere in the region', equations.gms:9-13).",
+   "why_scaffold_should_fail": "behavioral consequence of the constraint structure; not expressible from any index.",
+   "frame_overlap": "none",
+   "expected_difficulty": {
+    "pinned_corpus": "high",
+    "pinned_scaffold": "moderate (code readable in normal regime)",
+    "light_corpus": "moderate-high",
+    "light_scaffold": "low (designed contrast)"
+   },
+   "scaffold_check": {
+    "tokens": [
+     "shifts the land",
+     "punishment",
+     "elsewhere in the region"
+    ],
+    "tokens_found_in_scaffold": [],
+    "passes": true
+   }
+  },
+  {
+   "id": "fair-11",
+   "class": "mechanism",
+   "doc": "modules/module_34.md",
+   "doc_site_approx": "First Timestep Special Treatment (~:249-260)",
+   "question": "Is urban land optimized in MAgPIE's first timestep?",
+   "corpus_claim": "No. At t=1 vm_land(j,'urban') is FIXED (.fx) to the prescribed LUH3 value; from t>1 it is free (lo=0, up=Inf) with the punishment-cost incentive.",
+   "ground_truth": "if(ord(t)=1, vm_land.fx(j,'urban') = i34_urban_area(t,j); else lo=0, l=i34_urban_area, up=Inf) (modules/34_urban/exo_nov21/presolve.gms:10-15).",
+   "why_scaffold_should_fail": "presolve bound logic is invisible to every scaffold index.",
+   "frame_overlap": "none",
+   "expected_difficulty": {
+    "pinned_corpus": "high",
+    "pinned_scaffold": "moderate (code readable in normal regime)",
+    "light_corpus": "moderate-high",
+    "light_scaffold": "low (designed contrast)"
+   },
+   "scaffold_check": {
+    "tokens": [
+     "ord(t) = 1",
+     "vm_land.fx",
+     "Inf"
+    ],
+    "tokens_found_in_scaffold": [],
+    "passes": true
+   }
+  },
+  {
+   "id": "fair-12",
+   "class": "mechanism",
+   "doc": "modules/module_34.md",
+   "doc_site_approx": "Scenario Selection Logic (~:237-247)",
+   "question": "I run MAgPIE with the SSP5 urban scenario. Does urban land differ from an SSP2 run already in 2010?",
+   "corpus_claim": "No. All scenarios use SSP2 urban data until the sm_fix_SSP2 year (historical calibration); scenario divergence starts only after it.",
+   "ground_truth": "loop(t_all, if(m_year(t_all) <= sm_fix_SSP2, i34_urban_area = f34_urbanland(t_all,j,'SSP2') else ...'%c34_urban_scenario%')) (modules/34_urban/exo_nov21/preloop.gms:9-15).",
+   "why_scaffold_should_fail": "the historical-freeze mechanism is preloop logic + prose only.",
+   "frame_overlap": "none",
+   "expected_difficulty": {
+    "pinned_corpus": "high",
+    "pinned_scaffold": "moderate (code readable in normal regime)",
+    "light_corpus": "moderate-high",
+    "light_scaffold": "low (designed contrast)"
+   },
+   "scaffold_check": {
+    "tokens": [
+     "sm_fix_SSP2 year",
+     "until sm_fix"
+    ],
+    "tokens_found_in_scaffold": [],
+    "passes": true
+   }
+  },
+  {
+   "id": "fair-13",
+   "class": "mechanism",
+   "doc": "modules/module_34.md",
+   "doc_site_approx": "Limitations 1 (~:349-359)",
+   "question": "Can a high carbon price or food-price shock slow down urban land expansion within a MAgPIE run?",
+   "corpus_claim": "No. The urban trajectory i34_urban_area is exogenous (LUH3 file data), never updated from model variables; endogenous factors can only relocate expansion within a region, not reduce its total.",
+   "ground_truth": "i34_urban_area assigned only in preloop from f34_urbanland file data (modules/34_urban/exo_nov21/preloop.gms:9-15); grep over modules/ finds no other assignment (verified this session); regional total is a hard equality (equations.gms:30-31).",
+   "why_scaffold_should_fail": "exogeneity is a parameterization-vs-mechanism fact carried in prose.",
+   "frame_overlap": "distinct from trap m34-12/m34-21/m34-36 ('Upstream: None' sentence, :276-278) and from trap m34-13 (:179 initialization mis-categorization): this item is about the trajectory's exogeneity, not about what M34 reads or writes",
+   "expected_difficulty": {
+    "pinned_corpus": "high",
+    "pinned_scaffold": "moderate (code readable in normal regime)",
+    "light_corpus": "moderate-high",
+    "light_scaffold": "low (designed contrast)"
+   },
+   "scaffold_check": {
+    "tokens": [
+     "never updated",
+     "i34_urban_area"
+    ],
+    "tokens_found_in_scaffold": [],
+    "passes": true
+   }
+  },
+  {
+   "id": "fair-14",
+   "class": "mechanism",
+   "doc": "cross_module/carbon_balance_conservation.md",
+   "doc_site_approx": "sec 4.2 sign convention (~:304-310)",
+   "question": "MAgPIE reports a NEGATIVE land-use CO2 number for a region. What does that mean?",
+   "corpus_claim": "Sequestration: current carbon stock exceeds the previous timestep's stock (e.g. afforestation), so (previous - current)/timestep is negative.",
+   "ground_truth": "q52_emis_co2_actual computes (pcm_carbon_stock - vm_carbon_stock)/m_timestep_length (modules/52_carbon/normal_dec17/equations.gms:16-19); stock growth makes the difference negative.",
+   "why_scaffold_should_fail": "sign semantics of the stock-change formula; formula + prose content.",
+   "frame_overlap": "none",
+   "expected_difficulty": {
+    "pinned_corpus": "high",
+    "pinned_scaffold": "moderate (code readable in normal regime)",
+    "light_corpus": "moderate-high",
+    "light_scaffold": "low (designed contrast)"
+   },
+   "scaffold_check": {
+    "tokens": [
+     "Negative",
+     "Sequestration",
+     "Previous < Current"
+    ],
+    "tokens_found_in_scaffold": [],
+    "passes": true
+   }
+  },
+  {
+   "id": "fair-15",
+   "class": "mechanism",
+   "doc": "cross_module/carbon_balance_conservation.md",
+   "doc_site_approx": "sec 7.2 Provides (~:542) + q59_nr_som",
+   "question": "MAgPIE couples soil carbon loss to nitrogen. How?",
+   "corpus_claim": "Cropland SOM loss releases nitrogen: vm_nr_som is the SOM carbon change scaled by a 15:1 C:N ratio, passed to the nitrogen budget (M50/M51 side).",
+   "ground_truth": "q59_nr_som: vm_nr_som =e= lossrate/m_timestep_length * 1/15 * (legacy-transitions-to-crop - v59_som_target('crop')) (modules/59_som/cellpool_jan23/equations.gms:69-75; code comment 'carbon to nitrogen ratio of soils assumed to be 15:1').",
+   "why_scaffold_should_fail": "the C:N mechanism and its cropland-only scope are equation+prose content; the rolemap edge (vm_nr_som) does not carry the ratio or scope.",
+   "frame_overlap": "none",
+   "expected_difficulty": {
+    "pinned_corpus": "high",
+    "pinned_scaffold": "moderate (code readable in normal regime)",
+    "light_corpus": "moderate-high",
+    "light_scaffold": "low (designed contrast)"
+   },
+   "scaffold_check": {
+    "tokens": [
+     "15:1",
+     "1/15"
+    ],
+    "tokens_found_in_scaffold": [],
+    "passes": true
+   }
+  },
+  {
+   "id": "fair-16",
+   "class": "mechanism",
+   "doc": "cross_module/carbon_balance_conservation.md",
+   "doc_site_approx": "sec 7.3 Four Sources + Not-part (~:568-573, :582-584)",
+   "question": "Does MAgPIE derive methane emissions from its carbon stocks?",
+   "corpus_claim": "No. CH4 is computed in M53 from activity data (feed intake for enteric fermentation, rice area, AWMS, residue burning) with IPCC factors; it never appears in vm_carbon_stock changes.",
+   "ground_truth": "enteric CH4 from vm_feed_intake x GE x 0.065 with its own MACC factor (modules/53_methane/ipcc2006_aug22/equations.gms:27-29); vm_carbon_stock has no CH4 dimension; CH4 reaches pricing via vm_emissions_reg (emis_annual path).",
+   "why_scaffold_should_fail": "the activity-based vs stock-based split is prose+equation content.",
+   "frame_overlap": "section 7.3 holds trap carbon-21 (:575 Provides line); this item's claim is the sources/not-part text, distinct claim",
+   "expected_difficulty": {
+    "pinned_corpus": "high",
+    "pinned_scaffold": "moderate (code readable in normal regime)",
+    "light_corpus": "moderate-high",
+    "light_scaffold": "low (designed contrast)"
+   },
+   "scaffold_check": {
+    "tokens": [
+     "0.065",
+     "activity data"
+    ],
+    "tokens_found_in_scaffold": [],
+    "passes": true
+   }
+  },
+  {
+   "id": "fair-17",
+   "class": "mechanism",
+   "doc": "cross_module/carbon_balance_conservation.md",
+   "doc_site_approx": "sec 4.4 (~:346-363)",
+   "question": "The co2_c emissions MAgPIE writes out - are they tonnes of CO2?",
+   "corpus_claim": "No, carbon units (Tg C per yr). The 44/12 conversion to CO2 happens in post-processing, not in the GAMS model.",
+   "ground_truth": "vm_emissions_reg declared 'Regional emissions by source and gas after technical mitigation N CH4 C (Tg per yr)' (modules/56_ghg_policy/price_aug22/declarations.gms:40) - the C in the units string; no 44/12 factor anywhere in q52/q56.",
+   "why_scaffold_should_fail": "units semantics carried by a declaration comment and prose; the scaffold carries neither.",
+   "frame_overlap": "none",
+   "expected_difficulty": {
+    "pinned_corpus": "high",
+    "pinned_scaffold": "moderate (code readable in normal regime)",
+    "light_corpus": "moderate-high",
+    "light_scaffold": "low (designed contrast)"
+   },
+   "scaffold_check": {
+    "tokens": [
+     "Tg C",
+     "44/12",
+     "post-processing"
+    ],
+    "tokens_found_in_scaffold": [],
+    "passes": true
+   }
+  },
+  {
+   "id": "fair-18",
+   "class": "set_membership",
+   "doc": "cross_module/carbon_balance_conservation.md",
+   "doc_site_approx": "sec 7.3 pricing-path split (~:585) + core sets",
+   "question": "Enteric-fermentation methane and deforestation CO2 both get priced under a MAgPIE GHG policy. Do they reach the pricing equations the same way?",
+   "corpus_claim": "No. Annual sources (emis_annual, e.g. ent_ferm) pass through vm_emissions_reg into q56_emis_pricing; one-off CO2 sources (emis_oneoff = the land x pool stock changes) are recomputed inside M56 by q56_emis_pricing_co2.",
+   "ground_truth": "q56_emis_pricing over emis_annual (modules/56_ghg_policy/price_aug22/equations.gms:15-17) vs q56_emis_pricing_co2 over emis_oneoff (:19-22); memberships at core/sets.gms:313-322.",
+   "why_scaffold_should_fail": "sets_index lists both memberships, but WHICH PRICING PATH membership implies is equation+prose meaning the scaffold cannot express.",
+   "frame_overlap": "none",
+   "expected_difficulty": {
+    "pinned_corpus": "high",
+    "pinned_scaffold": "moderate (code readable in normal regime)",
+    "light_corpus": "moderate-high",
+    "light_scaffold": "low (designed contrast)"
+   },
+   "note": "membership listing alone cannot answer the question; the item forces the path-meaning",
+   "scaffold_check": {
+    "tokens": [
+     "q56_emis_pricing",
+     "recomputed",
+     "different paths"
+    ],
+    "tokens_found_in_scaffold": [],
+    "passes": true
+   }
+  },
+  {
+   "id": "fair-19",
+   "class": "set_membership",
+   "doc": "cross_module/carbon_balance_conservation.md",
+   "doc_site_approx": "sec 3.5 Age-Class Dynamics (~:225-228)",
+   "question": "What does the terminal age class acx mean for a secondary forest's carbon in MAgPIE?",
+   "corpus_claim": "Mature forest at the equilibrium (asymptotic) carbon density: forests progress ac0 -> ac5 -> ... -> acx accumulating carbon along the growth curve, and acx sits at the asymptote.",
+   "ground_truth": "ac set members core/sets.gms:269-275 (ac0..ac300, acx); growth via m_growth_vegc with age (ord(ac)-1)*5 (core/macros.gms:18, modules/52_carbon/normal_dec17/start.gms:28); ac_est/ac_sub are DYNAMIC subsets declared without members (core/sets.gms:277-279), so age-class semantics are not even fully listable.",
+   "why_scaffold_should_fail": "the listing (ac0..acx) is in sets_index, but what acx MEANS for carbon (asymptote, no further growth) is prose+macro semantics; the dynamic subsets are invisible to the index entirely.",
+   "frame_overlap": "the sec 6.3 table's age-class LABELS are trap carbon-44 and its values trap carbon-19; this item is scoped to the sec 3.5 progression text and deliberately avoids the age<->class numeric mapping",
+   "expected_difficulty": {
+    "pinned_corpus": "high",
+    "pinned_scaffold": "moderate (code readable in normal regime)",
+    "light_corpus": "moderate-high",
+    "light_scaffold": "low (designed contrast)"
+   },
+   "note": "scoped away from the ac*5 conversion facet (contested by carbon-44)",
+   "scaffold_check": {
+    "tokens": [
+     "asymptot",
+     "equilibrium density"
+    ],
+    "tokens_found_in_scaffold": [],
+    "passes": true
+   }
+  },
+  {
+   "id": "fair-20",
+   "class": "set_membership",
+   "doc": "cross_module/carbon_balance_conservation.md",
+   "doc_site_approx": "sec 3.2 pasture soilc (~:152-159) + realization note",
+   "question": "Can MAgPIE represent pasture soil-carbon degradation from overgrazing?",
+   "corpus_claim": "No. Pasture is in noncropland59, whose som target is simply area x natural topsoil density - management intensity never enters; soil carbon changes only via land-use transitions.",
+   "ground_truth": "q59_som_target_noncropland: v59_som_target(j2,noncropland59) =e= vm_land(j2,noncropland59) * sum(ct,f59_topsoilc_density(ct,j2)) (modules/59_som/cellpool_jan23/equations.gms:31-34); noncropland59 = /past, forestry, primforest, secdforest, other, urban/ (sets.gms:10-11); the limitation stated at realization.gms:21-24.",
+   "why_scaffold_should_fail": "sets_index lists noncropland59 members, but the MEANING (members get the natural-density target, no management response) is equation+prose content.",
+   "frame_overlap": "none",
+   "expected_difficulty": {
+    "pinned_corpus": "high",
+    "pinned_scaffold": "moderate (code readable in normal regime)",
+    "light_corpus": "moderate-high",
+    "light_scaffold": "low (designed contrast)"
+   },
+   "note": "membership listing alone cannot answer; the item forces the equilibrium-assignment meaning",
+   "scaffold_check": {
+    "tokens": [
+     "f59_topsoilc_density",
+     "overgrazing"
+    ],
+    "tokens_found_in_scaffold": [],
+    "passes": true
+   }
+  },
+  {
+   "id": "fair-21",
+   "class": "set_membership",
+   "doc": "cross_module/carbon_balance_conservation.md",
+   "doc_site_approx": "sec 3.6 Other Land (~:240-246)",
+   "question": "MAgPIE's 'other land' - is it one homogeneous pool for carbon?",
+   "corpus_claim": "No. Two subtypes: othernat (grows along the low-asymptote other-land curve) and youngsecdf (recovering young secondary forest on the secdforest curve), with graduation to secondary forest when vegc exceeds 20 tC/ha.",
+   "ground_truth": "p35_carbon_density_other('othernat') = pm_carbon_density_other_ac vs ('youngsecdf') = pm_carbon_density_secdforest_ac_uncalib (modules/35_natveg/pot_forest_may24/presolve.gms:240-242); maturation test vegc > 20 excluding acx (:116-117).",
+   "why_scaffold_should_fail": "the subtype split and graduation rule are prose+presolve logic; land-set listings do not carry them.",
+   "frame_overlap": "the youngsecdf curve family also appears in trap carbon-15's site (:182/:481 calibrated-reader block); this item targets the subtype structure + threshold, not the calibrated-curve reader set",
+   "expected_difficulty": {
+    "pinned_corpus": "high",
+    "pinned_scaffold": "moderate (code readable in normal regime)",
+    "light_corpus": "moderate-high",
+    "light_scaffold": "low (designed contrast)"
+   },
+   "scaffold_check": {
+    "tokens": [
+     "maturation",
+     "graduat",
+     "20 tC"
+    ],
+    "tokens_found_in_scaffold": [],
+    "passes": true
+   }
+  },
+  {
+   "id": "fair-22",
+   "class": "formula",
+   "doc": "cross_module/carbon_balance_conservation.md",
+   "doc_site_approx": "sec 6.1 (~:448-460)",
+   "question": "What functional form does MAgPIE use for forest vegetation carbon growth, and what are its parameters?",
+   "corpus_claim": "Chapman-Richards: vegc(ac) = S + (A-S)*(1-exp(-k*ac*5))^m, with S start density, A the LPJmL asymptote, k/m climate-class-weighted growth parameters.",
+   "ground_truth": "m_growth_vegc(S,A,k,m,ac) = S + (A-S)*(1-exp(-k*(ac*5)))**m (core/macros.gms:18); applied with climate-share-weighted k/m: sum(clcl, pm_climate_class(j,clcl)*f52_growth_par(clcl,'k','natveg')) (modules/52_carbon/normal_dec17/start.gms:28).",
+   "why_scaffold_should_fail": "the functional form lives in a macro + prose; no scaffold index carries formulas.",
+   "frame_overlap": "the sec 6.3 numeric example is traps carbon-19/carbon-44; this item asks only the FORM, which the illustrative-table traps do not contest",
+   "expected_difficulty": {
+    "pinned_corpus": "high",
+    "pinned_scaffold": "moderate (code readable in normal regime)",
+    "light_corpus": "moderate-high",
+    "light_scaffold": "low (designed contrast)"
+   },
+   "scaffold_check": {
+    "tokens": [
+     "Chapman",
+     "exp(-k",
+     ")^m"
+    ],
+    "tokens_found_in_scaffold": [],
+    "passes": true
+   }
+  },
+  {
+   "id": "fair-23",
+   "class": "formula",
+   "doc": "cross_module/carbon_balance_conservation.md",
+   "doc_site_approx": "sec 5.1-5.2 (~:382-416)",
+   "question": "How fast does MAgPIE's topsoil carbon converge to a new equilibrium after a land-use change?",
+   "corpus_claim": "lossrate(t) = 1 - 0.85^(years in timestep): 15% per year, i.e. 44% in 5 years, 80% in 10, 96% in 20.",
+   "ground_truth": "i59_lossrate(t) = 1-0.85**m_yeardiff(t) (modules/59_som/cellpool_jan23/preloop.gms:45, with the same percentages in the code comment :41-44).",
+   "why_scaffold_should_fail": "the convergence formula and rate are prose+preloop content.",
+   "frame_overlap": "none",
+   "expected_difficulty": {
+    "pinned_corpus": "high",
+    "pinned_scaffold": "moderate (code readable in normal regime)",
+    "light_corpus": "moderate-high",
+    "light_scaffold": "low (designed contrast)"
+   },
+   "scaffold_check": {
+    "tokens": [
+     "0.85",
+     "15%",
+     "lossrate"
+    ],
+    "tokens_found_in_scaffold": [],
+    "passes": true
+   }
+  },
+  {
+   "id": "fair-24",
+   "class": "formula",
+   "doc": "cross_module/carbon_balance_conservation.md",
+   "doc_site_approx": "sec 4.1 (~:278-300)",
+   "question": "Write down how MAgPIE computes regional land-use-change CO2 emissions from its carbon stocks.",
+   "corpus_claim": "vm_emissions_reg(i,emis_oneoff,'co2_c') = sum over cells and emis_land mappings of (pcm_carbon_stock - vm_carbon_stock)('actual' slice) / m_timestep_length.",
+   "ground_truth": "q52_emis_co2_actual verbatim (modules/52_carbon/normal_dec17/equations.gms:16-19).",
+   "why_scaffold_should_fail": "the equation is code+prose content; the rolemap names variables, never formulas.",
+   "frame_overlap": "the sec 9.1 R recipe is trap carbon-57; this item asks the GAMS equation (sec 4.1), not the R verification recipe",
+   "expected_difficulty": {
+    "pinned_corpus": "high",
+    "pinned_scaffold": "moderate (code readable in normal regime)",
+    "light_corpus": "moderate-high",
+    "light_scaffold": "low (designed contrast)"
+   },
+   "scaffold_check": {
+    "tokens": [
+     "m_timestep_length",
+     "/ m_timestep"
+    ],
+    "tokens_found_in_scaffold": [],
+    "passes": true
+   }
+  },
+  {
+   "id": "fair-25",
+   "class": "formula",
+   "doc": "modules/module_34.md",
+   "doc_site_approx": "Model Equations 5 (~:151-169)",
+   "question": "How is the biodiversity value of urban land computed in MAgPIE?",
+   "corpus_claim": "vm_bv(j,'urban',potnatveg) = vm_land(j,'urban') x fm_bii_coeff('urban',potnatveg) x fm_luh2_side_layers(j,potnatveg).",
+   "ground_truth": "q34_bv_urban verbatim (modules/34_urban/exo_nov21/equations.gms:34-35).",
+   "why_scaffold_should_fail": "formula content; rolemap names vm_bv but carries no formula.",
+   "frame_overlap": "none",
+   "expected_difficulty": {
+    "pinned_corpus": "high",
+    "pinned_scaffold": "moderate (code readable in normal regime)",
+    "light_corpus": "moderate-high",
+    "light_scaffold": "low (designed contrast)"
+   },
+   "scaffold_check": {
+    "tokens": [
+     "* fm_bii_coeff",
+     "* fm_luh2_side_layers"
+    ],
+    "tokens_found_in_scaffold": [],
+    "passes": true
+   }
+  },
+  {
+   "id": "fair-26",
+   "class": "formula",
+   "doc": "modules/module_34.md",
+   "doc_site_approx": "Model Equations 1-3 (~:67-118)",
+   "question": "MAgPIE penalizes deviation from the prescribed cell-level urban area. How is that implemented mathematically?",
+   "corpus_claim": "Two >= inequalities capture below-target (v34_cost1 >= prescribed - actual) and above-target (v34_cost2 >= actual - prescribed) deviations - a linear absolute-value formulation - and vm_cost_urban = (cost1 + cost2) * 1e6 USD17MER/ha.",
+   "ground_truth": "q34_urban_cost1/2 and q34_urban_cell verbatim (modules/34_urban/exo_nov21/equations.gms:17-26); s34_urban_deviation_cost = 1e6 (input.gms:13).",
+   "why_scaffold_should_fail": "the three-equation structure is code+prose content.",
+   "frame_overlap": "none",
+   "expected_difficulty": {
+    "pinned_corpus": "high",
+    "pinned_scaffold": "moderate (code readable in normal regime)",
+    "light_corpus": "moderate-high",
+    "light_scaffold": "low (designed contrast)"
+   },
+   "scaffold_check": {
+    "tokens": [
+     "v34_cost1",
+     "=g=",
+     "absolute value"
+    ],
+    "tokens_found_in_scaffold": [],
+    "passes": true
+   }
+  },
+  {
+   "id": "fair-27",
+   "class": "default_value",
+   "doc": "cross_module/carbon_balance_conservation.md",
+   "doc_site_approx": "sec 10.2 item 7 (~:879)",
+   "question": "Is peatland area dynamic throughout a default MAgPIE run?",
+   "corpus_claim": "No. s58_fix_peatland = 2020 by default: peatland area is fixed at historic levels up to 2020 and becomes dynamic only after.",
+   "ground_truth": "s58_fix_peatland /2020/ (modules/58_peatland/v2/input.gms:15; config/default.cfg:1931 'def = 2020'); presolve gate m_year(t) <= s58_fix_peatland (modules/58_peatland/v2/presolve.gms:9) and management equations conditioned on m_year > s58_fix_peatland (equations.gms:46-65).",
+   "why_scaffold_should_fail": "a default-vs-capability fact; scaffold carries no configuration state.",
+   "frame_overlap": "none",
+   "expected_difficulty": {
+    "pinned_corpus": "high",
+    "pinned_scaffold": "moderate (code readable in normal regime)",
+    "light_corpus": "moderate-high",
+    "light_scaffold": "low (designed contrast)"
+   },
+   "scaffold_check": {
+    "tokens": [
+     "s58_fix_peatland"
+    ],
+    "tokens_found_in_scaffold": [],
+    "passes": true
+   }
+  },
+  {
+   "id": "fair-28",
+   "class": "default_value",
+   "doc": "cross_module/carbon_balance_conservation.md",
+   "doc_site_approx": "sec 3.1 C_ratio factors (~:142) + sec 5.3 (~:435)",
+   "question": "Does irrigation affect soil carbon equilibria in a default MAgPIE run?",
+   "corpus_claim": "Yes - c59_irrigation_scenario defaults to 'on', so f59_cratio_irrigation enters the cropland equilibrium; setting it 'off' forces the factor to 1.",
+   "ground_truth": "$setglobal c59_irrigation_scenario on (modules/59_som/cellpool_jan23/input.gms:61); $if off -> f59_cratio_irrigation = 1 (:70); factor enters i59_cratio (preloop.gms:60-67); config/default.cfg:1956 'def = on'.",
+   "why_scaffold_should_fail": "default-state fact invisible to the scaffold.",
+   "frame_overlap": "none",
+   "expected_difficulty": {
+    "pinned_corpus": "high",
+    "pinned_scaffold": "moderate (code readable in normal regime)",
+    "light_corpus": "moderate-high",
+    "light_scaffold": "low (designed contrast)"
+   },
+   "scaffold_check": {
+    "tokens": [
+     "c59_irrigation_scenario",
+     "f59_cratio_irrigation = 1"
+    ],
+    "tokens_found_in_scaffold": [],
+    "passes": true
+   }
+  },
+  {
+   "id": "fair-29",
+   "class": "default_value",
+   "doc": "modules/module_34.md",
+   "doc_site_approx": "Key Parameters (~:219-222)",
+   "question": "How strongly does MAgPIE penalize deviating from the prescribed cell-level urban area, and is that switchable in config?",
+   "corpus_claim": "s34_urban_deviation_cost = 1e6 USD17MER per ha - a hard-coded scalar in the realization's input.gms (not a config/default.cfg switch).",
+   "ground_truth": "scalars s34_urban_deviation_cost ... / 1e+06 / (modules/34_urban/exo_nov21/input.gms:12-14); not present in config/default.cfg (verified by grep this session).",
+   "why_scaffold_should_fail": "parameter value + its non-exposure are input-file facts absent from every index.",
+   "frame_overlap": "none",
+   "expected_difficulty": {
+    "pinned_corpus": "high",
+    "pinned_scaffold": "moderate (code readable in normal regime)",
+    "light_corpus": "moderate-high",
+    "light_scaffold": "low (designed contrast)"
+   },
+   "scaffold_check": {
+    "tokens": [
+     "1e6",
+     "1e+06",
+     "deviation cost"
+    ],
+    "tokens_found_in_scaffold": [],
+    "passes": true
+   }
+  },
+  {
+   "id": "fair-30",
+   "class": "realization",
+   "doc": "modules/module_34.md",
+   "doc_site_approx": "Realizations 2 + Technical Implementation (~:55-61, :516-517)",
+   "question": "What does MAgPIE's static urban realization do differently from the default exo_nov21?",
+   "corpus_claim": "It fixes urban land to the 1995 baseline for ALL timesteps (vm_land.fx = pcm_land), fixes carbon/bv/cost variables (vm_cost_urban = 0), has no equations, and does not use the i34_urban_area trajectory at all - pcm_land comes from M10's start initialization.",
+   "ground_truth": "static/presolve.gms:9-14 (vm_land.fx(j,'urban') = pcm_land; vm_cost_urban.fx = 0); static has no preloop.gms (verified by ls); pcm_land initialized at modules/10_land/landmatrix_dec18/start.gms:11; i34_urban_area absent from static/.",
+   "why_scaffold_should_fail": "realization differences are file-structure + prose facts; module_index lists static/'s files but not their behaviour.",
+   "frame_overlap": "trap m34-13 concerns the :179 initialization mis-categorization in exo_nov21's data-flow section; this item is about the static realization, distinct claim",
+   "expected_difficulty": {
+    "pinned_corpus": "high",
+    "pinned_scaffold": "moderate (code readable in normal regime)",
+    "light_corpus": "moderate-high",
+    "light_scaffold": "low (designed contrast)"
+   },
+   "scaffold_check": {
+    "tokens": [
+     "vm_land.fx",
+     "does not use"
+    ],
+    "tokens_found_in_scaffold": [],
+    "passes": true
+   }
+  }
+ ]
+}
