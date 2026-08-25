@@ -125,10 +125,12 @@ silent one.
 
 ## 5. Items — two strata, both required
 
-> **Amendment 1 (2026-08-25, pre-data):** Stratum T = **14** items (same frame, same
-> procedure, same seed, re-run at the new n), Stratum F = **30** items (registered class
-> allocation: mechanism 14, set_membership 7, formula 5, default_value 4; admissibility
-> criteria registered in the amendment §4.1). See `audit/arena_2_prereg_amendment_1.md`.
+> **Amendment 1 (2026-08-25, pre-data; corrected 2026-08-26):** Stratum T = **14** items
+> (same procedure and seed, drawn from **frame v2 = 24 distinct-defect units** — the
+> 41-record frame carried ledger-marked duplicate records of single defects, collapsed
+> pre-data; see the amendment §3 correction 2). Stratum F = **30** items (class
+> allocation under v2: mechanism 13, set_membership 10, formula 5, default_value 2;
+> admissibility criteria in the amendment §4.1). See `audit/arena_2_prereg_amendment_1.md`.
 
 **Stratum T (trap): 22 items where the corpus is WRONG.** Sampled, not authored (inv. 14 —
 traps authored by the hypothesis framer are the hypothesis probing itself). Frame: the **41
@@ -285,8 +287,12 @@ Secondary, exploratory, and labelled as such: the scaffold-expressible split wit
 ~10 items per level this is at the very edge of inv. 12's ≥5-item bar; the per-item breakdown is
 printed next to any class rate, and no class claim is made from fewer than 5 items.
 
-> **Amendment 1 (2026-08-25, pre-data):** at n=14 the expected split is **6 vs 8** items —
-> both at or above the ≥5-item bar, at its edge; the per-item breakdown stays mandatory.
+> **Amendment 1 (2026-08-25, pre-data; corrected 2026-08-26):** under frame v2 the pool
+> figure becomes **11 of 24** scaffold-expressible units, and at n=14 the expected split
+> is **7 vs 7** items — both at or above the ≥5-item bar, at its edge; the per-item
+> breakdown stays mandatory. (Two corrections feed this: a mis-applied largest remainder
+> caught by the draw script's self-test, and the record→distinct-defect unit fix —
+> amendment §3, corrections 1–2.)
 
 ## 9. Pre-registered predictions and decision rules
 

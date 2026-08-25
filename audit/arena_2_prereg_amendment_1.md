@@ -63,13 +63,47 @@ Registered explicitly:
 - Expected class allocation at n = 14 over the frame (41 = `attribution_read` 13,
   `mechanism` 10, `set_membership` 5, `formula` 4, `attribution_populate` 3,
   `default_value` 3, `data_flow_direction` 2, `citation` 1): **attribution_read 5,
-  mechanism 4, set_membership 2, formula 1, attribution_populate 1, default_value 1,
-  data_flow_direction 0, citation 0.** The draw script verifies this; the `citation` class
-  (the ladder's first drop) exits the design at this n by allocation alone.
-- §8's exploratory scaffold-expressible split inside Stratum T becomes **6 items**
-  (`attribution_*` + `data_flow_direction`) **vs 8** (prose-only classes). Both sit at or
-  above inv. 12's ≥5-item bar — at its edge, and the per-item breakdown remains mandatory
-  next to any split rate.
+  mechanism 3, set_membership 2, formula 1, attribution_populate 1, default_value 1,
+  data_flow_direction 1, citation 0.** The `citation` class (the ladder's first drop)
+  exits the design at this n by allocation alone.
+
+  > **CORRECTED 2026-08-26, pre-draw, by the draw script's own self-test** (the exact
+  > failure mode this file's §7 warns about — a hand-carried figure). The originally
+  > registered table read "mechanism 4, data_flow_direction 0": the hand derivation
+  > dropped `data_flow_direction`'s remainder (28/41 = 0.683, the second-largest), giving
+  > its seat to `mechanism` (0.415). The registered **procedure** (proportional largest
+  > remainder) is unchanged and binding; only the derived prediction was wrong. Verified:
+  > `python3 audit/tools/arena2_draw.py --selftest`. No draw output existed at correction
+  > time; the correction cannot be outcome-driven.
+
+  > **CORRECTION 2 (2026-08-26, pre-data): the frame's unit is the DISTINCT DEFECT, not
+  > the ledger record — frame v2, 24 units.** The first (superseded, never used) draw over
+  > the 41-record v1 frame put **5 of its 14 seats on 2 defects**: `carbon-15`+`carbon-42`
+  > (ledger dedup group {15,42,54}, "all found the same defect") and
+  > `m34-12`+`m34-21`+`m34-36` (the verify editor's "upstream-lens duplicates", all
+  > quoting the same doc:274–276 sentence). Duplicate items are pseudo-replication at the
+  > paired test's own unit — the arena analog of the 1A class-effect error (inv. 12) —
+  > so records the **source ledger itself** marks as one defect are collapsed to their
+  > canonical record (the verifier-designated one in 5 of 7 clusters, else lowest member
+  > id; NO fresh semantic merging beyond the ledger's own designations). Frame v2: **24
+  > units, 12 per doc**; classes `attribution_read` 7, `mechanism` 5, `set_membership` 4,
+  > `attribution_populate` 3, `formula` 2, `default_value` 1, `citation` 1,
+  > `data_flow_direction` 1. Expected allocation at n = 14 (procedure unchanged):
+  > **attribution_read 4, mechanism 3, set_membership 2, attribution_populate 2,
+  > formula 1, citation 1, data_flow_direction 1, default_value 0** — a three-way
+  > remainder tie at 0.583 (default_value / citation / data_flow_direction) is resolved
+  > by the draw script's registered tie-break (remainder, then frame count, then name),
+  > which seats `citation` and `data_flow_direction`. n = 14 of 24 units (58% sampling
+  > fraction — stated). The §8 pool figure "18 of 41" becomes **11 of 24**
+  > scaffold-expressible; the expected exploratory split stays **7 vs 7**. v1 and its
+  > draw remain in git history; no item was ever built on them, and no arena data exists.
+  > ⚠️ **Flagged for Mike's review before any dispatch** — this corrects a committed,
+  > registered artifact, and the correction itself is `review_status: unreviewed`.
+
+- §8's exploratory scaffold-expressible split inside Stratum T becomes **7 items**
+  (`attribution_*` + `data_flow_direction`) **vs 7** (prose-only classes) — corrected from
+  6-vs-8 with the allocation above. Both sit at or above inv. 12's ≥5-item bar — at its
+  edge, and the per-item breakdown remains mandatory next to any split rate.
 
 ## 4. The fair stratum at n = 30
 
@@ -82,15 +116,22 @@ context. (An execution-brief instruction to "balance fair items across modules" 
 that both strata share doc identity, and it was never registered.)
 
 **Class allocation, registered:** proportional (largest remainder) to the trap **frame's**
-counts over the four fair-admissible classes present in the frame — `mechanism` 10,
-`set_membership` 5, `formula` 4, `default_value` 3 (sum 22):
+counts over the four fair-admissible classes present in the frame. Under frame v2
+(correction 2 above) those counts are `mechanism` 5, `set_membership` 4, `formula` 2,
+`default_value` 1 (sum 12):
 
 | class | allocation at n = 30 |
 |---|---|
-| `mechanism` | 14 |
-| `set_membership` | 7 |
+| `mechanism` | 13 |
+| `set_membership` | 10 |
 | `formula` | 5 |
-| `default_value` | 4 |
+| `default_value` | 2 |
+
+> **Corrected with frame v2 (2026-08-26, pre-data; no fair item existed).** The original
+> table (14/7/5/4) was proportional to the v1 record-level counts (10/5/4/3); the
+> registered *rule* (proportional to frame counts, largest remainder) is unchanged and
+> now applied at the corrected unit level. The remainder tie at 0.5 (mechanism vs
+> default_value) is broken by frame count (mechanism 5 > default_value 1).
 
 `realization` remains admissible per §5 but is allocated 0 (the frame carries none, and §5
 registers "same class mix as Stratum T"); it may substitute one-for-one for a class that
