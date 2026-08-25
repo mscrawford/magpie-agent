@@ -1,0 +1,731 @@
+{
+ "_meta": {
+  "artifact": "audit/arena_2_trap_frame.json",
+  "purpose": "Sampling frame for arena round 2 Stratum T (trap items): the 41 Critical+Major adversarially-refuted R60 findings registered in audit/arena_2_prereg.md sec 5. Committed BEFORE the trap draw, per the registered procedure (Rule 4: a prereg pointing at a private handoff file is not reproducible).",
+  "extracted": "2026-08-26 (arena Stage A)",
+  "source": "private 2026-08-02 fix-ledger draft (an extraction of the R60 round artifacts under audit/archive/rounds/round60_depth/); kept outside the repo until this commit",
+  "selection_rule": "refutation_status UPHELD or CORRECTED* -- verified at extraction to select the identical set as severity in {Critical, Major} (n=41 both ways). The 67 Minor/Informational findings never faced the adversarial verifier and sit below the trap evidence bar.",
+  "n": 41,
+  "by_doc": {
+   "cross_module/carbon_balance_conservation.md": 21,
+   "modules/module_34.md": 20
+  },
+  "by_class": {
+   "attribution_read": 13,
+   "mechanism": 10,
+   "set_membership": 5,
+   "formula": 4,
+   "default_value": 3,
+   "attribution_populate": 3,
+   "data_flow_direction": 2,
+   "citation": 1
+  },
+  "doc_line_warning": "doc_line fields had ALREADY drifted at registration time (checked 2026-08-14) and MUST NOT be used to locate traps; each drawn trap is re-located BY CONTENT in the pinned corpus (prereg sec 5).",
+  "not_reverified": "carried from the source ledger: findings were not re-verified against current GAMS code at extraction; each DRAWN trap's ground truth is re-derived against pinned GAMS source before use (prereg sec 5).",
+  "class_tags_advisory": "carried from the source ledger: R60 class labels came from a two-agent mechanism later found inconsistent (per-class rates retracted 2026-08-02); used here for stratification only, never to compute class rates."
+ },
+ "records": [
+  {
+   "id": "carbon-01",
+   "doc_path": "cross_module/carbon_balance_conservation.md",
+   "doc_line": "201 (repeated at 841)",
+   "wrong_claim": "\"- Carbon density does NOT change over time (climate change affects future forests, not current primary)\"",
+   "correct_fact": "q35_carbon_primforest (modules/35_natveg/pot_forest_may24/equations.gms:42-44) expands via m_carbon_stock (core/macros.gms:99-101) to vm_land(j2,\"primforest\") * sum(ct, fm_carbon_density(ct,j2,\"primforest\",ag_pools)) -- it reads the current time step's density. fm_carbon_density(t_all,j,land,c_pools) is a time-indexed LPJmL table and is collapsed to y1995 only under c52_carbon_scenario = \"nocc\". The default is \"cc\" (input.gms:8; config/default.cfg:1590). So in a default run primary-forest carbon density does vary over time. The doc contradicts itself at \u00a78.3 (:698-700).",
+   "code_evidence": [
+    "modules/35_natveg/pot_forest_may24/equations.gms:42-44",
+    "core/macros.gms:99-101",
+    "modules/52_carbon/normal_dec17/input.gms:8,16,22",
+    "config/default.cfg:1590"
+   ],
+   "severity": "Major",
+   "class_tag": "mechanism",
+   "refutation_status": "UPHELD",
+   "dedup": "verify id :1. Group {1,16,30,56} = 'primforest carbon density is NOT static', all UPHELD (verify: 'All four bugs describe the same real defect'). Source lens = declare_populate B1."
+  },
+  {
+   "id": "carbon-02",
+   "doc_path": "cross_module/carbon_balance_conservation.md",
+   "doc_line": "485",
+   "wrong_claim": "\u00a76.3 \"Illustrative Example\" (tropical plantation): A = 100 tC/ha, k = 0.06, m = 2.0, then a table giving 14 / 26 / 44 / 58 / 75 / 88 / 93 tC/ha at 5 / 10 / 20 / 30 / 50 / 80 / 100 years.",
+   "correct_fact": "The model's growth macro is $macro m_growth_vegc(S,A,k,m,ac) S + (A-S)*(1-exp(-k*(ac*5)))**m (core/macros.gms:18). With A=100, k=0.06, m=2.0 it yields 6.7/20.4/48.8/69.7/90.3/98.4/99.5 -- off by 2.1x at 5 years. The tabulated numbers track roughly k=0.03, m=1 instead.",
+   "code_evidence": [
+    "core/macros.gms:18",
+    "modules/52_carbon/normal_dec17/start.gms:17,28,48"
+   ],
+   "severity": "Major",
+   "class_tag": "formula",
+   "refutation_status": "CORRECTED",
+   "dedup": "verify id :2. Group {2,19} = 'Chapman-Richards illustrative table', both CORRECTED. Verifier correction: the 'restate as k=0.03,m=1' fallback does NOT reproduce the table either -- the doc's numbers match no exact (k,m) pair. Source lens = declare_populate B2."
+  },
+  {
+   "id": "carbon-03",
+   "doc_path": "cross_module/carbon_balance_conservation.md",
+   "doc_line": "870",
+   "wrong_claim": "\u00a710.2 item 6 \"No Fire Emissions Separately\": \"- Fire disturbances (Module 35) cause carbon loss via stock change\" / \"- Disturbances (fire, shifting agriculture) -> reset age classes -> carbon loss\"",
+   "correct_fact": "Default s35_forest_damage = 2 (input.gms:27; config/default.cfg:1184). That branch applies only f35_forest_lost_share(i,\"shifting_agriculture\"), multiplied by (1 - p35_damage_fader(t)), which fades to zero by s35_forest_damage_end = 2050. The wildfire member of driver_source enters only via combined_loss under s35_forest_damage = 3, an option not even offered in config/default.cfg (documented list is 0/1/2/4). No wildfire disturbance is applied in a default run at all.",
+   "code_evidence": [
+    "modules/35_natveg/pot_forest_may24/input.gms:27",
+    "config/default.cfg:1184,1186,1200",
+    "modules/35_natveg/pot_forest_may24/presolve.gms:19-27",
+    "modules/35_natveg/pot_forest_may24/sets.gms:10-15"
+   ],
+   "severity": "Major",
+   "class_tag": "default_value",
+   "refutation_status": "UPHELD",
+   "dedup": "verify id :3. Group {3,17,55} = 'fire/disturbance is not active in a default run', all UPHELD. Source lens = declare_populate B3."
+  },
+  {
+   "id": "carbon-04",
+   "doc_path": "cross_module/carbon_balance_conservation.md",
+   "doc_line": "134",
+   "wrong_claim": "\"Term 2 (SCM ...) is gated by i59_scm_target per scenario; terms 3-4 (fallow + treecover) are land-management categories distinct from cropping area. ... Default s59_scm_target = 0 (config/default.cfg:1978), so term 2 is zero in a default run.\"",
+   "correct_fact": "Giving the default state for term 2 only reads as an assertion that terms 3 and 4 are live. They are not -- in a default run q59_som_target_cropland collapses to term 1 alone: s29_fallow_max = 0 forces vm_fallow = 0 through q29_fallow_max; s29_treecover_map = 0 with s29_treecover_target = 0 leaves treecover pinned at 0. [Verifier correction: fallow is airtight by hard bound; treecover is zero because the standing stock (ac_sub) is fixed to an all-zero initialization and establishment (ac_est) is costed with no target/penalty -- a cost-minimizing solve leaves it at zero, not a hard bound; include the _noselect scalars for both treecover and SCM.]",
+   "code_evidence": [
+    "modules/29_cropland/detail_apr24/input.gms:33",
+    "config/default.cfg:901,863,868",
+    "modules/29_cropland/detail_apr24/equations.gms:70-72",
+    "modules/29_cropland/detail_apr24/presolve.gms:81,120"
+   ],
+   "severity": "Major",
+   "class_tag": "default_value",
+   "refutation_status": "CORRECTED",
+   "dedup": "verify id :4. Verifier: 'Fallow: airtight ... Treecover: the proposed fix overstates it' -- two gaps found (the _noselect siblings; ac_sub-vs-ac_est mechanism). Source lens = declare_populate B4."
+  },
+  {
+   "id": "carbon-15",
+   "doc_path": "cross_module/carbon_balance_conservation.md",
+   "doc_line": "180 (byte-identical duplicate at 479)",
+   "wrong_claim": "\"The uncalibrated curves survive as pm_carbon_density_*_ac_uncalib ... M14 and M35 read the CALIBRATED curve as well -- M14 for regular secdforest growing stock (modules/14_yields/managementcalib_aug19/presolve.gms:44), M35 for secdforest carbon density, which it BLENDS with the uncalibrated curve by natural-origin area share ...\"",
+   "correct_fact": "Module 32 (dynamic_may24, the default) is a major consumer of the calibrated pm_carbon_density_plantation_ac at three sites, and M14 reads it at a fourth site the doc does not mention: modules/32_forestry/dynamic_may24/presolve.gms:65 -> feeds q32_carbon -> vm_carbon_stock(j2,\"forestry\",...); preloop.gms:18,56 (rotation lengths); modules/14_yields/managementcalib_aug19/presolve.gms:26 (plantation growing stock). Role map: pm_carbon_density_plantation_ac -> read_by [14,32,52].",
+   "code_evidence": [
+    "modules/32_forestry/dynamic_may24/presolve.gms:65",
+    "modules/32_forestry/dynamic_may24/preloop.gms:18,56",
+    "modules/14_yields/managementcalib_aug19/presolve.gms:26",
+    "modules/32_forestry/dynamic_may24/equations.gms:108-109"
+   ],
+   "severity": "Critical",
+   "class_tag": "attribution_read",
+   "refutation_status": "UPHELD",
+   "dedup": "verify id :15. Group {15,42,54} = 'calibrated-curve reader set omits M32', all found the same defect; verify: 'Apply bug :15\\'s fix text. Do not apply :42\\'s or :54\\'s preloop.gms:18,56 clause' (phase-ordering trap -- see carbon-42/54). Source lens = consumer_read BUG-1."
+  },
+  {
+   "id": "carbon-16",
+   "doc_path": "cross_module/carbon_balance_conservation.md",
+   "doc_line": "201 (repeated at 841; table rows 194-196)",
+   "wrong_claim": "\"- Carbon density does NOT change over time (climate change affects future forests, not current primary)\"",
+   "correct_fact": "fm_carbon_density is declared over the full time axis; default scenario is \"cc\" (config/default.cfg:1590). The 1995 freeze fires only under \"nocc\". q35_carbon_primforest reads the current timestep's density. In a default run primary-forest carbon density changes with t, and a cell whose primforest area is constant still books nonzero primforest CO2. The doc contradicts itself: \u00a78.3 (:697-700).",
+   "code_evidence": [
+    "modules/52_carbon/normal_dec17/input.gms:16,22,23",
+    "config/default.cfg:1590",
+    "modules/35_natveg/pot_forest_may24/equations.gms:42-44",
+    "core/macros.gms:99-101"
+   ],
+   "severity": "Major",
+   "class_tag": "mechanism",
+   "refutation_status": "UPHELD",
+   "dedup": "verify id :16. Group {1,16,30,56}, all UPHELD. Verifier: ':56 has the most complete evidence ... :1 is the least complete but is not wrong.' Source lens = consumer_read BUG-2."
+  },
+  {
+   "id": "carbon-17",
+   "doc_path": "cross_module/carbon_balance_conservation.md",
+   "doc_line": "869-872 (same premise at 221 and 626)",
+   "wrong_claim": "\"Fire disturbances (Module 35) cause carbon loss via stock change / But emissions lumped with general LUC emissions\" and (:626) \"Disturbances (fire, shifting agriculture) -> reset age classes -> carbon loss\"",
+   "correct_fact": "s35_forest_damage defaults to 2 (input.gms:27; config/default.cfg:1184). Branch 2 applies only the shifting_agriculture share and fades it to zero by 2050 (s35_forest_damage_end, config/default.cfg:1186). The wildfire member of driver_source enters only through combined_loss under s35_forest_damage = 3 -- a value the config does not even list. No wildfire disturbance is applied in a default run at all.",
+   "code_evidence": [
+    "modules/35_natveg/pot_forest_may24/presolve.gms:19-27",
+    "modules/35_natveg/pot_forest_may24/sets.gms:10-12,14-15",
+    "config/default.cfg:1184,1186,1200"
+   ],
+   "severity": "Major",
+   "class_tag": "default_value",
+   "refutation_status": "UPHELD",
+   "dedup": "verify id :17. Group {3,17,55}, all UPHELD. Source lens = consumer_read BUG-3."
+  },
+  {
+   "id": "carbon-18",
+   "doc_path": "cross_module/carbon_balance_conservation.md",
+   "doc_line": "518-519",
+   "wrong_claim": "\u00a77.1 \"Module 52 (Carbon) -- Central Data Provider\": \"**Receives**: - vm_carbon_stock(j,land,c_pools,\\\"actual\\\"): Current carbon stocks from all land modules\"",
+   "correct_fact": "Since the FRA-2025 calibration landed, M52's preloop reads two further interfaces the doc never names, phase-order-sensitive: im_forest_ageclass(j,ac) (Module 28, read at preloop.gms:53,55,59) and pm_land_plantation(j,ac) (Module 32, read at preloop.gms:88,90,94). This also means M32<->M52 is now a two-way loop. Two further reads worth adding: pcm_carbon_stock and fm_ipcc_bef / fm_aboveground_fraction (Module 14).",
+   "code_evidence": [
+    "modules/28_ageclass/oct24/declarations.gms:9",
+    "modules/28_ageclass/oct24/preloop.gms:10,11,14",
+    "modules/32_forestry/dynamic_may24/declarations.gms:59",
+    "modules/32_forestry/dynamic_may24/preloop.gms:179",
+    "modules/52_carbon/normal_dec17/preloop.gms:53,55,59,88,90,94"
+   ],
+   "severity": "Major",
+   "class_tag": "attribution_read",
+   "refutation_status": "UPHELD",
+   "dedup": "verify id :18. Verifier independently confirmed the full producer table (im_forest_ageclass, pm_land_plantation, pcm_carbon_stock, pm_climate_class, fm_ipcc_bef/fm_aboveground_fraction). Source lens = consumer_read BUG-4."
+  },
+  {
+   "id": "carbon-19",
+   "doc_path": "cross_module/carbon_balance_conservation.md",
+   "doc_line": "485-500",
+   "wrong_claim": "\"**Illustrative Example** (tropical plantation): A = 100 tC/ha, k = 0.06, m = 2.0\", then a table of 14 / 26 / 44 / 58 / 75 / 88 / 93 tC/ha at 5 / 10 / 20 / 30 / 50 / 80 / 100 years.",
+   "correct_fact": "The model's growth macro (core/macros.gms:18) with A=100,k=0.06,m=2.0 yields 6.7/20.4/48.8/69.7/90.3/98.4/99.5 -- off by 2.1x at 5 years. The tabulated numbers are a monomolecular curve (m=1), whose shape is fastest-at-t=0 -- the opposite of the sigmoid the doc asserts 330 lines later at :828-831.",
+   "code_evidence": [
+    "core/macros.gms:18"
+   ],
+   "severity": "Major",
+   "class_tag": "formula",
+   "refutation_status": "CORRECTED",
+   "dedup": "verify id :19. Group {2,19}, both CORRECTED. Verifier: bug :19's hedged 'shape' phrasing is defensible; bug :2's flat 'matches k=0.03,m=1' is not (doc's numbers fall 2-3 points below that curve from year 30 on). Source lens = consumer_read BUG-5."
+  },
+  {
+   "id": "carbon-20",
+   "doc_path": "cross_module/carbon_balance_conservation.md",
+   "doc_line": "593",
+   "wrong_claim": "\u00a77.4 \"Module 57 -- Provides\": \"vm_maccs_costs(i,factors): Labor and capital costs of mitigation -> to Module 11\"",
+   "correct_fact": "Two consumers, not one. Module 36 reads the \"labor\" element to convert mitigation labour spending into employment: modules/36_employment/exo_may22/equations.gms:28. M36 is active by default (config/default.cfg:1212).",
+   "code_evidence": [
+    "modules/11_costs/default/equations.gms:28",
+    "modules/36_employment/exo_may22/equations.gms:28",
+    "config/default.cfg:1212"
+   ],
+   "severity": "Major",
+   "class_tag": "attribution_read",
+   "refutation_status": "UPHELD",
+   "dedup": "verify id :20: 'Doc :593 names only Module 11 ... The per-slice point is real: M11 sums all factors, M36 reads only \"labor\".' Source lens = consumer_read BUG-6."
+  },
+  {
+   "id": "carbon-21",
+   "doc_path": "cross_module/carbon_balance_conservation.md",
+   "doc_line": "573",
+   "wrong_claim": "\u00a77.3 \"Module 53 -- Provides\": \"vm_emissions_reg(i,emis_source,\\\"ch4\\\"): Regional CH4 emissions -> to Module 56\"",
+   "correct_fact": "Module 57 reads the same interface to size the MACC cost integral, dividing out the mitigation factor to recover baseline emissions: modules/57_maccs/on_aug22/equations.gms:38 (labor) and :48 (capital). pollutants_maccs57 / ch4, n2o_n_direct / (sets.gms:25-26) -- CH4 is in scope. This closes a loop the doc presents as one-way.",
+   "code_evidence": [
+    "modules/57_maccs/on_aug22/equations.gms:38,40,48,50",
+    "modules/57_maccs/on_aug22/sets.gms:25-26"
+   ],
+   "severity": "Major",
+   "class_tag": "attribution_read",
+   "refutation_status": "UPHELD",
+   "dedup": "verify id :21. Group {21,31}, both UPHELD ('the same finding; :21 has the better fix text'). Source lens = consumer_read BUG-7."
+  },
+  {
+   "id": "carbon-22",
+   "doc_path": "cross_module/carbon_balance_conservation.md",
+   "doc_line": "734 (same slip at 678 and 684)",
+   "wrong_claim": "\"- Year 5: 44% toward new equilibrium = +4 tC/ha\"",
+   "correct_fact": "i59_lossrate(t) = 1-0.85**m_yeardiff(t) (preloop.gms:45) gives 1-0.85^5 = 0.5563 -> 56% toward equilibrium; 44% is the remaining legacy share. The doc's own \u00a75.2 table (:401) and interpretation (:412) state this correctly, so \u00a78.4 contradicts \u00a75.2. With the stated +9 tC/ha equilibrium gain, year 5 is +5 tC/ha, not +4.",
+   "code_evidence": [
+    "modules/59_som/cellpool_jan23/preloop.gms:42,45"
+   ],
+   "severity": "Major",
+   "class_tag": "formula",
+   "refutation_status": "UPHELD",
+   "dedup": "verify id :22: 'the defect is isolated to one row, which is the signature of a copy from the source comment rather than a systematic error.' Source lens = consumer_read BUG-8."
+  },
+  {
+   "id": "carbon-30",
+   "doc_path": "cross_module/carbon_balance_conservation.md",
+   "doc_line": "201 (plus the three Static cells at 194-196)",
+   "wrong_claim": "\"- Carbon density does NOT change over time (climate change affects future forests, not current primary)\"",
+   "correct_fact": "Under the default c52_carbon_scenario = \"cc\" (config/default.cfg:1590), fm_carbon_density keeps its full t_all LPJmL trajectory. Primary-forest stock is computed by q35_carbon_primforest via m_carbon_stock(vm_land,fm_carbon_density,\"primforest\"), which expands to the current timestep's density. Primary-forest carbon density changes over time in a default run. Doc contradicts itself at :697-701.",
+   "code_evidence": [
+    "modules/52_carbon/normal_dec17/input.gms:8,22,23",
+    "config/default.cfg:1590",
+    "core/macros.gms:99-101",
+    "modules/35_natveg/pot_forest_may24/equations.gms:42-44"
+   ],
+   "severity": "Major",
+   "class_tag": "mechanism",
+   "refutation_status": "UPHELD",
+   "dedup": "verify id :30. Group {1,16,30,56}, all UPHELD. Source lens = config_realization B2."
+  },
+  {
+   "id": "carbon-31",
+   "doc_path": "cross_module/carbon_balance_conservation.md",
+   "doc_line": "573",
+   "wrong_claim": "\u00a77.3 \"Module 53 -- Provides\": \"vm_emissions_reg(i,emis_source,\\\"ch4\\\"): Regional CH4 emissions -> to Module 56\"",
+   "correct_fact": "vm_emissions_reg has two readers (role map read_by ['56','57']). Besides q56_emis_pricing, Module 57 reads it in q57_labor_costs and q57_capital_costs, summed over the full emis_source set x pollutants_maccs57 /ch4, n2o_n_direct/ -- i.e. the CH4 emissions Module 53 computes feed Module 57's MACC cost integral.",
+   "code_evidence": [
+    "modules/57_maccs/on_aug22/equations.gms:35-52",
+    "modules/57_maccs/on_aug22/sets.gms:25-26"
+   ],
+   "severity": "Major",
+   "class_tag": "attribution_read",
+   "refutation_status": "UPHELD",
+   "dedup": "verify id :31. Group {21,31}, both UPHELD. Source lens = config_realization B5."
+  },
+  {
+   "id": "carbon-42",
+   "doc_path": "cross_module/carbon_balance_conservation.md",
+   "doc_line": "180",
+   "wrong_claim": "\"M14 and M35 read the CALIBRATED curve as well - M14 for regular secdforest growing stock (modules/14_yields/managementcalib_aug19/presolve.gms:44), M35 for secdforest carbon density, which it BLENDS with the uncalibrated curve by natural-origin area share (modules/35_natveg/pot_forest_may24/presolve.gms:248-252).\"",
+   "correct_fact": "The calibrated-curve reader set is {M14, M32, M35}, not {M14, M35}. Module 32 assigns the FRA-2025-calibrated pm_carbon_density_plantation_ac to established timber plantations (presolve.gms:65), which q32_carbon turns into vm_carbon_stock(j2,\"forestry\",...). [Verifier correction: do NOT also add modules/32_forestry/dynamic_may24/preloop.gms:18,56 as \"calibrated\" reads -- M32's preloop runs BEFORE M52's preloop calibration overwrite, so those two lines see UNCALIBRATED values; applying this proposed-fix clause verbatim would substitute one attribution error for another.]",
+   "code_evidence": [
+    "modules/32_forestry/dynamic_may24/presolve.gms:65",
+    "modules/32_forestry/dynamic_may24/equations.gms:108-109",
+    "modules/14_yields/managementcalib_aug19/presolve.gms:26"
+   ],
+   "severity": "Critical",
+   "class_tag": "attribution_read",
+   "refutation_status": "CORRECTED",
+   "dedup": "verify id :42. Group {15,42,54}. Verifier: 'It adds preloop.gms:18,56 as calibrated reads. They are not ... Applying this would substitute one attribution error for another.' Apply bug :15's fix text instead. Source lens = citation_formula B1."
+  },
+  {
+   "id": "carbon-43",
+   "doc_path": "cross_module/carbon_balance_conservation.md",
+   "doc_line": "101",
+   "wrong_claim": "\u26a0\ufe0f Do not cite config/default.cfg:1835 for this default: that line omits the cfg$gms$ prefix its siblings carry, so it never reaches GAMS and the switch is currently unreachable from config",
+   "correct_fact": "config/default.cfg:1835 is a comment. The assignment lives at :1838. The substantive claim survives intact: :1838 reads c56_carbon_stock_pricing <- \"actualNoAcEst\" with no cfg$gms$ prefix, while its sibling at :1831 is cfg$gms$c56_emis_policy <- ..., and CHANGELOG.md:891 documents the intended name as cfg$gms$c56_carbon_stock_pricing.",
+   "code_evidence": [
+    "config/default.cfg:1831,1835,1838",
+    "CHANGELOG.md:891"
+   ],
+   "severity": "Major",
+   "class_tag": "citation",
+   "refutation_status": "UPHELD",
+   "dedup": "verify id :43. Note: 'Classification note: the schema's class enum has no citation member; recorded as formula_or_value.' Same underlying code defect as carbon-05 and carbon-26 (Minor, from other lenses) -- see carbon-26's dedup note re: cross-lens severity disagreement on this exact topic. Source lens = citation_formula B2."
+  },
+  {
+   "id": "carbon-44",
+   "doc_path": "cross_module/carbon_balance_conservation.md",
+   "doc_line": "493",
+   "wrong_claim": "\u00a76.3 Age Class column: 5 -> ac1, 10 -> ac2, 20 -> ac4, 30 -> ac6, 50 -> ac10, 80 -> ac16, 100 -> ac20.",
+   "correct_fact": "core/sets.gms:269-275 defines ac / ac0, ac5, ac10, ac15, ac20, ..., ac300, acx / -- 62 members labelled by years in 5-year steps. ac1, ac2, ac4, ac6, ac16 do not exist. ac10 and ac20 exist but denote 10 and 20 years, not the 50 and 100 the table assigns -- a 5x mislabel. Root cause: m_growth_vegc's last argument is the ordinal (ord(ac)-1), which the table mistook for the set label.",
+   "code_evidence": [
+    "core/sets.gms:269-275",
+    "modules/52_carbon/normal_dec17/start.gms:17"
+   ],
+   "severity": "Major",
+   "class_tag": "set_membership",
+   "refutation_status": "UPHELD",
+   "dedup": "verify id :44: 'the proposed replacement column ... checks out -- every one of those labels exists in the set and maps to the stated year.' Source lens = citation_formula B3."
+  },
+  {
+   "id": "carbon-54",
+   "doc_path": "cross_module/carbon_balance_conservation.md",
+   "doc_line": "180",
+   "wrong_claim": "\"M14 and M35 read the CALIBRATED curve as well - M14 for regular secdforest growing stock (modules/14_yields/managementcalib_aug19/presolve.gms:44), M35 for secdforest carbon density, which it BLENDS with the uncalibrated curve by natural-origin area share ...\"",
+   "correct_fact": "The preloop calibration overwrites exactly two parameters: pm_carbon_density_secdforest_ac and pm_carbon_density_plantation_ac. The plantation half has two readers the doc never names: Module 32 (presolve.gms:65, unconditional) and Module 14 (im_growing_stock(t,j,ac,\"forestry\") built from presolve.gms:26). [Verifier: main fix text is clean, naming only presolve.gms:65 and :26, and its guard \"do not add the other-land reads\" is verified correct -- but the trailing parenthetical adding preloop.gms:18,56 carries the same phase-ordering error as :42 and must be dropped.]",
+   "code_evidence": [
+    "modules/32_forestry/dynamic_may24/presolve.gms:65",
+    "modules/14_yields/managementcalib_aug19/presolve.gms:26"
+   ],
+   "severity": "Critical",
+   "class_tag": "attribution_read",
+   "refutation_status": "CORRECTED",
+   "dedup": "verify id :54. Group {15,42,54}. Source lens = mechanism_direction B1."
+  },
+  {
+   "id": "carbon-55",
+   "doc_path": "cross_module/carbon_balance_conservation.md",
+   "doc_line": "870",
+   "wrong_claim": "\u00a710.2 item 6: \"Fire disturbances (Module 35) cause carbon loss via stock change / But emissions lumped with general LUC emissions\"; also \":221 Disturbed areas (fire, shifting agriculture)\"; \":626 Disturbances (fire, shifting agriculture) -> reset age classes -> carbon loss\".",
+   "correct_fact": "M35 has four mutually exclusive branches keyed on s35_forest_damage. The default is 2 (config/default.cfg:1184). That branch applies only f35_forest_lost_share(i,\"shifting_agriculture\"), fading to zero by s35_forest_damage_end=2050. The wildfire driver is read only in the s35_forest_damage=3 branch -- not the default, and not even listed in input.gms:27's own option string.",
+   "code_evidence": [
+    "modules/35_natveg/pot_forest_may24/presolve.gms:13-33",
+    "config/default.cfg:1184,1186",
+    "modules/35_natveg/pot_forest_may24/sets.gms:14-15"
+   ],
+   "severity": "Major",
+   "class_tag": "mechanism",
+   "refutation_status": "UPHELD",
+   "dedup": "verify id :55. Group {3,17,55}, all UPHELD. Verifier: ':55 has the fullest fix text and correctly preserves the true part.' Source lens = mechanism_direction B2."
+  },
+  {
+   "id": "carbon-56",
+   "doc_path": "cross_module/carbon_balance_conservation.md",
+   "doc_line": "201",
+   "wrong_claim": "\"Carbon density does NOT change over time (climate change affects future forests, not current primary)\"; table :194-196 marks all three primforest pools \"Static\"; :841-843 repeats it.",
+   "correct_fact": "fm_carbon_density(t_all,j,land,c_pools) is time-indexed; collapsed to y1995 only under nocc; default is cc. q35_carbon_primforest expands via m_carbon_stock, evaluating density at the current timestep. Primforest soilc likewise moves via M59's non-cropland target. The doc contradicts itself at :697-701.",
+   "code_evidence": [
+    "modules/52_carbon/normal_dec17/input.gms:16,22,23",
+    "config/default.cfg:1590",
+    "modules/35_natveg/pot_forest_may24/equations.gms:42-44",
+    "core/macros.gms:99-101",
+    "modules/59_som/cellpool_jan23/equations.gms:31-34"
+   ],
+   "severity": "Major",
+   "class_tag": "mechanism",
+   "refutation_status": "UPHELD",
+   "dedup": "verify id :56. Group {1,16,30,56}, all UPHELD; verifier notes :56 has the MOST complete evidence of the four (only one also covering the soilc half via M59 and both nocc/nocc_hist gates). Source lens = mechanism_direction B3."
+  },
+  {
+   "id": "carbon-57",
+   "doc_path": "cross_module/carbon_balance_conservation.md",
+   "doc_line": "760",
+   "wrong_claim": "\u00a79.1 R verification recipe: carbon_stock_prev <- readGDX(gdx, \"pcm_carbon_stock\", field=\"l\") ... stock_change <- (carbon_stock_prev - carbon_stock_curr) / timestep",
+   "correct_fact": "pcm_carbon_stock(j,land,c_pools,stockType) has no t dimension -- it is overwritten every timestep in postsolve, so the GDX holds only the FINAL timestep's values; subtracting it from year-indexed ov_carbon_stock cannot yield a per-timestep stock change. The stockType slice is never selected. dimSums(...,dim=c(\"cell\",\"land\",\"c_pools\")) collapses to a global scalar, incompatible with the regional, emis_source-indexed vm_emissions_reg. ov_emissions_reg[,,\"co2_c\"] also carries the annual peatland CO2 stream.",
+   "code_evidence": [
+    "modules/56_ghg_policy/price_aug22/declarations.gms:19,40",
+    "modules/56_ghg_policy/price_aug22/postsolve.gms:8,25",
+    "modules/59_som/cellpool_jan23/postsolve.gms:13",
+    "modules/52_carbon/normal_dec17/equations.gms:17-19",
+    "modules/58_peatland/v2/equations.gms:91-92"
+   ],
+   "severity": "Major",
+   "class_tag": "data_flow_direction",
+   "refutation_status": "UPHELD",
+   "dedup": "verify id :57. All four sub-claims independently verified. Source lens = mechanism_direction B4."
+  },
+  {
+   "id": "m34-01",
+   "doc_path": "modules/module_34.md",
+   "doc_line": "304 (and 28, 33, 198, 288-289, 359-361, 473, 474, 585)",
+   "wrong_claim": "\"Carbon Balance: \u26a0\ufe0f LIMITATION - Urban land carbon set to ZERO (no data for urban vegetation).\" (also 34.md:473-474: \"Module 52 (Carbon): Receives vm_carbon_stock(j,\\\"urban\\\",*) = 0 ... Module 56 (GHG Policy): Receives vm_carbon_stock(j,\\\"urban\\\",*) = 0\"; and 34.md:289: \"Urban land contributes zero to carbon balance (data limitation)\".)",
+   "correct_fact": "Module 34 fixes only the above-ground slice: modules/34_urban/exo_nov21/presolve.gms:8 -> vm_carbon_stock.fx(j,\"urban\",ag_pools,stockType) = 0; with ag_pools(c_pools) / vegc, litc / (modules/56_ghg_policy/price_aug22/sets.gms:209-210) and c_pools / vegc, litc, soilc / (core/sets.gms:324-325). The soilc slice of urban is populated by Module 59 (som) and is structurally non-zero (q59_carbon_soil, urban in noncropland59), and Module 52 explicitly gives urban a non-zero soil carbon density with the comment 'Fix urban area soilc to natural land soilc...' (modules/52_carbon/normal_dec17/input.gms:32-35). urban_soilc is a live emis_oneoff source reaching both q52_emis_co2_actual and q56_emis_pricing_co2.",
+   "code_evidence": [
+    "modules/34_urban/exo_nov21/presolve.gms:8",
+    "modules/56_ghg_policy/price_aug22/sets.gms:209-210",
+    "core/sets.gms:324-325",
+    "modules/59_som/cellpool_jan23/sets.gms:10-11",
+    "modules/59_som/cellpool_jan23/equations.gms:31-33,61-65",
+    "modules/59_som/cellpool_jan23/preloop.gms:33-35",
+    "modules/52_carbon/normal_dec17/input.gms:32-35",
+    "core/sets.gms:318,350",
+    "modules/52_carbon/normal_dec17/equations.gms:16-19",
+    "modules/56_ghg_policy/price_aug22/equations.gms:19-22"
+   ],
+   "severity": "Critical",
+   "class_tag": "set_membership",
+   "refutation_status": "CORRECTED",
+   "dedup": "One of 'five lenses on one defect' per verify__module_34.md's editor note (34:1, 34:9, 34:19, 34:24, 34:30, all CORRECTED). Verify's shared correction: core claim (urban carbon not all zero; soilc populated by M59) UPHELD; strike the sub-claim that urban_soilc is 'a real, priced CO2 source' -- it is computed/reported but priced at ZERO under the default c56_emis_policy=reddnatveg_nosoil (config/default.cfg:1831). Exact 1-of-5 ID not distinguishable from prose alone; source lens = declare_populate BUG-1."
+  },
+  {
+   "id": "m34-02",
+   "doc_path": "modules/module_34.md",
+   "doc_line": "318 (and whole 'Downstream Modules' list at 278-294; 'Total Connections' at 316)",
+   "wrong_claim": "\"**Provides To**: Module 10 (Land), Module 11 (Costs - deviation penalties), Module 22 (Conservation - potentially), Module 44 (Biodiversity - urban BII)\"",
+   "correct_fact": "Module 59 is a direct reader of vm_land(j,\"urban\") and a direct populator of vm_carbon_stock(j,\"urban\",\"soilc\",stockType) (modules/59_som/cellpool_jan23/equations.gms:31-33,61-65). Role map agrees: vm_carbon_stock.populated_by includes 59; vm_land.read_by includes 59. The 'Provides To' list also omits Module 52 and Module 56, which the doc's own body (:288, :473-474) names as consumers. 'Total Connections: 3-4' (:316) is consequently wrong.",
+   "code_evidence": [
+    "modules/59_som/cellpool_jan23/equations.gms:31-33",
+    "modules/59_som/cellpool_jan23/equations.gms:62"
+   ],
+   "severity": "Major",
+   "class_tag": "attribution_populate",
+   "refutation_status": "CORRECTED",
+   "dedup": "verify__module_34.md id 34:2. Verify corrected the fix text's line pointer: it said 'Update Total Connections at :316' -- the actual line is :315."
+  },
+  {
+   "id": "m34-03",
+   "doc_path": "modules/module_34.md",
+   "doc_line": "274-276 (contradicted at 320)",
+   "wrong_claim": "\"### Upstream Modules (provide data to Module 34)\nNone - Module 34 is a data provider, reads only from external input files (LUH3)\"",
+   "correct_fact": "exo_nov21 reads four interface objects owned by other modules: sm_fix_SSP2 (modules/09_drivers/aug17/input.gms:22, read at exo_nov21/preloop.gms:10), fm_bii_coeff (modules/44_biodiversity/bii_target/input.gms:17), fm_luh2_side_layers (modules/10_land/landmatrix_dec18/input.gms:19), pcm_land (modules/10_land/landmatrix_dec18/declarations.gms:11). The doc contradicts itself 44 lines later at :320 ('Depends On: Module 09').",
+   "code_evidence": [
+    "modules/09_drivers/aug17/input.gms:22",
+    "modules/34_urban/exo_nov21/preloop.gms:10",
+    "modules/44_biodiversity/bii_target/input.gms:17",
+    "modules/10_land/landmatrix_dec18/input.gms:19",
+    "modules/10_land/landmatrix_dec18/declarations.gms:11"
+   ],
+   "severity": "Major",
+   "class_tag": "attribution_read",
+   "refutation_status": "CORRECTED",
+   "dedup": "Best-effort match to verify__module_34.md id 34:12 (CORRECTED, class: consumer_set) -- 34:12's correction concerns a misattribution of vm_land vs pcm_land at preloop.gms:17,20-21. LOW-MEDIUM CONFIDENCE: this is one of what verify calls 'the four upstream-lens duplicates' (see also m34-16, m34-27, m34-33 below); config_realization's own BUG-03 on the identical doc:276 topic could not be confidently distinguished from this one and may be the true source of 34:12 instead -- see m34-16 note. Reported as a distinct raw finding per binding rule 1 (do not silently merge)."
+  },
+  {
+   "id": "m34-09",
+   "doc_path": "modules/module_34.md",
+   "doc_line": "198 (same error at 28, 33, 59, 289, 304, 361, 363, 366, 473, 474)",
+   "wrong_claim": "\"vm_carbon_stock(j,\\\"urban\\\",ag_pools,stockType) -- urban carbon stocks ... **Fixed to zero** (no urban carbon density data) (presolve.gms:8)\" and (:304) \"**Carbon Balance**: \u26a0\ufe0f **LIMITATION** -- Urban land carbon set to **ZERO** (no data for urban vegetation).\" and (:473-474) \"Receives vm_carbon_stock(j,\\\"urban\\\",*) = 0 ...\"",
+   "correct_fact": "ag_pools is a proper subset of c_pools: ag_pools(c_pools) Above ground carbon pools / vegc, litc / (modules/56_ghg_policy/price_aug22/sets.gms:209-210); c_pools /vegc,litc,soilc/ (core/sets.gms:324-325). presolve.gms:8 zeroes only vegc and litc. The soilc pool for urban land is left free and is populated by Module 59 (default realization cellpool_jan23). Urban soil carbon is structurally non-zero and does reach emission accounting via q52_emis_co2_actual and q56_emis_pricing_co2. Note :59 is a weaker instance (\"fixed\" not \"fixed to zero\") per the verifier.",
+   "code_evidence": [
+    "modules/56_ghg_policy/price_aug22/sets.gms:209-210",
+    "core/sets.gms:324-325",
+    "modules/59_som/cellpool_jan23/sets.gms:10-11",
+    "modules/59_som/cellpool_jan23/equations.gms:31-34,61-64",
+    "modules/59_som/cellpool_jan23/preloop.gms:33-35",
+    "modules/52_carbon/normal_dec17/input.gms:33-35",
+    "core/sets.gms:314-318,350"
+   ],
+   "severity": "Critical",
+   "class_tag": "formula",
+   "refutation_status": "CORRECTED",
+   "dedup": "One of 'five lenses on one defect' (verify 34:1/9/19/24/30, all CORRECTED). Verifier note: 'the :59 sub-claim is also upheld on logic ... it is a weak instance -- it says the static realization\\'s variables are \"fixed\", not \"fixed to zero\"'. Source lens = consumer_read BUG-1."
+  },
+  {
+   "id": "m34-10",
+   "doc_path": "modules/module_34.md",
+   "doc_line": "187-189 (and 280, 318, 463)",
+   "wrong_claim": "\"vm_land(j,\\\"urban\\\") -- urban land area by cell -- **To: Module 10 (Land)** for land balance constraint\" and \":318 **Provides To**: Module 10, Module 11, Module 22 (potentially), Module 44. :315 **Total Connections: 3-4**.\"",
+   "correct_fact": "Three modules read the urban slice of vm_land in active equations (not just M10): Module 10 (modules/10_land/landmatrix_dec18/equations.gms:13-15,19-25), Module 59 (modules/59_som/cellpool_jan23/equations.gms:31-34 and 61-64, urban in noncropland59; plus a solution-level read postsolve.gms:9), Module 50 (modules/50_nr_soil_budget/macceff_aug22/equations.gms:88-90 -- computed but inert, only \"crop\"/\"past\" feed the N budget). Module 59's read is load-bearing -- it turns urban land area into urban soil carbon.",
+   "code_evidence": [
+    "modules/10_land/landmatrix_dec18/equations.gms:13-15,19-25",
+    "modules/59_som/cellpool_jan23/equations.gms:31-34,61-64",
+    "modules/59_som/cellpool_jan23/postsolve.gms:9",
+    "modules/50_nr_soil_budget/macceff_aug22/equations.gms:88-90"
+   ],
+   "severity": "Critical",
+   "class_tag": "attribution_read",
+   "refutation_status": "UPHELD",
+   "dedup": "verify__module_34.md id 34:10. Verifier independently re-derived the urban-slice reader set and confirmed the M50-inert qualifier."
+  },
+  {
+   "id": "m34-11",
+   "doc_path": "modules/module_34.md",
+   "doc_line": "288",
+   "wrong_claim": "\"**Module 52 (Carbon)** and **Module 56 (GHG Policy)**: Both read vm_carbon_stock(j,\\\"urban\\\",ag_pools,stockType) (the urban slice, fixed to 0).\"",
+   "correct_fact": "Neither reader uses ag_pools. q52_emis_co2_actual reads vm_carbon_stock(j2,land,c_pools,\"actual\") (modules/52_carbon/normal_dec17/equations.gms:19); q56_emis_pricing_co2 reads vm_carbon_stock(j2,land,c_pools,\"%c56_carbon_stock_pricing%\") (modules/56_ghg_policy/price_aug22/equations.gms:22), default c56_carbon_stock_pricing = actualNoAcEst (input.gms:90; config/default.cfg:1838). Both readers reach soilc, which M34 never fixes.",
+   "code_evidence": [
+    "modules/52_carbon/normal_dec17/equations.gms:19",
+    "modules/56_ghg_policy/price_aug22/equations.gms:22",
+    "modules/56_ghg_policy/price_aug22/input.gms:90",
+    "config/default.cfg:1838"
+   ],
+   "severity": "Major",
+   "class_tag": "set_membership",
+   "refutation_status": "UPHELD",
+   "dedup": "verify__module_34.md id 34:11: 'This is the most precisely-argued bug in the set.'"
+  },
+  {
+   "id": "m34-12",
+   "doc_path": "modules/module_34.md",
+   "doc_line": "276",
+   "wrong_claim": "\"### Upstream Modules (provide data to Module 34)\n**None** - Module 34 is a data provider, reads only from external input files (LUH3)\"",
+   "correct_fact": "modules/34_urban/exo_nov21/ reads four interface objects owned by three other modules: sm_fix_SSP2 (Module 09), fm_bii_coeff (Module 44), fm_luh2_side_layers (Module 10), pcm_land/vm_land (Module 10). The doc contradicts itself 44 lines later at :320 (\"Depends On: Module 09\").",
+   "code_evidence": [
+    "modules/09_drivers/aug17/input.gms:22",
+    "modules/44_biodiversity/bii_target/input.gms:17",
+    "modules/10_land/landmatrix_dec18/declarations.gms:11,19",
+    "modules/34_urban/exo_nov21/preloop.gms:17,20-21",
+    "modules/34_urban/exo_nov21/equations.gms:18,21,31,35",
+    "modules/34_urban/exo_nov21/presolve.gms:11-15"
+   ],
+   "severity": "Major",
+   "class_tag": "attribution_read",
+   "refutation_status": "UPHELD",
+   "dedup": "verify__module_34.md id 34:3: 'Cleanest and most precise of the four upstream-lens duplicates.' Sibling raw findings on the same 'Upstream: None' topic: m34-03 (declare_populate, doc:274-276), m34-27 (citation_formula, doc:276), m34-33 (mechanism_direction, doc:276)."
+  },
+  {
+   "id": "m34-13",
+   "doc_path": "modules/module_34.md",
+   "doc_line": "179 (placement), 318 (hedge), 185-203 (omission)",
+   "wrong_claim": "module_34.md:179 lists under \"### Inputs (from other modules/external)\": \"Initialization: pcm_land(j,\\\"urban\\\") = i34_urban_area(\\\"y1995\\\",j) (preloop.gms:17)\" and :318 hedges the consumer as \"Module 22 (Conservation - **potentially**)\".",
+   "correct_fact": "exo_nov21/preloop.gms:17 is a write to a Module-10-owned parameter (role map: pcm_land.declared_in = 10_land), so it belongs under Outputs, not Inputs. Module 22 (modules/22_land_conservation/area_based_apr22/presolve_ini.gms:83,93,104) and Module 35 (modules/35_natveg/pot_forest_may24/presolve.gms:64,66) read that urban slice directly -- the \"potentially\" hedge is unnecessary, and Module 35 is missing entirely.",
+   "code_evidence": [
+    "modules/34_urban/exo_nov21/preloop.gms:17",
+    "core/calculations.gms:13,15",
+    "modules/10_land/landmatrix_dec18/start.gms:11",
+    "modules/22_land_conservation/area_based_apr22/presolve_ini.gms:83,93,104",
+    "modules/35_natveg/pot_forest_may24/presolve.gms:64,66"
+   ],
+   "severity": "Major",
+   "class_tag": "attribution_read",
+   "refutation_status": "UPHELD",
+   "dedup": "verify__module_34.md id 34:13: verified end to end, incl. the phase-order chain and the M22/M35 reader claims."
+  },
+  {
+   "id": "m34-14",
+   "doc_path": "modules/module_34.md",
+   "doc_line": "36 (and 341)",
+   "wrong_claim": "\"5. **Does NOT interact with other modules dynamically** - only reduces available land pool\" and (:341) \"only affects land availability and total costs\".",
+   "correct_fact": "Urban land expansion carries a land-conversion establishment cost charged in the objective, independent of vm_cost_urban: q39_cost_landcon(j2,land) (modules/39_landconversion/calib/equations.gms:12-15, indexed over all land, urban included); i39_cost_establish(t,i,\"urban\") = s39_cost_establish_urban (calib/presolve.gms:16); s39_cost_establish_urban / 12300 / (calib/input.gms:13; config/default.cfg:1303). This is a transitive (two-hop) link (M39 reads vm_landexpansion, an M10 product), so M39 must not be listed as a direct consumer of vm_land(j,\"urban\") -- but \"only reduces available land pool\" is still wrong: urban expansion also costs 12300 USD17MER/ha, emits soil CO2 via M59, and caps restoration potential in M22/M35.",
+   "code_evidence": [
+    "modules/39_landconversion/calib/equations.gms:12-15",
+    "modules/39_landconversion/calib/presolve.gms:16",
+    "modules/39_landconversion/calib/input.gms:13",
+    "config/default.cfg:1288,1303",
+    "modules/34_urban/exo_nov21/realization.gms:12"
+   ],
+   "severity": "Major",
+   "class_tag": "mechanism",
+   "refutation_status": "UPHELD",
+   "dedup": "verify__module_34.md id 34:14. Verifier note: 'this bug correctly applies MANDATE 17 -- it explicitly forbids listing M39 as a direct consumer ... and flags only the omitted cost channel.' Minor caveat: the M56 pricing leg of the M59-soilc-CO2 point is zero-priced by default (see m34-01/34:1's correction)."
+  },
+  {
+   "id": "m34-19",
+   "doc_path": "modules/module_34.md",
+   "doc_line": "33 (and 28, 289, 304, 361, 366)",
+   "wrong_claim": "module_34.md:33 -- \"**Does NOT include urban land carbon stocks** - assumed zero due to missing data\"; :28 -- \"**Fixes urban carbon stocks to zero** (no data available on urban land carbon density) (presolve.gms:8)\"; :304 -- \"**Carbon Balance**: \u26a0\ufe0f **LIMITATION** - Urban land carbon set to **ZERO** (no data for urban vegetation).\"; :289 -- \"Urban land contributes zero to carbon balance (data limitation)\"; :366 -- \"Carbon emissions from land conversion to urban UNDER-estimated (only previous land's carbon counted, not urban carbon accumulation)\"",
+   "correct_fact": "Module 34 fixes only the ag_pools slice (modules/34_urban/exo_nov21/presolve.gms:8); ag_pools is a two-member subset of c_pools (modules/56_ghg_policy/price_aug22/sets.gms:209-210; core/sets.gms:325). Urban soil carbon is populated with a non-zero value by Module 59 (default cellpool_jan23) and reaches the emissions accounting (urban_soilc in emis_oneoff/emis_land, core/sets.gms:314-318,348-350). In a default run, urban land carries a soil-carbon stock proportional to vm_land(j,\"urban\") and urban expansion/contraction produces urban_soilc CO2 emissions that are both reported (M52) and structurally present in M56's pricing equation.",
+   "code_evidence": [
+    "modules/34_urban/exo_nov21/presolve.gms:8",
+    "modules/56_ghg_policy/price_aug22/sets.gms:209-210",
+    "core/sets.gms:325",
+    "modules/59_som/cellpool_jan23/sets.gms:10-11",
+    "modules/59_som/cellpool_jan23/equations.gms:30-33,61-64",
+    "modules/59_som/cellpool_jan23/preloop.gms:19-20,33-35",
+    "modules/52_carbon/normal_dec17/input.gms:33-35",
+    "core/sets.gms:314-318,348-350"
+   ],
+   "severity": "Critical",
+   "class_tag": "set_membership",
+   "refutation_status": "CORRECTED",
+   "dedup": "One of 'five lenses on one defect' (verify 34:1/9/19/24/30, all CORRECTED). This lens's own \u00a7'Consequence' text is the one verify's \u00a70.2 singles out as stating the pricing claim 'most explicitly' ('PRICED by q56_emis_pricing_co2 in a default run') -- 'Highest-risk fix text of the five; do not apply as written.' Source lens = config_realization BUG-01."
+  },
+  {
+   "id": "m34-20",
+   "doc_path": "modules/module_34.md",
+   "doc_line": "473 (also 473-474, 196-198, 288)",
+   "wrong_claim": "module_34.md:473-474 -- \"- **Module 52 (Carbon)**: Receives vm_carbon_stock(j,\\\"urban\\\",*) = 0 for carbon emissions accounting\n - **Module 56 (GHG Policy)**: Receives vm_carbon_stock(j,\\\"urban\\\",*) = 0 for emission pricing\"; :196-198 -- \"vm_carbon_stock(j,\\\"urban\\\",ag_pools,stockType) ... To: Module 52 ... and Module 56 ... Fixed to zero\"; :288 -- \"Both read vm_carbon_stock(j,\\\"urban\\\",ag_pools,stockType) (the urban slice, fixed to 0)\"",
+   "correct_fact": "Role map: vm_carbon_stock { declared_in: 56_ghg_policy, populated_by: [29,31,32,34,35,59], read_by: [52,56,59] }. Module 59 is both a populator and a reader and is absent from the doc's list. The * in vm_carbon_stock(j,\"urban\",*) = 0 reads as \"all pools\", which is false for soilc. The same omission appears in the \"Provides To\" roll-up (:318), which omits 52, 56 and 59 entirely.",
+   "code_evidence": [
+    "modules/59_som/cellpool_jan23/equations.gms:61-64",
+    "modules/59_som/cellpool_jan23/postsolve.gms:13",
+    "modules/59_som/cellpool_jan23/equations.gms:30-33"
+   ],
+   "severity": "Major",
+   "class_tag": "attribution_populate",
+   "refutation_status": "UPHELD",
+   "dedup": "verify__module_34.md id 34:20. Verifier note: 'pcm_carbon_stock(j,land,\"soilc\",stockType) = vm_carbon_stock.l(...) is a genuine solution-level read [that] a vm_carbon_stock( grep misses.'"
+  },
+  {
+   "id": "m34-21",
+   "doc_path": "modules/module_34.md",
+   "doc_line": "276",
+   "wrong_claim": "module_34.md:274-276 -- \"### Upstream Modules (provide data to Module 34)\nNone - Module 34 is a data provider, reads only from external input files (LUH3)\"",
+   "correct_fact": "Module 34 reads three interface objects owned by other modules, plus one core-land parameter: sm_fix_SSP2 (Module 09), fm_bii_coeff (Module 44, default realization), fm_luh2_side_layers (Module 10), pcm_land (Module 10, static's only source of urban area). The doc contradicts itself 44 lines later at :320.",
+   "code_evidence": [
+    "modules/09_drivers/aug17/input.gms:22",
+    "modules/34_urban/exo_nov21/preloop.gms:10",
+    "modules/44_biodiversity/bii_target/input.gms:17",
+    "modules/10_land/landmatrix_dec18/input.gms:19",
+    "modules/34_urban/static/not_used.txt:2"
+   ],
+   "severity": "Major",
+   "class_tag": "attribution_read",
+   "refutation_status": "CORRECTED (tentative -- see dedup note)",
+   "dedup": "AMBIGUOUS MATCH. This raw finding covers the same 'Upstream: None' topic as declare_populate's BUG-3 (m34-03), which was matched to verify id 34:12. Content-matching from prose alone could not confidently distinguish which of the two ({declare_populate BUG-3, config_realization BUG-03}) is the true source of 34:12 versus an unlabeled 4th member of verify's 'four upstream-lens duplicates' cluster (34:3, 34:26, 34:32 are the other three, confidently matched). Reported as its own finding per binding rule 1 (no silent merge); refutation_status inherited from 34:12 (CORRECTED) as the best-available proxy, flagged low-medium confidence."
+  },
+  {
+   "id": "m34-28",
+   "doc_path": "modules/module_34.md",
+   "doc_line": "28 (recurs at 33, 198, 288-289, 304, 359-361, 366, 473-474, 545)",
+   "wrong_claim": "module_34.md:28 -- \"**Fixes urban carbon stocks to zero** (no data available on urban land carbon density) (presolve.gms:8)\"",
+   "correct_fact": "modules/34_urban/exo_nov21/presolve.gms:8 reads vm_carbon_stock.fx(j,\"urban\",ag_pools,stockType) = 0; ag_pools is a strict subset of c_pools (modules/56_ghg_policy/price_aug22/sets.gms:209-210). So M34 zeroes vegc + litc only; soilc is untouched. Urban soilc is endogenously computed in the default SOM realization (q59_carbon_soil), and Module 52 sets the urban soil-carbon density explicitly and non-zero. Corroboration from the module's own header: modules/34_urban/module.gms:12 -- \"estimates their corresponding carbon content\".",
+   "code_evidence": [
+    "modules/34_urban/exo_nov21/presolve.gms:8",
+    "modules/56_ghg_policy/price_aug22/sets.gms:209-210",
+    "core/sets.gms:324-325",
+    "modules/59_som/cellpool_jan23/equations.gms:61-64",
+    "modules/52_carbon/normal_dec17/input.gms:35",
+    "core/sets.gms:313-318,350",
+    "modules/52_carbon/normal_dec17/equations.gms:16-19",
+    "modules/56_ghg_policy/price_aug22/equations.gms:19-22",
+    "modules/34_urban/module.gms:12"
+   ],
+   "severity": "Critical",
+   "class_tag": "mechanism",
+   "refutation_status": "CORRECTED",
+   "dedup": "One of 'five lenses on one defect' (verify 34:1/9/19/24/30, all CORRECTED). Source lens = citation_formula BUG-1."
+  },
+  {
+   "id": "m34-29",
+   "doc_path": "modules/module_34.md",
+   "doc_line": "473-474 (also 545)",
+   "wrong_claim": "module_34.md:473-474 -- \"**Module 52 (Carbon)**: Receives vm_carbon_stock(j,\\\"urban\\\",*) = 0 for carbon emissions accounting\" / \"**Module 56 (GHG Policy)**: Receives vm_carbon_stock(j,\\\"urban\\\",*) = 0 for emission pricing\". Also module_34.md:545 -- \"vm_carbon_stock(j,\\\"urban\\\",*) to Module 52 \u2713\".",
+   "correct_fact": "The fixed slice is (j,\"urban\",ag_pools,stockType), i.e. the third index is restricted to {vegc, litc}, not *. The soilc member of the same index position is populated by M59. The * glyph asserts the whole pool dimension is zero -- a set-expansion error.",
+   "code_evidence": [
+    "modules/34_urban/exo_nov21/presolve.gms:8"
+   ],
+   "severity": "Major",
+   "class_tag": "set_membership",
+   "refutation_status": "UPHELD",
+   "dedup": "verify__module_34.md id 34:25: 'Purely notational and exactly right ... Narrowest and most mechanically certain bug in the set.'"
+  },
+  {
+   "id": "m34-30",
+   "doc_path": "modules/module_34.md",
+   "doc_line": "276 (reinforced at 315, contradicted at 181-183, 320)",
+   "wrong_claim": "module_34.md:276 -- \"### Upstream Modules (provide data to Module 34) -- **None** - Module 34 is a data provider, reads only from external input files (LUH3)\"",
+   "correct_fact": "Every non-local identifier M34 reads, with its declaring module: sm_fix_SSP2 (Module 09), fm_luh2_side_layers / potnatveg / pcm_land / vm_land (Module 10), fm_bii_coeff / vm_bv (Module 44), vm_carbon_stock / ag_pools / stockType (Module 56). M34 has four upstream modules (09, 10, 44, 56), not zero and not one. [Correction from verify: M34 POPULATES vm_bv and vm_carbon_stock -- it does not READ them; role map agrees vm_bv.read_by=[44] only, vm_carbon_stock.read_by=[52,56,59], no 34.]",
+   "code_evidence": [
+    "modules/09_drivers/aug17/input.gms:22",
+    "modules/10_land/landmatrix_dec18/input.gms:19",
+    "modules/10_land/landmatrix_dec18/sets.gms:15",
+    "modules/44_biodiversity/bii_target/input.gms:17",
+    "modules/56_ghg_policy/price_aug22/declarations.gms:34",
+    "modules/56_ghg_policy/price_aug22/sets.gms:209,212"
+   ],
+   "severity": "Major",
+   "class_tag": "attribution_read",
+   "refutation_status": "CORRECTED",
+   "dedup": "verify__module_34.md id 34:26. Correction: 'the bug says M34 reads interface identifiers declared in FOUR other modules and lists vm_bv (M44) and vm_carbon_stock (M56) among them. Per the DECLARED/POPULATED/READ split, M34 populates both ... it does not read them.' Sibling raw findings on the same 'Upstream: None' topic: m34-16 (consumer_read, doc:276 -> 34:3), m34-33 (mechanism_direction, doc:276 -> 34:32), m34-03 (declare_populate, doc:274-276), m34-19 (config_realization, doc:276) -- the latter two are ambiguous re: 34:12 (see m34-19's dedup note)."
+  },
+  {
+   "id": "m34-34",
+   "doc_path": "modules/module_34.md",
+   "doc_line": "304 (same false generalization at 33, 289, 359-368, 473, 474, 545, 585, 593)",
+   "wrong_claim": "module_34.md:304 -- \"**Carbon Balance**: \u26a0\ufe0f **LIMITATION** - Urban land carbon set to **ZERO** (no data for urban vegetation).\"",
+   "correct_fact": "Module 34 fixes only the above-ground pools: modules/34_urban/exo_nov21/presolve.gms:8; ag_pools(c_pools) / vegc, litc / (modules/56_ghg_policy/price_aug22/sets.gms:209-210). The soilc pool for urban land is endogenous and non-zero under both Module 59 realizations (cellpool_jan23 default, and static_jan19). Module 52 contains a line whose only purpose is to give urban land a meaningful non-zero soil carbon density. That non-zero urban soil carbon reaches both q52_emis_co2_actual and q56_emis_pricing_co2 via the emis_land member urban_soilc.",
+   "code_evidence": [
+    "modules/34_urban/exo_nov21/presolve.gms:8",
+    "modules/56_ghg_policy/price_aug22/sets.gms:209-210",
+    "modules/59_som/cellpool_jan23/equations.gms:61-64",
+    "modules/59_som/static_jan19/equations.gms:17-19",
+    "modules/52_carbon/normal_dec17/input.gms:33-35",
+    "core/sets.gms:350",
+    "modules/52_carbon/normal_dec17/equations.gms:16-19",
+    "modules/56_ghg_policy/price_aug22/equations.gms:12-15"
+   ],
+   "severity": "Critical",
+   "class_tag": "mechanism",
+   "refutation_status": "CORRECTED",
+   "dedup": "One of 'five lenses on one defect' (verify 34:1/9/19/24/30, all CORRECTED). Source lens = mechanism_direction BUG-1. Harm note from this lens: adding a fix vm_carbon_stock.fx(j,\"urban\",\"soilc\",...) collides with q59_carbon_soil and makes the model infeasible."
+  },
+  {
+   "id": "m34-35",
+   "doc_path": "modules/module_34.md",
+   "doc_line": "545 (same incomplete set at 185-202, 278-294, 318, 469-474)",
+   "wrong_claim": "module_34.md:545 -- \"**Interface Variables**: All checked\n- vm_land(j,\\\"urban\\\") to Module 10 \u2713\n- vm_cost_urban(j) to Module 11 \u2713\n- vm_carbon_stock(j,\\\"urban\\\",*) to Module 52 \u2713\n- vm_bv(j,\\\"urban\\\",potnatveg) to Module 44 \u2713\"",
+   "correct_fact": "Module 59 is missing from every one of those lists, and it is a direct consumer/co-populator of two slices Module 34 owns: it reads vm_land(j2,\"urban\") directly and populates the complementary soilc slice of vm_carbon_stock(j2,\"urban\",\"soilc\",stockType). So the urban slice of vm_carbon_stock has two owners: M34 (ag_pools, by .fx) and M59 (soilc, by equation). :318 (\"Provides To\") also omits Modules 52 and 56, which the same document lists at :288 and :473-474.",
+   "code_evidence": [
+    "modules/59_som/cellpool_jan23/equations.gms:31-34,61-64"
+   ],
+   "severity": "Major",
+   "class_tag": "attribution_populate",
+   "refutation_status": "UPHELD",
+   "dedup": "verify__module_34.md id 34:31: 'The framing is the sharpest of the M59-omission bugs ... that per-slice split ownership is exactly what the doc\\'s * wildcard erases.'"
+  },
+  {
+   "id": "m34-36",
+   "doc_path": "modules/module_34.md",
+   "doc_line": "276 (also 315, 320)",
+   "wrong_claim": "module_34.md:276 -- \"### Upstream Modules (provide data to Module 34)\nNone - Module 34 is a data provider, reads only from external input files (LUH3)\"",
+   "correct_fact": "Module 34 reads three interface objects owned by other modules: fm_bii_coeff (M44), fm_luh2_side_layers (M10), sm_fix_SSP2 (M09, /2025/). LUH3 urban data does not come from Module 09 -- it is Module 34's own input table f34_urbanland. There is also an undocumented write in the reverse direction: exo_nov21/preloop.gms:17 sets pcm_land(j,\"urban\") = i34_urban_area(\"y1995\",j), overwriting Module 10's start-phase initialization.",
+   "code_evidence": [
+    "modules/44_biodiversity/bii_target/input.gms:17",
+    "modules/10_land/landmatrix_dec18/input.gms:19",
+    "modules/09_drivers/aug17/input.gms:22",
+    "modules/34_urban/exo_nov21/input.gms:16-20",
+    "modules/34_urban/exo_nov21/preloop.gms:17",
+    "modules/10_land/landmatrix_dec18/declarations.gms:11"
+   ],
+   "severity": "Major",
+   "class_tag": "data_flow_direction",
+   "refutation_status": "UPHELD",
+   "dedup": "verify__module_34.md id 34:32: 'The most precisely scoped of the four upstream-lens duplicates ... names exactly three read-only interface objects ... and avoids 34:26\\'s read/populate conflation.'"
+  },
+  {
+   "id": "m34-37",
+   "doc_path": "modules/module_34.md",
+   "doc_line": "37 (restated at 382-386)",
+   "wrong_claim": "module_34.md:37 -- \"**Does NOT model urban-rural land transitions** - expansion is one-way (urban land cannot convert back)\" ... \"**What's missing**: Urban land cannot convert back to non-urban uses\"",
+   "correct_fact": "Nothing in the model forbids urban land from shrinking -- a parameterization-vs-mechanism conflation. exo_nov21/presolve.gms:13 -- vm_land.lo(j,\"urban\") = 0; (lower bound zero, not previous level); q34_urban_land is an equality; q10_transition_from covers land_from=\"urban\" with no exclusion. The doc's own :386 half-concedes this, attributing the one-way behaviour to \"i34_urban_area monotonically increasing in all SSPs\" -- an input-data property, not a code constraint.",
+   "code_evidence": [
+    "modules/34_urban/exo_nov21/presolve.gms:13",
+    "modules/34_urban/exo_nov21/equations.gms:30-31",
+    "modules/10_land/landmatrix_dec18/equations.gms:23-25",
+    "modules/10_land/landmatrix_dec18/sets.gms:19-20"
+   ],
+   "severity": "Major",
+   "class_tag": "mechanism",
+   "refutation_status": "UPHELD",
+   "dedup": "verify__module_34.md id 34:33: 'a textbook parameterization-vs-mechanism conflation and every leg holds.'"
+  },
+  {
+   "id": "m34-38",
+   "doc_path": "modules/module_34.md",
+   "doc_line": "36 (36, 284-286, 341, 471, 496)",
+   "wrong_claim": "module_34.md:36 -- Module 34 \"**Does NOT interact with other modules dynamically** - only reduces available land pool\"; :496 tells readers vm_cost_urban(j) \"should be near-zero in feasible solutions\".",
+   "correct_fact": "Urban land expansion carries a second, always-active cost the doc never mentions -- Module 39 land-conversion establishment cost, 12300 USD17MER/ha (modules/39_landconversion/calib/input.gms:13; presolve.gms:16; equations.gms:12-15, full land domain), entering the objective via modules/11_costs/default/equations.gms:20. Module 39 reaches urban via vm_landexpansion (a Module 10 variable), so it is a transitive, not direct, consumer.",
+   "code_evidence": [
+    "modules/39_landconversion/calib/input.gms:13",
+    "config/default.cfg:1303",
+    "modules/39_landconversion/calib/presolve.gms:16",
+    "modules/39_landconversion/calib/equations.gms:12-15",
+    "modules/11_costs/default/equations.gms:20"
+   ],
+   "severity": "Major",
+   "class_tag": "mechanism",
+   "refutation_status": "UPHELD",
+   "dedup": "verify__module_34.md id 34:34: 'Complementary to 34:14 rather than a pure duplicate: 34:34 traces the channel through to the objective function (M11), 34:14 anchors on the @limitations quote.'"
+  }
+ ]
+}
