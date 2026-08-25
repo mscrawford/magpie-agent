@@ -39,6 +39,17 @@ same defect class §2a of the prereg corrected once already: trap items measure 
 **harm** and are structurally blind to corpus **value**, and value is the question the
 Layer-3 fork turns on.
 
+> **Anchor provenance note (2026-08-26, pre-data, no answer exists):** the R60 high anchor
+> (0.19–0.32) sits in a round the repo has since voided
+> (`audit/archive/rounds/round60_depth/STATE_R60_INCOMPLETE.md`: "no number in this round
+> may be quoted as a result"; flagged 2026-08-22). The one refutation-gated completed
+> measurement in that round is module_34: **19.3% Crit+Major after refutation, CI
+> 13.1–27.5** — a LEAD, not a quotable measurement. Δ(π) is registered as a curve over π,
+> so this affects how the curve is **read** (which π carries decision weight), never how
+> the round is built. The reading is deferred to the results stage with this caveat
+> attached; the conservativeness argument below survives in direction (the trap share
+> matches or exceeds the trap weight at every defensible anchor).
+
 The new allocation has a stated conservative property: **14/44 = 31.8% ≈ the trap term's
 weight under the most trap-favorable registered anchor (π = 0.32).** At every lower π the
 design still over-allocates to traps relative to their weight in `Δ(π)`. The trap stratum

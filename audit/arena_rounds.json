@@ -135,8 +135,8 @@
   },
   {
    "id": "2",
-   "date": "2026-08-14 (pre-registered) / 2026-08-25 (amendment 1, Stage A started)",
-   "status": "REGISTERED - Stage A (local construction) in progress; no sealed corpus built, no answerer dispatched, NO DATA EXISTS",
+   "date": "2026-08-14 (pre-registered) / 2026-08-25 (amendment 1, Stage A started) / 2026-08-26 (Stage A construction)",
+   "status": "STAGE A BUILT (2026-08-26, local only) - frame v2 + draw + scaffold generator + fair items + sealed arms all committed; NO pilot dispatched, NO answer exists",
    "question": "Does corpus prose earn its keep, and for whom? support (pre-fix corpus vs generated scaffold) x capability (pinned vs light) x regime (normal primary), two item strata (trap sampled / fair constructed), primary outcome CORRECT",
    "design": "44 items x 4 cells x 1 replicate = 176 answers; paired McNemar exact per stratum; decision quantity Delta(pi) = pi*d_trap + (1-pi)*d_fair reported as a curve over pi",
    "n": {
@@ -156,18 +156,30 @@
      "decided_by": "Mike, 2026-08-25, among three costed options",
      "artifact": "audit/arena_2_prereg_amendment_1.md",
      "power_artifact": "audit/tools/arena2_power.py --n 14 30 (self-test PASS; default output unchanged vs registration commit)"
+    },
+    {
+     "id": "1-corrections",
+     "date": "2026-08-26",
+     "pre_data": true,
+     "what": "three pre-data corrections to amendment 1, each caught by a self-test or screen before the artifact it predicted existed: (1) largest-remainder table mis-derived by hand (draw-script self-test); (2) frame unit corrected record -> DISTINCT DEFECT, 41 records -> 24 units (the v1 draw put 5 of 14 seats on 2 defects); (3) realized fair-class mix 17/4/5/3/1 vs allocated 13/10/5/2 - criterion 3 disqualifies listing-based set items by design. Plus an anchor provenance note: the R60 pi anchor sits in a voided round; module_34 19.3% (CI 13.1-27.5) is a lead, not a measurement.",
+     "artifact": "audit/arena_2_prereg_amendment_1.md secs 3, 4.2 and the anchor note in sec 2"
     }
    ],
    "artifacts": {
     "prereg": "audit/arena_2_prereg.md",
     "amendment_1": "audit/arena_2_prereg_amendment_1.md",
     "power_script": "audit/tools/arena2_power.py",
-    "trap_frame": "audit/arena_2_trap_frame.json (Stage A item 3 - pending)",
-    "fair_items": "audit/arena_2_fair_items.json (Stage A item 6 - pending)"
+    "trap_frame": "audit/arena_2_trap_frame.json (v2, 24 distinct-defect units; v1 41 records at commit 1679803)",
+    "fair_items": "audit/arena_2_fair_items.json (n=30, source-verified, born unreviewed)",
+    "trap_draw": "audit/arena_2_trap_draw.json (n=14, seed 20260814, relocation 14/14 by content)",
+    "scaffold_generator": "audit/tools/arena2_scaffold.py (self-test: determinism, zero-prose, positive+negative controls)",
+    "seal": "audit/tools/arena2_seal.py + audit/arena_2_sealed_manifest.json (arms from pinned commits; corpus doc layer 2.46 MB vs scaffold 15.7 KB stubs + generated indexes; identical 715-file GAMS mirrors)",
+    "draw_script": "audit/tools/arena2_draw.py",
+    "fair_items_check": "audit/tools/arena2_fair_items_check.py"
    },
    "results": null,
    "review_status": "unreviewed",
-   "review_status_note": "prereg and amendment 1 both born unreviewed (inv. 15); independent read required before any result is load-bearing. The governing asymmetry: this round can fire 'the corpus matters' and cannot fire 'corpus ~ scaffold' at any affordable n; a not-A result is UNDECIDED-with-MDE."
+   "review_status_note": "prereg and amendment 1 both born unreviewed (inv. 15); independent read required before any result is load-bearing. The governing asymmetry: this round can fire 'the corpus matters' and cannot fire 'corpus ~ scaffold' at any affordable n; a not-A result is UNDECIDED-with-MDE. Stage A constructed 2026-08-26 by the same session lineage that wrote the amendment; every artifact above requires independent review before the pilot dispatches."
   }
  ],
  "cumulative_stats": {
