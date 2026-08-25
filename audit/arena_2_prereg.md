@@ -100,6 +100,11 @@ any answer:
 Registered design: **44 items × 4 cells × 1 replicate = 176 answers** (primary block), plus a
 secondary `docs_only` block only if budget remains after the primary.
 
+> **Amendment 1 (2026-08-25, pre-data):** stratum sizes reweighted to **14 trap + 30 fair**
+> (total items, cells and answer budget unchanged); the degradation ladder below is restated
+> for unequal strata (proportional drops, floor 22 = 7 + 15). See
+> `audit/arena_2_prereg_amendment_1.md`.
+
 **One replicate, maximum items — and this is a deliberate trade.** Replicates sharpen items
 already in hand; items add independent information. Per unit of paired power, items are
 strictly cheaper (44 items × 1 rep = 176 answers beats 22 items × 3 reps = 264 answers, and
@@ -119,6 +124,11 @@ A shrunken n is a *stated* limitation at the registered MDE for the size actuall
 silent one.
 
 ## 5. Items — two strata, both required
+
+> **Amendment 1 (2026-08-25, pre-data):** Stratum T = **14** items (same frame, same
+> procedure, same seed, re-run at the new n), Stratum F = **30** items (registered class
+> allocation: mechanism 14, set_membership 7, formula 5, default_value 4; admissibility
+> criteria registered in the amendment §4.1). See `audit/arena_2_prereg_amendment_1.md`.
 
 **Stratum T (trap): 22 items where the corpus is WRONG.** Sampled, not authored (inv. 14 —
 traps authored by the hypothesis framer are the hypothesis probing itself). Frame: the **41
@@ -197,6 +207,14 @@ from a distance like a live check finding real defects. With `--root ..` all thr
 
 ## 7. Power — stated numerically, because the design is asymmetric
 
+> **Amendment 1 (2026-08-25, pre-data):** at the amended sizes the figures below become —
+> Stratum F (n=30): MDE ≈ **20–30 pp**; Stratum T (n=14): MDE ≈ **43–57 pp** (a stated,
+> priced worsening — the trap stratum feeds `Δ(π)` as an estimate with CI, not a
+> significance gate). Equivalence half-widths: 9.2/13.1/16.0 pp at n=30, 19.8/28.0 pp at
+> n=14 (1/1, 2/2, 3/3 discordant). **The asymmetry below stands: no decision-relevant
+> equivalence margin on Δ(π) is reachable.** Figures:
+> `python3 audit/tools/arena2_power.py --n 14 30`; see the amendment §5.
+
 Support type varies **within item** (the same item is asked in both arms), so every primary
 test is **paired**: McNemar exact, two-sided, α = 0.05, at the level the treatment varies
 (inv. 12 — 1A published an answer-level p for a between-item factor and it was ~30x too strong).
@@ -266,6 +284,9 @@ Secondary, exploratory, and labelled as such: the scaffold-expressible split wit
 (`attribution_*` + `data_flow_direction`, 18 of 41 in the pool, vs the prose-only classes). With
 ~10 items per level this is at the very edge of inv. 12's ≥5-item bar; the per-item breakdown is
 printed next to any class rate, and no class claim is made from fewer than 5 items.
+
+> **Amendment 1 (2026-08-25, pre-data):** at n=14 the expected split is **6 vs 8** items —
+> both at or above the ≥5-item bar, at its edge; the per-item breakdown stays mandatory.
 
 ## 9. Pre-registered predictions and decision rules
 

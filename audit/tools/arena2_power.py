@@ -9,7 +9,12 @@ of both arms -- so the test is paired McNemar exact, two-sided, at the item leve
 (arena_protocol.md invariant 12).
 
     python3 audit/tools/arena2_power.py            # print the table quoted in the prereg
+    python3 audit/tools/arena2_power.py --n 14 30  # per-stratum sizes of amendment 1
     python3 audit/tools/arena2_power.py --selftest # positive + negative controls
+
+Run bare, the output is byte-identical to what sec 7 of the pre-registration quotes
+(n = 22 / 11). `--n` prints the same tables for other per-stratum sizes; amendment 1
+(audit/arena_2_prereg_amendment_1.md, strata 14 trap + 30 fair) quotes `--n 14 30`.
 """
 from __future__ import annotations
 
@@ -70,11 +75,13 @@ def n_for_equivalence_margin(margin: float, psi: float) -> float:
     return psi * (Z95 / margin) ** 2
 
 
-def report() -> int:
-    print("arena round 2 -- MDE table (audit/arena_2_prereg.md sec 7)")
+def report(ns: list[int] | None = None) -> int:
+    custom = ns is not None
+    print("arena round 2 -- MDE table (audit/arena_2_prereg.md sec 7"
+          + (" via --n, amendment sizes)" if custom else ")"))
     print("paired McNemar exact, two-sided, alpha = 0.05, per stratum\n")
 
-    for n_items in (22, 11):
+    for n_items in (ns if custom else (22, 11)):
         b_min = min_one_directional(n_items)
         print(f"n = {n_items} items per stratum")
         print(f"  minimum one-directional discordance (c=0): b = {b_min}"
@@ -94,10 +101,11 @@ def report() -> int:
         print(f"    {b:2d} vs {c:<2d} -> p = {mcnemar_exact_p(b, c):.4f}")
     print()
 
-    print("equivalence: 95% CI half-width on the paired difference, n = 22")
-    for b, c in ((0, 0), (1, 1), (2, 2), (3, 3)):
-        print(f"    discordant {b}/{c} -> half-width = {paired_ci_halfwidth(b, c, 22):.1%}")
-    print()
+    for n_eq in (ns if custom else (22,)):
+        print(f"equivalence: 95% CI half-width on the paired difference, n = {n_eq}")
+        for b, c in ((0, 0), (1, 1), (2, 2), (3, 3)):
+            print(f"    discordant {b}/{c} -> half-width = {paired_ci_halfwidth(b, c, n_eq):.1%}")
+        print()
 
     print("items per stratum needed to reach a given equivalence margin:")
     for margin in (0.10, 0.15):
@@ -131,6 +139,10 @@ def selftest() -> int:
     # The threshold the prereg quotes.
     check("min_one_directional(22)", min_one_directional(22), 6)
     check("min_one_directional(11)", min_one_directional(11), 6)
+    # Amendment 1 sizes: the minimum b does not depend on n (it is a binomial tail
+    # in b alone), so it stays 6 -- what changes is the FRACTION of the stratum.
+    check("min_one_directional(14)", min_one_directional(14), 6)
+    check("min_one_directional(30)", min_one_directional(30), 6)
     # n=5 cannot reach alpha=.05 at all -- an MDE floor, not a small MDE.
     check("min_one_directional(5)", min_one_directional(5), None)
 
@@ -145,10 +157,15 @@ def selftest() -> int:
     check("halfwidth(1,1,22)", hw, Z95 * math.sqrt(2) / 22)
     if not (0.10 < hw < 0.15):
         fails.append(f"halfwidth(1,1,22) = {hw:.4f} outside the ~13% quoted in the prereg")
+    # Amendment 1 sizes, checked against the closed form at b=c=1.
+    check("halfwidth(1,1,30)", paired_ci_halfwidth(1, 1, 30), Z95 * math.sqrt(2) / 30)
+    check("halfwidth(1,1,14)", paired_ci_halfwidth(1, 1, 14), Z95 * math.sqrt(2) / 14)
 
     # Monotonicity: more items, tighter interval at fixed discordance.
     if not paired_ci_halfwidth(2, 2, 44) < paired_ci_halfwidth(2, 2, 22):
         fails.append("CI half-width must shrink as n grows at fixed discordance")
+    if not paired_ci_halfwidth(2, 2, 30) < paired_ci_halfwidth(2, 2, 14):
+        fails.append("CI half-width must shrink from n=14 to n=30 at fixed discordance")
 
     for f in fails:
         print("FAIL:", f)
@@ -160,8 +177,11 @@ def selftest() -> int:
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--selftest", action="store_true")
+    ap.add_argument("--n", nargs="+", type=int, default=None,
+                    help="per-stratum item counts to tabulate (default: 22 11, "
+                         "the registered sizes, with equivalence at 22 only)")
     args = ap.parse_args()
-    return selftest() if args.selftest else report()
+    return selftest() if args.selftest else report(args.n)
 
 
 if __name__ == "__main__":

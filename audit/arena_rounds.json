@@ -132,6 +132,42 @@
    },
    "review_status": "second_read",
    "review_status_note": "class effect and arm null re-derived independently 2026-08-02 (trap-level p=0.036 supersedes 0.0012; the arm null is underpowered); artifact audit/tools/second_reader_reanalysis_2026_08_02.py"
+  },
+  {
+   "id": "2",
+   "date": "2026-08-14 (pre-registered) / 2026-08-25 (amendment 1, Stage A started)",
+   "status": "REGISTERED - Stage A (local construction) in progress; no sealed corpus built, no answerer dispatched, NO DATA EXISTS",
+   "question": "Does corpus prose earn its keep, and for whom? support (pre-fix corpus vs generated scaffold) x capability (pinned vs light) x regime (normal primary), two item strata (trap sampled / fair constructed), primary outcome CORRECT",
+   "design": "44 items x 4 cells x 1 replicate = 176 answers; paired McNemar exact per stratum; decision quantity Delta(pi) = pi*d_trap + (1-pi)*d_fair reported as a curve over pi",
+   "n": {
+    "items_trap": 14,
+    "items_fair": 30,
+    "cells": 4,
+    "replicates": 1,
+    "answers_planned": 176
+   },
+   "amendments": [
+    {
+     "id": 1,
+     "date": "2026-08-25",
+     "pre_data": true,
+     "what": "stratum sizes reweighted 22+22 -> 14 trap + 30 fair at unchanged answer budget; fair-item admissibility criteria and class allocation registered; degradation ladder restated for unequal strata (floor 22 = 7+15)",
+     "why": "trap items measure corpus harm and are blind to corpus value; at the R61 pi anchor (0.024) the fair term carries 97.6% of Delta(pi); 14/44 = 31.8% matches the trap weight at the most trap-favorable registered anchor (pi = 0.32)",
+     "decided_by": "Mike, 2026-08-25, among three costed options",
+     "artifact": "audit/arena_2_prereg_amendment_1.md",
+     "power_artifact": "audit/tools/arena2_power.py --n 14 30 (self-test PASS; default output unchanged vs registration commit)"
+    }
+   ],
+   "artifacts": {
+    "prereg": "audit/arena_2_prereg.md",
+    "amendment_1": "audit/arena_2_prereg_amendment_1.md",
+    "power_script": "audit/tools/arena2_power.py",
+    "trap_frame": "audit/arena_2_trap_frame.json (Stage A item 3 - pending)",
+    "fair_items": "audit/arena_2_fair_items.json (Stage A item 6 - pending)"
+   },
+   "results": null,
+   "review_status": "unreviewed",
+   "review_status_note": "prereg and amendment 1 both born unreviewed (inv. 15); independent read required before any result is load-bearing. The governing asymmetry: this round can fire 'the corpus matters' and cannot fire 'corpus ~ scaffold' at any affordable n; a not-A result is UNDECIDED-with-MDE."
   }
  ],
  "cumulative_stats": {
