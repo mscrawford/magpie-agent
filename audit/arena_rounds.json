@@ -136,15 +136,15 @@
   {
    "id": "2",
    "date": "2026-08-14 (pre-registered) / 2026-08-25 (amendment 1, Stage A started) / 2026-08-26 (Stage A construction)",
-   "status": "STAGE A BUILT (2026-08-26, local only) - frame v2 + draw + scaffold generator + fair items + sealed arms all committed; NO pilot dispatched, NO answer exists",
+   "status": "STAGE A REVIEWED AND REPAIRED (2026-08-26) - three independent reviews archived (743b6d0, joint verdict NOT-fit-as-built), every finding dispositioned in the same-day fix round; NO pilot dispatched, NO answer exists",
    "question": "Does corpus prose earn its keep, and for whom? support (pre-fix corpus vs generated scaffold) x capability (pinned vs light) x regime (normal primary), two item strata (trap sampled / fair constructed), primary outcome CORRECT",
    "design": "44 items x 4 cells x 1 replicate = 176 answers; paired McNemar exact per stratum; decision quantity Delta(pi) = pi*d_trap + (1-pi)*d_fair reported as a curve over pi",
    "n": {
     "items_trap": 14,
-    "items_fair": 30,
+    "items_fair": 27,
     "cells": 4,
     "replicates": 1,
-    "answers_planned": 176
+    "answers_planned": 164
    },
    "amendments": [
     {
@@ -163,6 +163,14 @@
      "pre_data": true,
      "what": "three pre-data corrections to amendment 1, each caught by a self-test or screen before the artifact it predicted existed: (1) largest-remainder table mis-derived by hand (draw-script self-test); (2) frame unit corrected record -> DISTINCT DEFECT, 41 records -> 24 units (the v1 draw put 5 of 14 seats on 2 defects); (3) realized fair-class mix 17/4/5/3/1 vs allocated 13/10/5/2 - criterion 3 disqualifies listing-based set items by design. Plus an anchor provenance note: the R60 pi anchor sits in a voided round; module_34 19.3% (CI 13.1-27.5) is a lead, not a measurement.",
      "artifact": "audit/arena_2_prereg_amendment_1.md secs 3, 4.2 and the anchor note in sec 2"
+    },
+    {
+     "id": 2,
+     "date": "2026-08-26",
+     "pre_data": true,
+     "what": "ablation boundary redrawn on the reviews' evidence: scaffold arm stubs ALL hand-written .md except AGENT.md; scripts/.github/.claude stripped both arms; reference/archive excluded both arms; scaffold products from archive-extracted pinned refs; opaque canaries; comment_carried stratification; fair-stratum pseudo-replication screen",
+     "decided_by": "Mike, 2026-08-26, full form",
+     "artifact": "audit/arena_2_prereg_amendment_2.md"
     }
    ],
    "artifacts": {
@@ -170,16 +178,27 @@
     "amendment_1": "audit/arena_2_prereg_amendment_1.md",
     "power_script": "audit/tools/arena2_power.py",
     "trap_frame": "audit/arena_2_trap_frame.json (v2, 24 distinct-defect units; v1 41 records at commit 1679803)",
-    "fair_items": "audit/arena_2_fair_items.json (n=30, source-verified, born unreviewed)",
+    "fair_items": "audit/arena_2_fair_items.json (27 active + 3 dropped-with-reasons; comment_carried flags)",
     "trap_draw": "audit/arena_2_trap_draw.json (n=14, seed 20260814, relocation 14/14 by content)",
     "scaffold_generator": "audit/tools/arena2_scaffold.py (self-test: determinism, zero-prose, positive+negative controls)",
-    "seal": "audit/tools/arena2_seal.py + audit/arena_2_sealed_manifest.json (arms from pinned commits; corpus doc layer 2.46 MB vs scaffold 15.7 KB stubs + generated indexes; identical 715-file GAMS mirrors)",
+    "seal": "audit/tools/arena2_seal.py + audit/arena_2_sealed_manifest.json (v2: archive-extracted sourcing, amendment-2 boundary)",
     "draw_script": "audit/tools/arena2_draw.py",
-    "fair_items_check": "audit/tools/arena2_fair_items_check.py"
+    "fair_items_check": "audit/tools/arena2_fair_items_check.py",
+    "trap_items": "audit/arena_2_trap_items.json (14, source re-derived)",
+    "amendment_2": "audit/arena_2_prereg_amendment_2.md",
+    "reviews": "audit/arena_2_review_{A,B,C}_*.md (verbatim, 743b6d0)"
    },
    "results": null,
-   "review_status": "unreviewed",
-   "review_status_note": "prereg and amendment 1 both born unreviewed (inv. 15); independent read required before any result is load-bearing. The governing asymmetry: this round can fire 'the corpus matters' and cannot fire 'corpus ~ scaffold' at any affordable n; a not-A result is UNDECIDED-with-MDE. Stage A constructed 2026-08-26 by the same session lineage that wrote the amendment; every artifact above requires independent review before the pilot dispatches."
+   "review_status": "stage_a_reviewed",
+   "review_status_note": "Stage A artifacts independently reviewed 2026-08-26 (three fresh-context reviewers) and repaired the same day; the repair round itself (amendments 2, corrections, item repairs/authoring) is by the producing lineage and unreviewed. PILOT GATE, blocking: (1) the graded-outcome simulation MDE at the realized n (registered obligation, amendment 1 sec 6.5 / A-F12 - UNCOMPUTED); (2) spot re-verification of the repair round's new content (esp. the 14 trap items and the repaired keys) by a fresh session; (3) Mike's express go. The governing asymmetry stands: this round can fire 'the corpus matters' and cannot fire 'corpus ~ scaffold'.",
+   "independent_review": {
+    "date": "2026-08-26",
+    "form": "three fresh-context reviewers (registration/statistics, fair-item ground truths, build tooling), adversarial briefs, reports archived verbatim at 743b6d0",
+    "calibration": "4 of 4 findings withheld from the briefs as canaries were independently rediscovered (one escalated to Critical with hash proof); reviewer B additionally refuted one answer key and one corpus-absent claim, both verified",
+    "verdict_as_built": "NOT fit for pilot dispatch (2 Critical tooling findings; 2 registration blockers; 19 of 30 fair items failing criterion 3 against the real arm)",
+    "survived_attack": "all power statistics (hand re-derived), all largest-remainder tables, the draw (byte-reproduced), the frame collapse (checked against the R60 verifier documents), the pre-data commit ordering",
+    "dispositions": "amendment 2 (ablation boundary redrawn, archive excluded, comment_carried registered); registration corrections c2c9843; tools fixed + arms rebuilt 4d886dc; fair stratum repaired to 27 active items fd21576; trap items authored f6a2158"
+   }
   }
  ],
  "cumulative_stats": {
