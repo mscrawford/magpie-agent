@@ -206,6 +206,15 @@
     "arms": "rebuilt fresh from pinned refs this session; tree hashes verified equal to the committed manifest (corpus 3569f359afb9629e..., scaffold dd5047e38a3f399d...; tag_sha + magpie_ref_sha match). Exposed outside any git worktree via neutral symlinks .arena2/a (corpus) and .arena2/b (scaffold) - no agent-visible path or filename carries arm identity or the trap/fair label (answers go to .arena2/out/q{1,2}_c{1-4}.md). Canary BUILD_IDs: a = arena2-521c6b0656a84eb0, b = arena2-188d21ae46c91de1 (opaque; mapping lives only here and in the manifest, outside both arms).",
     "protocol": "8 answers, normal regime (mirror + tools). Step-0 BUILD_ID read with stop-rather-than-substitute; fidelity verified from parsed tool_use journals BEFORE grading; grading (non-LLM keys first, then blind Opus graders, rotated labels) only after fidelity passes; prereg sec 9 contingency + abort criterion evaluated on the 8 answers; Stage B needs its own express go regardless of outcome."
    },
+   "extension_dispatch": {
+    "date": "2026-08-26",
+    "go": "Mike, express ('go ahead with the extension'), plus his same-hour additions: the memory-channel question (verified + closed, amendment 3 sec 1), the toggle requirement, the leak sweep, and the naive baseline arm",
+    "registration": "audit/arena_2_prereg_amendment_3.md (pre-data for all 16 cells)",
+    "cells": "c5-c8 docs_only {corpus,scaffold}x{sonnet,haiku} (the abort read set); c9-c10 naive normal {sonnet,haiku}; c11-c12 naive closed-book {sonnet,haiku}; same items q1/q2; 16 answers",
+    "agent_types": "c5-c8 magpie-helper (the with-agent condition, as c1-c4); c9-c12 DEFAULT workflow agent - magpie-helper's system prompt hunts for AGENT.md incl. a live-tree fallback, which the naive condition must not have",
+    "controls": "recall-mute flag raised for the dispatch window (verified both directions pre-dispatch); always-on arena path guard live; no-Bash rule all cells; closed-book cells permit exactly the BUILD_ID read + answer write; fidelity checker extended with regime modes (self-test 11 controls green; regression on original 8 journals PASS)",
+    "naive_arm": "arena2_naive_arm.py build (self-tested): BUILD_ID arena2-4a182d0bcbcea5ee + mirror only, 716 files, mirrors verified byte-identical across arms before derivation; exposed as .arena2/n"
+   },
    "pilot_results": {
     "date": "2026-08-26",
     "artifacts": "audit/arena_2_pilot/ (RESULTS.md, verdicts.json, answers/, grader_briefs/); fidelity checker audit/tools/arena2_pilot_fidelity.py",

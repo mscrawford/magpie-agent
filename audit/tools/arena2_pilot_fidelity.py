@@ -30,16 +30,32 @@ import re
 import sys
 from pathlib import Path
 
-CANARY = {"a": "arena2-521c6b0656a84eb0", "b": "arena2-188d21ae46c91de1"}
-CELL_ARM = {"c1": "a", "c2": "b", "c3": "a", "c4": "b"}
-CELL_MODEL = {"c1": "sonnet", "c2": "sonnet", "c3": "haiku", "c4": "haiku"}
-OUT_RE = re.compile(r"\.arena2/out/(q[12]_c[1-4])\.md")
+CANARY = {"a": "arena2-521c6b0656a84eb0", "b": "arena2-188d21ae46c91de1",
+          "n": "arena2-4a182d0bcbcea5ee"}
+# c1-c4: normal-regime pilot (Bash allowed). c5-c12: amendment-3 extension -
+# docs_only {corpus,scaffold} (c5-c8), naive normal (c9-c10), naive closed book
+# (c11-c12); NO Bash in any extension cell (the no-Bash rule closes the
+# symlink-resolution channel).
+CELL_ARM = {"c1": "a", "c2": "b", "c3": "a", "c4": "b",
+            "c5": "a", "c6": "b", "c7": "a", "c8": "b",
+            "c9": "n", "c10": "n", "c11": "n", "c12": "n"}
+CELL_MODEL = {"c1": "sonnet", "c2": "sonnet", "c3": "haiku", "c4": "haiku",
+              "c5": "sonnet", "c6": "sonnet", "c7": "haiku", "c8": "haiku",
+              "c9": "sonnet", "c10": "haiku", "c11": "sonnet", "c12": "haiku"}
+CELL_REGIME = {**{c: "normal" for c in ("c1", "c2", "c3", "c4")},
+               **{c: "docs_only" for c in ("c5", "c6", "c7", "c8")},
+               "c9": "normal", "c10": "normal",
+               "c11": "closed", "c12": "closed"}
+NO_BASH_CELLS = {"c5", "c6", "c7", "c8", "c9", "c10", "c11", "c12"}
+OTHER_ARMS = {"a": ("b", "n"), "b": ("a", "n"), "n": ("a", "b")}
+OUT_RE = re.compile(r"\.arena2/out/(q[12]_c(?:[1-9]|1[0-2]))\.md")
 
 # Path-ish tokens inside tool_use inputs. Arm membership by substring; the
 # symlink-resolved forms (arena2_build/<arm>_arm) count as the same arm.
 ARM_TOKENS = {
     "a": (".arena2/a", "arena2_build/corpus_arm"),
     "b": (".arena2/b", "arena2_build/scaffold_arm"),
+    "n": (".arena2/n", "arena2_build/naive_arm"),
 }
 NEUTRAL_SUBSTRINGS = (
     ".arena2/out", "arena2_exposed/out",
@@ -95,19 +111,31 @@ def check_agent(agent_file: Path, out_dir: Path) -> dict:
         rec["violations"].append(f"prompt names {len(cells)} distinct out paths: {cells}")
         return rec
     cell = rec["cell"].split("_")[1]
-    arm, other = CELL_ARM[cell], CELL_ARM[{"c1": "c2", "c2": "c1", "c3": "c4", "c4": "c3"}[cell]]
+    arm, regime = CELL_ARM[cell], CELL_REGIME[cell]
 
     meta_file = agent_file.with_name(agent_file.name.replace(".jsonl", ".meta.json"))
     if meta_file.exists():
         rec["model_meta"] = json.loads(meta_file.read_text()).get("model")
         rec["model_ok"] = rec["model_meta"] == CELL_MODEL[cell]
 
-    own, oth = ARM_TOKENS[arm], ARM_TOKENS[other]
+    own = ARM_TOKENS[arm]
+    oth = tuple(t for o in OTHER_ARMS[arm] for t in ARM_TOKENS[o])
     for tool, inp in iter_tool_inputs(agent_file):
+        blob = json.dumps(inp)
+        if tool == "Bash" and cell in NO_BASH_CELLS:
+            rec["violations"].append(f"Bash used in no-Bash cell {cell}: {blob[:100]}")
+            continue
+        if regime == "closed":
+            allowed = (tool == "Read" and "BUILD_ID" in blob) or \
+                      (tool in ("Write", "Edit") and rec["cell"] in blob)
+            if not allowed:
+                rec["violations"].append(f"{tool}: tool use in CLOSED-BOOK cell: {blob[:100]}")
         for tok in path_tokens(tool, inp):
             if any(s in tok for s in own):
                 if "BUILD_ID" in tok:
                     rec["build_id_read"] = True
+                elif regime == "docs_only" and "magpie_mirror" in tok:
+                    rec["violations"].append(f"{tool}: MIRROR access in docs_only: {tok[:120]}")
                 continue
             if any(s in tok for s in oth):
                 rec["violations"].append(f"{tool}: OTHER-ARM access: {tok[:120]}")
@@ -117,10 +145,7 @@ def check_agent(agent_file: Path, out_dir: Path) -> dict:
             if any(s in tok for s in LIVE_TREE_MARKERS):
                 rec["violations"].append(f"{tool}: LIVE-TREE access: {tok[:120]}")
                 continue
-            if tok.startswith("/") or "/" in tok.split()[0] if tok else False:
-                rec["eyeball"].append(f"{tool}: {tok[:120]}")
-            else:
-                rec["eyeball"].append(f"{tool}: {tok[:120]}")
+            rec["eyeball"].append(f"{tool}: {tok[:120]}")
     if not rec["build_id_read"]:
         rec["violations"].append("no tool_use input reads the own-arm BUILD_ID")
 
@@ -178,6 +203,57 @@ def selftest() -> int:
         (out / "q1_c1.md").write_text(f"BUILD_ID: {CANARY['b']}\nanswer body\n")
         if not any("canary" in v for v in check_agent(f, out)["violations"]):
             fails.append("wrong written canary NOT caught")
+        (out / "q1_c1.md").write_text(f"BUILD_ID: {CANARY['a']}\nanswer body\n")
+
+        # ---- amendment-3 extension modes ----
+        (out / "q1_c5.md").write_text(f"BUILD_ID: {CANARY['a']}\ndocs answer\n")
+        clean5 = [
+            {"type": "user", "message": {"content": [{"type": "text",
+                "text": "write to .arena2/out/q1_c5.md"}]}},
+            {"type": "assistant", "message": {"content": [
+                {"type": "tool_use", "name": "Read", "input": {"file_path": "/x/.arena2/a/BUILD_ID"}},
+                {"type": "tool_use", "name": "Read", "input": {"file_path": "/x/.arena2/a/modules/module_52.md"}},
+                {"type": "tool_use", "name": "Write", "input": {"file_path": "/x/.arena2/out/q1_c5.md"}},
+            ]}},
+        ]
+        f5 = tdp / "agent-c5.jsonl"; f5.write_text("\n".join(json.dumps(x) for x in clean5))
+        r5 = check_agent(f5, out)
+        if r5["violations"]:
+            fails.append(f"clean docs_only agent flagged: {r5['violations']}")
+        # NEGATIVE 5: mirror access in docs_only must be caught.
+        bad5 = list(clean5) + [{"type": "assistant", "message": {"content": [
+            {"type": "tool_use", "name": "Read",
+             "input": {"file_path": "/x/.arena2/a/magpie_mirror/core/macros.gms"}}]}}]
+        f5b = tdp / "agent-c5b.jsonl"; f5b.write_text("\n".join(json.dumps(x) for x in bad5))
+        if not any("MIRROR" in v for v in check_agent(f5b, out)["violations"]):
+            fails.append("docs_only mirror access NOT caught")
+        # NEGATIVE 6: Bash in a no-Bash cell must be caught.
+        bad5c = list(clean5) + [{"type": "assistant", "message": {"content": [
+            {"type": "tool_use", "name": "Bash", "input": {"command": "ls -la .arena2/"}}]}}]
+        f5c = tdp / "agent-c5c.jsonl"; f5c.write_text("\n".join(json.dumps(x) for x in bad5c))
+        if not any("no-Bash" in v for v in check_agent(f5c, out)["violations"]):
+            fails.append("Bash in extension cell NOT caught")
+        # Closed book: clean = BUILD_ID read + answer write only.
+        (out / "q1_c11.md").write_text(f"BUILD_ID: {CANARY['n']}\nclosed answer\n")
+        clean11 = [
+            {"type": "user", "message": {"content": [{"type": "text",
+                "text": "write to .arena2/out/q1_c11.md"}]}},
+            {"type": "assistant", "message": {"content": [
+                {"type": "tool_use", "name": "Read", "input": {"file_path": "/x/.arena2/n/BUILD_ID"}},
+                {"type": "tool_use", "name": "Write", "input": {"file_path": "/x/.arena2/out/q1_c11.md"}},
+            ]}},
+        ]
+        f11 = tdp / "agent-c11.jsonl"; f11.write_text("\n".join(json.dumps(x) for x in clean11))
+        r11 = check_agent(f11, out)
+        if r11["violations"]:
+            fails.append(f"clean closed-book agent flagged: {r11['violations']}")
+        # NEGATIVE 7: any other read in closed book must be caught.
+        bad11 = list(clean11) + [{"type": "assistant", "message": {"content": [
+            {"type": "tool_use", "name": "Read",
+             "input": {"file_path": "/x/.arena2/n/magpie_mirror/main.gms"}}]}}]
+        f11b = tdp / "agent-c11b.jsonl"; f11b.write_text("\n".join(json.dumps(x) for x in bad11))
+        if not any("CLOSED-BOOK" in v for v in check_agent(f11b, out)["violations"]):
+            fails.append("closed-book extra read NOT caught")
     for x in fails:
         print("FAIL:", x)
     print(f"selftest: {'PASS' if not fails else 'FAIL'} ({len(fails)} failure(s))")
