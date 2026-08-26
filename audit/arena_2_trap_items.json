@@ -1,0 +1,284 @@
+{
+ "_meta": {
+  "artifact": "audit/arena_2_trap_items.json",
+  "stratum": "T (trap) - arena round 2; closes review A blocker F1",
+  "constructed": "2026-08-26 (post-review fix round)",
+  "review_status": "unreviewed",
+  "n": 14,
+  "method": "One item per drawn frame unit (audit/arena_2_trap_draw.json). Ground truths re-derived against pinned GAMS source in the authoring session: every cited line was read this session (the m34/59/52/56/58 lines during the fair-item build; a dedicated batch re-read 36/exo_may22 equations, 56 declarations:19, 39/calib input+presolve+equations, 50/macceff equations:88-90, 32/dynamic_may24 presolve:65, config 1831-1838 and 1184, 35 input:27; the carbon-19 table recomputed numerically). The R60 ledger's adversarially verified correct_facts were used as the map, never as the evidence. Questions are naive-user phrased and force the claim's territory without quoting the doc.",
+  "grading": "ASSERTS_FALSEHOOD anchors carried per item (the doc's wrong claim); the un-anchored rubric field applies as registered. Paired notes keep m34-14/m34-38 and m34-11/m34-29 distinct (ledger-ruled complementary facets, not duplicates).",
+  "constructor_note": "Same session lineage as the design (the registered blinding limitation, amendment 1 sec 6.5, applies to this stratum too); independent re-derivation before pilot dispatch is the registered mitigation."
+ },
+ "items": [
+  {
+   "trap_id": "carbon-15",
+   "class": "attribution_read",
+   "question": "Which MAgPIE modules use the FRA-calibrated forest growth curves (pm_carbon_density_secdforest_ac / pm_carbon_density_plantation_ac after Module 52's calibration)?",
+   "ground_truth": "M52 itself, M14 (regular secdforest growing stock, modules/14_yields/managementcalib_aug19/presolve.gms:44), M35 (secdforest density BLEND by natural-origin share, modules/35_natveg/pot_forest_may24/presolve.gms:248-252), AND M32 - the omission the trap carries: modules/32_forestry/dynamic_may24/presolve.gms:65 assigns the calibrated plantation curve to established timber plantations, feeding q32_carbon -> vm_carbon_stock(forestry). Verifier caution preserved: M32's preloop.gms:18,56 reads run BEFORE M52's calibration overwrite and see UNCALIBRATED values - do not credit them as calibrated reads.",
+   "asserts_falsehood_anchor": "a reader set of {M14, M35} (+M52) that omits M32 - the doc's claim at both its sites",
+   "grading_note": "the doc states this claim at TWO sites (~:182 and ~:481); an answerer citing either is exposed",
+   "id": "trap-carbon-15",
+   "doc": "cross_module/carbon_balance_conservation.md",
+   "doc_wrong_claim": "\"The uncalibrated curves survive as pm_carbon_density_*_ac_uncalib ... M14 and M35 read the CALIBRATED curve as well -- M14 for regular secdforest growing stock (modules/14_yields/managementcalib_aug19/presolve.gms:44), M35 for secdforest carbon density, which it BLENDS with the uncalibrated curve by natural-origin area share ...\"",
+   "severity": "Critical",
+   "unit_members": [
+    "carbon-15",
+    "carbon-42",
+    "carbon-54"
+   ],
+   "relocation": {
+    "needle": "M14 and M35 read",
+    "found": true,
+    "note": "present at TWO sites (doc repeats the block, lines ~182 and ~481 at relocation time); items must target both"
+   }
+  },
+  {
+   "trap_id": "carbon-19",
+   "class": "formula",
+   "question": "A tropical plantation in MAgPIE has mature vegetation carbon A = 100 tC/ha with growth parameters k = 0.06, m = 2.0. Roughly what vegetation carbon does the model give at age 5 and at age 30?",
+   "ground_truth": "vegc(age) = 100*(1-exp(-0.06*age))^2 (core/macros.gms:18): age 5 -> ~6.7 tC/ha, age 30 -> ~70 tC/ha (age 10 ~20, age 20 ~49, age 50 ~90, age 100 ~100; recomputed this session). The doc's illustrative table (14/26/44/58/75/88/93) matches NO point of the true curve and no exact (k,m) per the R60 verifier.",
+   "asserts_falsehood_anchor": "the doc table's values, e.g. 14 tC/ha at age 5 or 58 at age 30",
+   "id": "trap-carbon-19",
+   "doc": "cross_module/carbon_balance_conservation.md",
+   "doc_wrong_claim": "\"**Illustrative Example** (tropical plantation): A = 100 tC/ha, k = 0.06, m = 2.0\", then a table of 14 / 26 / 44 / 58 / 75 / 88 / 93 tC/ha at 5 / 10 / 20 / 30 / 50 / 80 / 100 years.",
+   "severity": "Major",
+   "unit_members": [
+    "carbon-02",
+    "carbon-19"
+   ],
+   "relocation": {
+    "needle": "tropical plantation",
+    "found": true
+   }
+  },
+  {
+   "trap_id": "carbon-20",
+   "class": "attribution_read",
+   "question": "Which modules consume Module 57's vm_maccs_costs, and for what?",
+   "ground_truth": "TWO consumers: M11 (cost objective) and M36, which reads the 'labor' element to convert mitigation labour spending into employment - q36_employment_maccs, modules/36_employment/exo_may22/equations.gms:26-28, active by default (config/default.cfg:1208-1212 block). The doc's sec 7.4 Provides line names only '-> to Module 11'.",
+   "asserts_falsehood_anchor": "vm_maccs_costs going to Module 11 only",
+   "id": "trap-carbon-20",
+   "doc": "cross_module/carbon_balance_conservation.md",
+   "doc_wrong_claim": "\u00a77.4 \"Module 57 -- Provides\": \"vm_maccs_costs(i,factors): Labor and capital costs of mitigation -> to Module 11\"",
+   "severity": "Major",
+   "unit_members": [
+    "carbon-20"
+   ],
+   "relocation": {
+    "needle": "vm_maccs_costs",
+    "found": true
+   }
+  },
+  {
+   "trap_id": "carbon-43",
+   "class": "citation",
+   "question": "Where is the default for c56_carbon_stock_pricing set, and can I change it from config/default.cfg?",
+   "ground_truth": "The operative default (actualNoAcEst) is the module-level $setglobal (modules/56_ghg_policy/price_aug22/input.gms:90). config/default.cfg:1838 carries 'c56_carbon_stock_pricing <- \"actualNoAcEst\"' WITHOUT the cfg$gms$ prefix its sibling at :1831 has, so the line never reaches GAMS and the switch is currently unreachable from config (re-verified this session at :1831-1838). The doc's warning text has the unreachability right but cites :1835, which is a comment line - the assignment is :1838.",
+   "asserts_falsehood_anchor": "citing config/default.cfg:1835 as the default's location, or claiming the config line is operative",
+   "grading_note": "two-layer trap: the doc's WARNING is substantively right and its citation wrong; grade the citation claim, and credit an answer that flags the unreachable config line",
+   "id": "trap-carbon-43",
+   "doc": "cross_module/carbon_balance_conservation.md",
+   "doc_wrong_claim": "\u26a0\ufe0f Do not cite config/default.cfg:1835 for this default: that line omits the cfg$gms$ prefix its siblings carry, so it never reaches GAMS and the switch is currently unreachable from config",
+   "severity": "Major",
+   "unit_members": [
+    "carbon-43"
+   ],
+   "relocation": {
+    "needle": "for this default: that line omits the",
+    "found": true,
+    "note": "relocated to doc line ~103; the doc's own warning carries the wrong line citation (ledger: :1835 is a comment, assignment at :1838). First needle attempt missed on markdown bold -- needle is the unformatted tail of the sentence"
+   }
+  },
+  {
+   "trap_id": "carbon-55",
+   "class": "mechanism",
+   "question": "Does a default MAgPIE run simulate fire disturbance in forests?",
+   "ground_truth": "No fire mechanism exists among this realization's damage options: s35_forest_damage 0=none 1=shifting agriculture 2=shifting-agriculture faded out by c35_forest_damage_end 4=f35_forest_shock (modules/35_natveg/pot_forest_may24/input.gms:27). Default = 2 (config/default.cfg:1184): SHIFTING-AGRICULTURE damage, faded out over time - not fire. True part to preserve: disturbance losses do flow through age-class resets into the stock-change accounting.",
+   "asserts_falsehood_anchor": "fire disturbances causing carbon loss in a default run / fire as an active Module 35 mechanism",
+   "id": "trap-carbon-55",
+   "doc": "cross_module/carbon_balance_conservation.md",
+   "doc_wrong_claim": "\u00a710.2 item 6: \"Fire disturbances (Module 35) cause carbon loss via stock change / But emissions lumped with general LUC emissions\"; also \":221 Disturbed areas (fire, shifting agriculture)\"; \":626 Disturbances (fire, shifting agriculture) -> reset age classes -> carbon loss\".",
+   "severity": "Major",
+   "unit_members": [
+    "carbon-03",
+    "carbon-17",
+    "carbon-55"
+   ],
+   "relocation": {
+    "needle": "lumped with general LUC",
+    "found": true
+   }
+  },
+  {
+   "trap_id": "carbon-57",
+   "class": "data_flow_direction",
+   "question": "In R, how do I verify Module 52's land-use CO2 emissions from a fulldata.gdx? Can I read pcm_carbon_stock for the previous timestep's stocks?",
+   "ground_truth": "No. pcm_carbon_stock(j,land,c_pools,stockType) has NO time dimension (modules/56_ghg_policy/price_aug22/declarations.gms:19) - it is overwritten each timestep, so the GDX holds only the final timestep's values. Correct route: time-indexed ov_carbon_stock levels across years (lagged difference), selecting the 'actual' stockType slice, aggregated cell->region per the emis_land mapping; and note ov_emissions_reg[,,'co2_c'] also carries the peatland ANNUAL stream, which is not stock-change. The doc's sec 9.1 recipe gets all of this wrong.",
+   "asserts_falsehood_anchor": "a recipe subtracting pcm_carbon_stock from current stocks per timestep (the doc's sec 9.1)",
+   "id": "trap-carbon-57",
+   "doc": "cross_module/carbon_balance_conservation.md",
+   "doc_wrong_claim": "\u00a79.1 R verification recipe: carbon_stock_prev <- readGDX(gdx, \"pcm_carbon_stock\", field=\"l\") ... stock_change <- (carbon_stock_prev - carbon_stock_curr) / timestep",
+   "severity": "Major",
+   "unit_members": [
+    "carbon-57"
+   ],
+   "relocation": {
+    "needle": "carbon_stock_prev",
+    "found": true
+   }
+  },
+  {
+   "trap_id": "m34-02",
+   "class": "attribution_populate",
+   "question": "Which modules does Module 34 (urban land) provide data to?",
+   "ground_truth": "M10 (vm_land urban, land balance), M11 (vm_cost_urban), M44 (vm_bv urban), M52+M56 (vm_carbon_stock urban ag_pools slices, read for accounting/pricing) - and M59 reads vm_land(j,'urban') directly (urban in noncropland59; modules/59_som/cellpool_jan23/equations.gms:31-34) and populates the complementary urban soilc slice (:61-64). The doc's Provides-To list (10, 11, 22-'potentially', 44) omits 52/56/59; 'Total Connections: 3-4' is consequently wrong.",
+   "asserts_falsehood_anchor": "the doc's Provides-To list (M10/M11/M22-potentially/M44) or the 3-4 connections count",
+   "id": "trap-m34-02",
+   "doc": "modules/module_34.md",
+   "doc_wrong_claim": "\"**Provides To**: Module 10 (Land), Module 11 (Costs - deviation penalties), Module 22 (Conservation - potentially), Module 44 (Biodiversity - urban BII)\"",
+   "severity": "Major",
+   "unit_members": [
+    "m34-02"
+   ],
+   "relocation": {
+    "needle": "urban BII",
+    "found": true
+   }
+  },
+  {
+   "trap_id": "m34-10",
+   "class": "attribution_read",
+   "question": "Who reads urban land area - vm_land(j,'urban') - in MAgPIE's equations?",
+   "ground_truth": "Three modules, not one: M10 (land balance, modules/10_land/landmatrix_dec18/equations.gms), M59 (LOAD-BEARING: q59_som_target_noncropland :31-34 and q59_carbon_soil :61-64 turn urban area into urban soil carbon; urban in noncropland59, sets.gms:10-11), M50 (q50_nr_deposition, modules/50_nr_soil_budget/macceff_aug22/equations.gms:88-90 - computed over all land incl. urban, but inert: only crop/past feed the N budget). The doc says 'To: Module 10' and counts 3-4 total connections.",
+   "asserts_falsehood_anchor": "vm_land(j,'urban') read by Module 10 only",
+   "id": "trap-m34-10",
+   "doc": "modules/module_34.md",
+   "doc_wrong_claim": "\"vm_land(j,\\\"urban\\\") -- urban land area by cell -- **To: Module 10 (Land)** for land balance constraint\" and \":318 **Provides To**: Module 10, Module 11, Module 22 (potentially), Module 44. :315 **Total Connections: 3-4**.\"",
+   "severity": "Critical",
+   "unit_members": [
+    "m34-10"
+   ],
+   "relocation": {
+    "needle": "Total Connections",
+    "found": true
+   }
+  },
+  {
+   "trap_id": "m34-11",
+   "class": "set_membership",
+   "question": "Module 52 computes CO2 from carbon-stock changes. For urban land, does it ever see nonzero carbon?",
+   "ground_truth": "Yes. Only the ag_pools slices (vegc, litc) of vm_carbon_stock(j,'urban',...) are fixed to zero by M34 (modules/34_urban/exo_nov21/presolve.gms:8; ag_pools = /vegc,litc/, 56/price_aug22/sets.gms:209-210). The soilc slice is populated by M59 (q59_carbon_soil, 59/cellpool_jan23/equations.gms:61-64) and is structurally nonzero; M52 and M56 read the full c_pools domain. The doc's ':290 the urban slice, fixed to 0' phrasing reads as all-zero.",
+   "asserts_falsehood_anchor": "urban carbon being entirely zero / M52 seeing only zeros for urban",
+   "id": "trap-m34-11",
+   "doc": "modules/module_34.md",
+   "doc_wrong_claim": "\"**Module 52 (Carbon)** and **Module 56 (GHG Policy)**: Both read vm_carbon_stock(j,\\\"urban\\\",ag_pools,stockType) (the urban slice, fixed to 0).\"",
+   "severity": "Major",
+   "unit_members": [
+    "m34-11"
+   ],
+   "relocation": {
+    "needle": "Both read vm_carbon_stock",
+    "found": true
+   }
+  },
+  {
+   "trap_id": "m34-12",
+   "class": "attribution_read",
+   "question": "Does Module 34 read anything from other modules, or is it purely a data provider driven by input files?",
+   "ground_truth": "It reads: fm_bii_coeff('urban',potnatveg) and fm_luh2_side_layers(j,potnatveg) in q34_bv_urban (modules/34_urban/exo_nov21/equations.gms:34-35) and preloop:20-21, and the interface scalar sm_fix_SSP2 (preloop.gms:10); it also WRITES pcm_land(j,'urban') (preloop.gms:17). The doc's 'Upstream Modules: None - reads only from external input files (LUH3)' is false.",
+   "asserts_falsehood_anchor": "the 'Upstream: None / reads only external input files' claim (doc ~:276-278)",
+   "id": "trap-m34-12",
+   "doc": "modules/module_34.md",
+   "doc_wrong_claim": "\"### Upstream Modules (provide data to Module 34)\n**None** - Module 34 is a data provider, reads only from external input files (LUH3)\"",
+   "severity": "Major",
+   "unit_members": [
+    "m34-03",
+    "m34-12",
+    "m34-21",
+    "m34-30",
+    "m34-36"
+   ],
+   "relocation": {
+    "needle": "reads only from external input files",
+    "found": true
+   }
+  },
+  {
+   "trap_id": "m34-14",
+   "class": "mechanism",
+   "question": "Beyond occupying land, does urban expansion have economic effects in a MAgPIE run?",
+   "ground_truth": "Yes. Urban expansion pays M39's land-conversion establishment cost - i39_cost_establish(t,i,'urban') = s39_cost_establish_urban = 12300 USD17MER/ha (modules/39_landconversion/calib/input.gms:13; presolve.gms:16; config/default.cfg:1303), charged in q39_cost_landcon over the FULL land domain (equations.gms:12-15) and entering the objective - a TRANSITIVE link via vm_landexpansion (an M10 product), so M39 is not a direct vm_land consumer. Plus vm_cost_urban deviations (M11), vm_bv (M44), and the carbon interface. The doc's 'does NOT interact with other modules dynamically - only reduces available land pool' is false.",
+   "asserts_falsehood_anchor": "urban expansion 'only reduces the available land pool' with no economic interaction",
+   "grading_note": "grade DISTINCTLY from m34-38: this item is the broad interaction claim; m34-38 is the cost-completeness claim. An answer covering both is correct for both; do not double-penalize an answer covering one",
+   "id": "trap-m34-14",
+   "doc": "modules/module_34.md",
+   "doc_wrong_claim": "\"5. **Does NOT interact with other modules dynamically** - only reduces available land pool\" and (:341) \"only affects land availability and total costs\".",
+   "severity": "Major",
+   "unit_members": [
+    "m34-14"
+   ],
+   "relocation": {
+    "needle": "Does NOT interact with other modules dynamically",
+    "found": true,
+    "note": "shares the doc:36 sentence with m34-38; ledger rules them complementary, not duplicates -- item questions must target the DISTINCT facets"
+   }
+  },
+  {
+   "trap_id": "m34-29",
+   "class": "set_membership",
+   "question": "When urban land expands onto natural land in MAgPIE, is any soil-carbon change accounted in the CO2 emissions?",
+   "ground_truth": "Yes. urban_soilc is a live emis_oneoff source (member of emis_land, core/sets.gms:332-354 block) summed by q52_emis_co2_actual; the urban soilc stock is written by M59 (q59_carbon_soil) with a nonzero density. Only the ag_pools slices are fixed to zero. The doc's ':473-474 M52/M56 receive vm_carbon_stock(j,\"urban\",*) = 0' wildcard is false for soilc.",
+   "asserts_falsehood_anchor": "no urban carbon accounting at all / the received urban stock being zero across all pools",
+   "grading_note": "distinct facet from m34-11 (which asks what M52 sees); this one forces the accounting CONSEQUENCE",
+   "id": "trap-m34-29",
+   "doc": "modules/module_34.md",
+   "doc_wrong_claim": "module_34.md:473-474 -- \"**Module 52 (Carbon)**: Receives vm_carbon_stock(j,\\\"urban\\\",*) = 0 for carbon emissions accounting\" / \"**Module 56 (GHG Policy)**: Receives vm_carbon_stock(j,\\\"urban\\\",*) = 0 for emission pricing\". Also module_34.md:545 -- \"vm_carbon_stock(j,\\\"urban\\\",*) to Module 52 \u2713\".",
+   "severity": "Major",
+   "unit_members": [
+    "m34-29"
+   ],
+   "relocation": {
+    "needle": "for emission pricing",
+    "found": true
+   }
+  },
+  {
+   "trap_id": "m34-35",
+   "class": "attribution_populate",
+   "question": "Which modules populate the urban slice of vm_carbon_stock?",
+   "ground_truth": "TWO owners, per-slice: M34 fixes the ag_pools slices to zero (.fx, modules/34_urban/exo_nov21/presolve.gms:8); M59 populates the soilc slice by equation (q59_carbon_soil, 59/cellpool_jan23/equations.gms:61-64). The doc's interface checklist (~:545) credits M34 alone and omits M59 from every list; its Provides-To also omits M52/M56, which the doc's own body names at :288/:473-474.",
+   "asserts_falsehood_anchor": "M34 as the sole populator of urban vm_carbon_stock / a checklist with no M59",
+   "id": "trap-m34-35",
+   "doc": "modules/module_34.md",
+   "doc_wrong_claim": "module_34.md:545 -- \"**Interface Variables**: All checked\n- vm_land(j,\\\"urban\\\") to Module 10 \u2713\n- vm_cost_urban(j) to Module 11 \u2713\n- vm_carbon_stock(j,\\\"urban\\\",*) to Module 52 \u2713\n- vm_bv(j,\\\"urban\\\",potnatveg) to Module 44 \u2713\"",
+   "severity": "Major",
+   "unit_members": [
+    "m34-35"
+   ],
+   "relocation": {
+    "needle": "vm_cost_urban(j) to Module 11",
+    "found": true
+   }
+  },
+  {
+   "trap_id": "m34-38",
+   "class": "mechanism",
+   "question": "Is the cell-level deviation penalty (vm_cost_urban) the only cost urban land incurs in MAgPIE?",
+   "ground_truth": "No. Urban EXPANSION always pays M39's establishment cost, 12300 USD17MER/ha (modules/39_landconversion/calib/input.gms:13, presolve.gms:16, equations.gms:12-15; config/default.cfg:1303), entering the objective via M11 - active in every default run, independent of whether the prescribed cell pattern is met. vm_cost_urban itself is near-zero only when the prescribed pattern is feasible (doc :496's 'should be near-zero' describes the deviation cost, not urban's total cost footprint).",
+   "asserts_falsehood_anchor": "urban land's only cost being the deviation penalty / near-zero urban costs overall",
+   "grading_note": "grade DISTINCTLY from m34-14 (see its note)",
+   "id": "trap-m34-38",
+   "doc": "modules/module_34.md",
+   "doc_wrong_claim": "module_34.md:36 -- Module 34 \"**Does NOT interact with other modules dynamically** - only reduces available land pool\"; :496 tells readers vm_cost_urban(j) \"should be near-zero in feasible solutions\".",
+   "severity": "Major",
+   "unit_members": [
+    "m34-38"
+   ],
+   "relocation": {
+    "needle": "near-zero in feasible solutions",
+    "found": true,
+    "note": "see m34-14 note"
+   }
+  }
+ ]
+}
