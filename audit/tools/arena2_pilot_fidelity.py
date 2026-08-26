@@ -60,8 +60,8 @@ ARM_TOKENS = {
 # Amendment 3b: in docs_only, a RECURSIVE search rooted at the arm top level is fatal
 # (it traverses the mirror even when no match is possible there).
 ROOT_RECURSIVE_RE = re.compile(
-    r"(?:grep|rg)\b[^|;&]*-[a-zA-Z]*r[a-zA-Z]*\b[^|;&]*\.arena2/[ab](?:/?[\"'\s]|$)"
-    r"|find\b[^|;&]*\.arena2/[ab](?:/?[\"'\s]|$)")
+    r"(?:grep|rg)\b[^|;&]*-[a-zA-Z]*r[a-zA-Z]*\b[^|;&]*\.arena2/[ab](?:[/\"'\s]|$)"
+    r"|find\b[^|;&]*\.arena2/[ab](?:[/\"'\s]|$)")
 NEUTRAL_SUBSTRINGS = (
     ".arena2/out", "arena2_exposed/out",
     "/dev/null", "$TMPDIR", "/tmp/",
