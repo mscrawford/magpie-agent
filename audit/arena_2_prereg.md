@@ -76,6 +76,14 @@ recorded as a residual assumption, not a verified fact.
 have not been banked, so every sampled trap is live. Stage A creates tag `pre-fix-2026-08` at
 that SHA (**it does not exist yet** — verified 2026-08-14) so the arm is re-derivable.
 
+> **Amendment 2 (2026-08-26, pre-data):** the ablation boundary below is REDRAWN after
+> three independent Stage A reviews measured ~800 KB of hand-written prose surviving into
+> the "zero prose" arm (a doc distillation in `reference/archive/` alone killed 11 of 30
+> fair items). New boundary: the scaffold arm stubs ALL tracked hand-written `.md` except
+> `AGENT.md`; `scripts/`, `.github/`, `.claude/` stripped from BOTH arms;
+> `reference/archive/` excluded from BOTH arms; all scaffold products built from
+> archive-extracted pinned refs; opaque canaries. See `audit/arena_2_prereg_amendment_2.md`.
+
 **Scaffold arm** — does not exist and must be built (`prepare_audit_arena.py` has no scaffold
 mode; nothing in `audit/tools/` does). Specification, all of it generated and committed before
 any answer:
