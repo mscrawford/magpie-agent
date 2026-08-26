@@ -297,6 +297,8 @@ surfaced disclosures this amendment must carry. All are pre-data; no answer exis
 - **The graded-outcome simulation MDE obligation (A-F12) is restored to its registered
   strength: due BEFORE the pilot dispatches** (§5's "before Stage B" phrasing was an
   undeclared loosening). It remains uncomputed and is on the pilot gate's blocking list.
+  *(Discharged 2026-08-26, pre-data: `audit/tools/arena2_power_graded.py`, recorded in
+  prereg §7's dated block at the realized n = 14/27.)*
 
 ## 7. Provenance of this amendment
 

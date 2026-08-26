@@ -268,6 +268,32 @@ The graded outcome (un-anchored defect count) admits a smaller detectable differ
 binary one; its exact MDE is computed by simulation at the final n and **recorded in this file
 before dispatch**, not after.
 
+> **Computed 2026-08-26, pre-data, before any pilot dispatch (discharges A-F12, amendment 1
+> §6.5).** Every figure from `python3 audit/tools/arena2_power_graded.py` (self-test green:
+> hand-enumerated exact-p positive controls, type-I calibration, a mutation control,
+> monotonicity, determinism). Two details the registration above left open are fixed in that
+> script deterministically, pre-data, disclosed in its docstring: the **test** (exact
+> sign-flip permutation on the paired per-item count difference, null distribution by
+> dynamic programming) and the **power DGP** (shared per-item latent rate; Poisson and a
+> strong-overdispersion NB variant). The per-answer base rate λ of un-anchored findings is
+> unknown for this round — 1A anchors it only loosely (raw flag pool 261/77 ≈ 3.4 per
+> answer, an *unverified candidate pool*; mechanically-certain floor 6/104 ≈ 0.06) — so the
+> MDE is recorded as a **curve over λ, not a point**. At the realized sizes (n = 14 T /
+> 27 F), 80% power, α = 0.05 two-sided, MDE as a rate ratio (Poisson / NB):
+>
+> - **Stratum F (n = 27):** λ=3.4 → **1.50 / 1.56** (≈ +1.7–1.9 defects per answer);
+>   λ=1.5 → 1.86 / 1.91; λ=0.5 → 2.70 / 2.82; λ=0.06 → **not reached at ρ ≤ 6**.
+> - **Stratum T (n = 14):** λ=3.4 → 1.85 / 1.92; λ=1.5 → 2.44 / 2.66; λ=0.5 → 3.59 / 4.24;
+>   λ=0.06 → not reached.
+>
+> The sentence above expected the graded outcome to admit "a smaller detectable difference
+> than the binary one". The simulation shows that holds **only conditionally**: if the
+> as-graded rate is ≳ 0.5–1 per answer (which the 1A raw pool suggests but does not
+> verify), rate ratios of ~1.5–1.9 are visible at n = 27 where the binary table's floor is
+> roughly OR 4; at the mechanically-certain floor the graded outcome is far *weaker* than
+> the binary one. The graded outcome remains secondary either way and changes nothing in
+> §8's decision quantity or in the asymmetry above.
+
 ## 8. Analysis — the two strata are combined, not pooled
 
 Pooling T and F into one denominator would embed an artificial defect density (~50% by
