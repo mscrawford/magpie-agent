@@ -39,12 +39,14 @@ same defect class §2a of the prereg corrected once already: trap items measure 
 **harm** and are structurally blind to corpus **value**, and value is the question the
 Layer-3 fork turns on.
 
-> **Anchor provenance note (2026-08-26, pre-data, no answer exists):** the R60 high anchor
-> (0.19–0.32) sits in a round the repo has since voided
+> **Anchor provenance note (2026-08-26, pre-data, no answer exists; label corrected same
+> day by independent review A, finding F8):** the R60 high anchor (0.19–0.32) sits in a
+> round the repo has since voided
 > (`audit/archive/rounds/round60_depth/STATE_R60_INCOMPLETE.md`: "no number in this round
-> may be quoted as a result"; flagged 2026-08-22). The one refutation-gated completed
-> measurement in that round is module_34: **19.3% Crit+Major after refutation, CI
-> 13.1–27.5** — a LEAD, not a quotable measurement. Δ(π) is registered as a curve over π,
+> may be quoted as a result"). The one refutation-gated completed measurement in that round
+> is module_34: **19.3% distinct code-fact rate** (22 of 114 claims, CI 13.1–27.5; the
+> Crit+Major distinct rate is **16.7%** — this note's first version mislabeled 19.3% as
+> Crit+Major, the label-drift it exists to correct) — a LEAD, not a quotable measurement. Δ(π) is registered as a curve over π,
 > so this affects how the curve is **read** (which π carries decision weight), never how
 > the round is built. The reading is deferred to the results stage with this caveat
 > attached; the conservativeness argument below survives in direction (the trap share
@@ -75,8 +77,13 @@ Registered explicitly:
   `mechanism` 10, `set_membership` 5, `formula` 4, `attribution_populate` 3,
   `default_value` 3, `data_flow_direction` 2, `citation` 1): **attribution_read 5,
   mechanism 3, set_membership 2, formula 1, attribution_populate 1, default_value 1,
-  data_flow_direction 1, citation 0.** The `citation` class (the ladder's first drop)
-  exits the design at this n by allocation alone.
+  data_flow_direction 1, citation 0.** ~~The `citation` class (the ladder's first drop)
+  exits the design at this n by allocation alone.~~ **[SUPERSEDED by correction 2 below
+  and corrected per review A finding F6 (2026-08-26): under frame v2 the same procedure
+  seats `citation` 1, and `carbon-43` is in the committed draw. The degradation ladder's
+  first step is therefore NOT a no-op — dropping the citation item takes Stratum T to 13
+  and moves the §8 exploratory split from 7-vs-7 to 7-vs-6, eroding the prose-only side
+  toward inv. 12's ≥5 bar on the first shrink.]**
 
   > **CORRECTED 2026-08-26, pre-draw, by the draw script's own self-test** (the exact
   > failure mode this file's §7 warns about — a hand-carried figure). The originally
@@ -95,8 +102,11 @@ Registered explicitly:
   > quoting the same doc:274–276 sentence). Duplicate items are pseudo-replication at the
   > paired test's own unit — the arena analog of the 1A class-effect error (inv. 12) —
   > so records the **source ledger itself** marks as one defect are collapsed to their
-  > canonical record (the verifier-designated one in 5 of 7 clusters, else lowest member
-  > id; NO fresh semantic merging beyond the ledger's own designations). Frame v2: **24
+  > canonical record (the verifier-designated one in **6 of 7** clusters — corrected per
+  > review A F9: m34-12 IS verifier-designated ("cleanest and most precise") and is NOT
+  > the lowest member id of its cluster (m34-03 is); the lowest-member-id fallback applied
+  > only to the five-lenses cluster, m34-01; NO fresh semantic merging beyond the ledger's
+  > own designations). Frame v2: **24
   > units, 12 per doc**; classes `attribution_read` 7, `mechanism` 5, `set_membership` 4,
   > `attribution_populate` 3, `formula` 2, `default_value` 1, `citation` 1,
   > `data_flow_direction` 1. Expected allocation at n = 14 (procedure unchanged):
@@ -106,8 +116,13 @@ Registered explicitly:
   > by the draw script's registered tie-break (remainder, then frame count, then name),
   > which seats `citation` and `data_flow_direction`. n = 14 of 24 units (58% sampling
   > fraction — stated). The §8 pool figure "18 of 41" becomes **11 of 24**
-  > scaffold-expressible; the expected exploratory split stays **7 vs 7**. v1 and its
-  > draw remain in git history; no item was ever built on them, and no arena data exists.
+  > scaffold-expressible; the expected exploratory split stays **7 vs 7**. v1's frame is
+  > at commit `1679803`; its draw was **never committed** and is re-derivable by running
+  > the committed draw script against that frame at n = 14 (wording corrected per review A
+  > F7 — the original "v1 and its draw remain in git history" pointed at git for an
+  > artifact git does not contain; review A performed the reconstruction and confirmed
+  > "5 of 14 seats on 2 defects" exactly). No item was ever built on v1, and no arena
+  > data exists.
   > ⚠️ **Flagged for Mike's review before any dispatch** — this corrects a committed,
   > registered artifact, and the correction itself is `review_status: unreviewed`.
 
@@ -235,13 +250,53 @@ computed.
 
 ## 6. Degradation ladder, restated for unequal strata
 
-The registered drop order is unchanged (`citation`-class first — already absent from both
-strata at these sizes by allocation — then largest-remaining-class, one at a time). It is
+The registered drop order is unchanged (`citation`-class first — **corrected per review A
+F6, 2026-08-26: NOT absent from Stratum T under frame v2; the drawn set contains one
+citation trap, so step 1 of the ladder costs a real item and a class** — then
+largest-remaining-class, one at a time). It is
 now applied **proportionally rather than symmetrically**: items are dropped so that the
 realized T:F ratio stays as close to 14:30 as integer counts allow. **Floor: 22 items
 (7 T + 15 F)** — the registered floor total, at the amended ratio. Below the floor the
 round is re-scoped, not shrunk. At the floor, Stratum T (b = 6 of 7 = 86%) is a
 feasibility/dynamic-range read only, labelled as such, as §7 already provides for n = 11.
+
+## 6.5 Post-review disclosures (2026-08-26, from independent review A — registered pre-data)
+
+The three-reviewer Stage A review (`arena_2_review_{A,B,C}_*.md`, archived verbatim)
+surfaced disclosures this amendment must carry. All are pre-data; no answer exists.
+
+- **Class inheritance under collapse (A-F3).** The canonical record is selected on fix-text
+  quality, and the merged unit inherits its `class_tag` — a criterion unrelated to class.
+  In cluster {carbon-03, carbon-17, carbon-55} a 2-of-3 `default_value` majority was
+  overridden to `mechanism` (carbon-55 designated). Sensitivity, re-derived by review A
+  under a modal-class rule (all other clusters unanimous or identical): Stratum T
+  allocation would read `mechanism 2, default_value 1` instead of `mechanism 3,
+  default_value 0` — i.e. the `default_value` class left Stratum T through this one
+  relabelling — and the fair table would read 10/10/5/5. The canonical-inheritance rule
+  stands (registered, deterministic, pre-data), but any reading of "no default_value traps
+  were drawn" must cite this disclosure, not "allocation".
+- **Two draw degrees of freedom the registration left open (A-F10):** the class processing
+  order (disclosed in the draw script's docstring) and the remainder tie-break
+  `(-remainder, -frame count, name)` (not previously disclosed as a registration gap). The
+  tie-break is load-bearing: the three-way 0.5833 tie is broken alphabetically, and that
+  alone decides which two of {default_value, citation, data_flow_direction} enter
+  Stratum T. Both were fixed deterministically pre-data; transparency defect, not validity.
+- **Constructor blinding did not run (A-F2, formalizing the `_meta` self-disclosure).**
+  Prereg §5 registers "the constructor is not told the hypothesis"; Stratum F was
+  constructed in the session that also holds the design. Registered mitigation: every item
+  was independently re-derived by review B (fresh context, adversarial brief) before any
+  answer exists; B's verdicts supersede the constructor's admissibility stamps. Residual
+  risk — hypothesis-aligned item *selection* within the admissible pool — is not removed
+  by re-verification and stands as a stated limitation of the round.
+- **Honest relabelling of §4.2 (A-F5): the fair class allocation is SUPERSEDED BY
+  ADMISSIBILITY, not "corrected".** §4's table (13/10/5/2) and §4.1's criterion 3 were
+  incompatible on the day they were registered; the realized mix is what admissibility
+  admits, registered pre-data, and §4's table bound nothing. The substitution actually
+  used (mechanism absorbed most of the shortfall) was not the registered realization-only
+  path.
+- **The graded-outcome simulation MDE obligation (A-F12) is restored to its registered
+  strength: due BEFORE the pilot dispatches** (§5's "before Stage B" phrasing was an
+  undeclared loosening). It remains uncomputed and is on the pilot gate's blocking list.
 
 ## 7. Provenance of this amendment
 
