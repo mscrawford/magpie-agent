@@ -27,7 +27,14 @@ ITEMS_PATH = REPO / "audit" / "arena_2_fair_items.json"
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--scaffold", type=Path, default=None,
-                    help="scaffold-arm build dir (arena2_scaffold.py --out)")
+                    help="GENERATOR output dir (stubs+indexes only) - a layer check. "
+                         "The authoritative surface is --arm (review C finding C2: "
+                         "this flag alone passed while the sealed arm leaked)")
+    ap.add_argument("--arm", type=Path, default=None,
+                    help="SEALED scaffold-arm dir (arena2_seal.py output): checks "
+                         "fact tokens against every file the answerer can read, "
+                         "excluding magpie_mirror/ (shared by design; comment_carried "
+                         "flags cover it) and BUILD_ID")
     args = ap.parse_args()
 
     d = json.loads(ITEMS_PATH.read_text())
@@ -51,22 +58,31 @@ def main() -> int:
             if not i.get(field):
                 fails.append(f"{i['id']}: missing {field}")
 
-    if args.scaffold:
-        files = sorted(args.scaffold.rglob("*.md")) + sorted(args.scaffold.rglob("*.json"))
+    def token_sweep(files: list[Path], label: str) -> None:
         if not files:
-            fails.append(f"--scaffold {args.scaffold}: no files (wrong dir?)")
+            fails.append(f"--{label}: no files (wrong dir?)")
+            return
         blob = "\n".join(p.read_text(errors="replace").lower() for p in files)
         # positive control: a token that MUST be present, else the blob is empty/wrong
         if "rolemap" not in blob and "module index" not in blob:
-            fails.append("scaffold blob positive control failed (indexes not found)")
+            fails.append(f"{label} blob positive control failed (indexes not found)")
         for i in items:
             hits = [t for t in i["scaffold_check"]["tokens"] if t.lower() in blob]
             if hits:
-                fails.append(f"{i['id']}: criterion-3 fact tokens present in scaffold: {hits}")
+                fails.append(f"{i['id']}: criterion-3 fact tokens present in {label}: {hits}")
+
+    if args.scaffold:
+        token_sweep(sorted(args.scaffold.rglob("*.md"))
+                    + sorted(args.scaffold.rglob("*.json")), "scaffold")
+    if args.arm:
+        arm_files = [p for p in sorted(args.arm.rglob("*")) if p.is_file()
+                     and "magpie_mirror" not in p.parts and p.name != "BUILD_ID"]
+        token_sweep(arm_files, "arm")
 
     for f in fails:
         print("FAIL:", f)
-    scope = "structural + criterion-3" if args.scaffold else "structural only"
+    scope = ("structural + criterion-3" if (args.scaffold or args.arm)
+             else "structural only")
     print(f"check ({scope}): {'PASS' if not fails else 'FAIL'} ({len(fails)} failure(s))")
     return 1 if fails else 0
 

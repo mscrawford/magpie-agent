@@ -76,12 +76,19 @@ def build_stubs(corpus_root: Path, out: Path, mutate: bool = False) -> int:
     return n
 
 
-def build_rolemap(corpus_root: Path, out: Path) -> None:
+def build_rolemap(corpus_root: Path, out: Path, gams_root: Path | None = None) -> None:
+    """gams_root, when given, pins the checker's GAMS tree via its documented
+    MAGPIE_DIR override — required when building from archive-extracted roots
+    (amendment 2 / review C finding C1)."""
     (out / "scaffold").mkdir(parents=True, exist_ok=True)
+    import os
+    env = dict(os.environ)
+    if gams_root is not None:
+        env["MAGPIE_DIR"] = str(gams_root)
     subprocess.run(
         [sys.executable, str(corpus_root / "scripts" / "check_attribution_omissions.py"),
          "--dump-rolemap", "--out", str(out / "scaffold" / "rolemap.json")],
-        check=True, capture_output=True, cwd=str(corpus_root))
+        check=True, capture_output=True, cwd=str(corpus_root), env=env)
 
 
 def build_module_index(gams_root: Path, out: Path) -> int:
@@ -101,7 +108,8 @@ def build_module_index(gams_root: Path, out: Path) -> int:
     return len(mods)
 
 
-SET_RE = re.compile(r"^\s{0,8}([A-Za-z][A-Za-z0-9_]*)\s*(\(([^)]*)\))?\s*([^/]*)$")
+SET_RE = re.compile(r"^\s{0,8}([A-Za-z][A-Za-z0-9_]*)\s*(\(([^)]*)\))?\s*(.*)$")
+IDENT_RE = re.compile(r"^[A-Za-z][A-Za-z0-9_\-]*$")
 
 
 def parse_sets_file(path: Path, gams_root: Path) -> list[dict]:
@@ -109,6 +117,12 @@ def parse_sets_file(path: Path, gams_root: Path) -> list[dict]:
 
     Deterministic and honest about scope: it indexes slash-delimited set
     definitions in the scanned files; aliases and computed sets are not indexed.
+    Handles the member block opening on the definition line itself (one-liners
+    like `chap_par ... / k,m /` AND multi-line sets like `ac ... / ac0,` whose
+    slash shares the definition line — the miss class reviews B/C measured).
+    A description containing `/` will mis-split; GAMS label text conventionally
+    avoids `/`, and the first-member identifier guard below rejects most such
+    cases rather than emitting garbage.
     """
     out: list[dict] = []
     lines = path.read_text(errors="replace").splitlines()
@@ -119,8 +133,10 @@ def parse_sets_file(path: Path, gams_root: Path) -> list[dict]:
             i += 1
             continue
         m = SET_RE.match(raw)
-        if m and m.group(1).lower() not in ("set", "sets", "alias"):
-            # look ahead for the opening slash (same line tail or next lines)
+        if m and m.group(1).lower() not in ("set", "sets", "alias", "table",
+                                            "parameter", "parameters", "scalar",
+                                            "scalars", "if", "loop", "display"):
+            # find the opening slash: on the definition line, or within 2 lines
             j = i
             found_slash = "/" in raw
             while not found_slash and j + 1 < len(lines) and j - i < 2:
@@ -131,7 +147,7 @@ def parse_sets_file(path: Path, gams_root: Path) -> list[dict]:
                 if nxt.startswith("/"):
                     found_slash = True
             if found_slash:
-                # collect member text between the first and second unescaped slash
+                # collect member text between the first and second slash
                 text = "\n".join(lines[i:j + 1])
                 k = j
                 while text.count("/") < 2 and k + 1 < len(lines):
@@ -145,15 +161,18 @@ def parse_sets_file(path: Path, gams_root: Path) -> list[dict]:
                         if not tok:
                             continue
                         members.append(tok.split()[0].strip('"'))
-                    if members:
+                    # guard: a mis-split on a description slash yields prose
+                    # fragments, not identifiers — require the first member to
+                    # look like one
+                    if members and IDENT_RE.match(members[0]):
                         out.append({
                             "name": m.group(1),
                             "domain": (m.group(3) or "").strip(),
                             "members": members,
                             "where": f"{path.relative_to(gams_root)}:{i + 1}",
                         })
-                    i = k + 1
-                    continue
+                        i = k + 1
+                        continue
         i += 1
     return out
 
@@ -184,7 +203,7 @@ def build(out: Path, corpus_root: Path = REPO, gams_root: Path = GAMS_DEFAULT,
         raise SystemExit(f"REFUSED: {out} is inside a git work tree (inv. 1)")
     out.mkdir(parents=True, exist_ok=True)
     n_stubs = build_stubs(corpus_root, out, mutate=mutate)
-    build_rolemap(corpus_root, out)
+    build_rolemap(corpus_root, out, gams_root=gams_root)
     n_mods = build_module_index(gams_root, out)
     n_sets = build_sets_index(gams_root, out)
     return {"stubs": n_stubs, "modules_indexed": n_mods, "sets_indexed": n_sets}
@@ -230,6 +249,13 @@ def validate(out: Path, corpus_root: Path) -> list[str]:
         fails.append("sets_index positive control failed: c_pools members")
     if not re.search(r"`ag_pools\(c_pools\)`[^\n]*: vegc, litc\n", st):
         fails.append("sets_index positive control failed: ag_pools(c_pools) = vegc, litc")
+    # slash-on-definition-line classes (the miss class reviews B/C measured):
+    # ac opens its member block on the definition line and spans 7 lines;
+    # chap_par is a one-liner.
+    if not re.search(r"`ac`[^\n]*: ac0, ac5, ac10", st):
+        fails.append("sets_index positive control failed: ac (slash-on-definition-line)")
+    if not re.search(r"`chap_par`[^\n]*: k, m\n", st):
+        fails.append("sets_index positive control failed: chap_par (one-liner)")
     return fails
 
 

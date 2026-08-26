@@ -45,7 +45,12 @@ sys.path.insert(0, str(HERE.parent))
 import arena2_scaffold  # noqa: E402  (DOC_GLOBS, build, tree_hash)
 
 TAG_DEFAULT = "pre-fix-2026-08"
-STRIP_DIRS = ("audit", "project")
+# Amendment 2 boundary: audit/project document the traps; scripts/.github/.claude
+# are tooling, not knowledge corpus (symmetric strip); reference/archive is a
+# frozen build log that DISTILLS the removed docs (review B: 11 of 30 fair items
+# died on one file in it) - excluded from BOTH arms.
+STRIP_DIRS = ("audit", "project", "scripts", ".github", ".claude",
+              "reference/archive")
 MIRROR_SKIP_EXT = {".cs2", ".cs3", ".cs4", ".csv", ".mz", ".gdx", ".zip", ".tgz",
                    ".rdata", ".rds", ".png", ".pdf", ".parquet"}
 MIRROR_MAX_BYTES = 2_000_000
@@ -122,11 +127,20 @@ def build_arm(kind: str, out: Path, tag: str, magpie_ref: str) -> dict:
     for d in STRIP_DIRS:
         shutil.rmtree(arm / d, ignore_errors=True)
 
-    # 2. scaffold arm: swap the doc layer
+    # 2. scaffold arm: swap the doc layer. ALL scaffold products are built from
+    # ARCHIVE-EXTRACTED trees at the pinned refs, never from working trees
+    # (amendment 2 / review C finding C1 - the manifest's provenance claim is
+    # true by construction). The rolemap generator runs from the extracted
+    # agent tree with MAGPIE_DIR pointed at the extracted GAMS tree.
     if kind == "scaffold":
         with tempfile.TemporaryDirectory() as td:
+            agent_src = Path(td) / "agent_src"
+            gams_src = Path(td) / "gams_src"
+            extract_archive(REPO, tag, agent_src)
+            extract_archive(MAGPIE, magpie_ref, gams_src,
+                            ["modules", "config", "core", "main.gms"])
             sc = Path(td) / "sc"
-            arena2_scaffold.build(sc, corpus_root=REPO, gams_root=MAGPIE,
+            arena2_scaffold.build(sc, corpus_root=agent_src, gams_root=gams_src,
                                   force_in_tree=True)
             for g in arena2_scaffold.DOC_GLOBS:
                 for stub in sc.glob(g):
@@ -134,6 +148,15 @@ def build_arm(kind: str, out: Path, tag: str, magpie_ref: str) -> dict:
                     dst.parent.mkdir(parents=True, exist_ok=True)
                     shutil.copy2(stub, dst)
             shutil.copytree(sc / "scaffold", arm / "scaffold")
+        # Amendment 2: no hand-written prose except AGENT.md - stub EVERY other
+        # surviving .md with the same placebo template (helpers, commands,
+        # reference, READMEs, CHANGELOG, anything the doc globs missed).
+        for md in sorted(arm.rglob("*.md")):
+            rel = md.relative_to(arm)
+            if rel.as_posix() == "AGENT.md" or rel.parts[0] == "scaffold":
+                continue
+            title = arena2_scaffold.read_title(md)
+            md.write_text(f"# {title}\n\n{arena2_scaffold.STUB_SENTENCE}\n")
 
     # 3. GAMS mirror from the pinned MAgPIE commit, under magpie_mirror/
     n_mirror = build_mirror(MAGPIE, magpie_ref, arm / "magpie_mirror")
@@ -143,9 +166,11 @@ def build_arm(kind: str, out: Path, tag: str, magpie_ref: str) -> dict:
     if hits:
         raise SystemExit(f"LEAK SCAN FAILED for {kind} arm: {hits[:5]}")
 
-    # 5. canary + flatten
+    # 5. canary + flatten. Canary is OPAQUE (hash prefix only, no arm name -
+    # review C H3: a labeled canary hands the subject its own arm assignment);
+    # the canary->arm mapping lives in the manifest, outside both arms.
     pre_hash = arena2_scaffold.tree_hash(arm)
-    canary = f"arena2-{kind}-{pre_hash[:12]}"
+    canary = f"arena2-{pre_hash[:16]}"
     (arm / "BUILD_ID").write_text(canary + "\n")
     flatten_mtimes(arm)
 
@@ -170,12 +195,18 @@ def seal(out: Path, tag: str, magpie_ref: str, force_in_tree: bool = False) -> d
         "artifact": "arena round 2 sealed-corpora manifest",
         "tag": tag, "tag_sha": tag_sha,
         "magpie_ref": magpie_ref, "magpie_ref_sha": ref_sha,
-        "note": ("both arms extracted from pinned COMMITS via git archive - local "
-                 "uncommitted edits in either working tree are excluded by "
-                 "construction; audit/ and project/ stripped; corpus-arm doc status "
-                 "lines retained (part of the corpus as deployed); rebuild is "
-                 "deterministic given (tag, magpie_ref) - verify tree_hash instead "
-                 "of trusting a surviving copy"),
+        "note": ("ALL layers of both arms - docs, GAMS mirror, AND scaffold products "
+                 "(stubs, rolemap, module_index, sets_index) - are built from "
+                 "archive-extracted trees at the pinned refs (amendment 2; review C "
+                 "finding C1 closed): local uncommitted edits in either working tree "
+                 "are excluded by construction. Amendment 2 boundary: audit/, "
+                 "project/, scripts/, .github/, .claude/, reference/archive/ "
+                 "stripped from BOTH arms; scaffold arm stubs every .md except "
+                 "AGENT.md; corpus-arm doc status lines retained (corpus as "
+                 "deployed); canaries opaque (hash prefix only, mapping lives here, "
+                 "outside the arms - expose the ARM directory only, never this "
+                 "parent). Rebuild is deterministic given (tag, magpie_ref) - "
+                 "verify tree_hash instead of trusting a surviving copy"),
         "arms": arms,
     }
     (out / "MANIFEST.json").write_text(json.dumps(manifest, indent=1) + "\n")
@@ -199,12 +230,31 @@ def selftest() -> int:
                 fails.append(f"scaffold arm leaked doc prose: {needle!r}")
         if "not available in this environment" not in sb:
             fails.append("scaffold arm doc is not a stub")
+        # Amendment 2: NO hand-written prose in the scaffold arm except AGENT.md -
+        # every surviving .md outside scaffold/ must match the stub template.
+        stub_re = __import__("re").compile(
+            r"^# [^\n]+\n\n" + __import__("re").escape(arena2_scaffold.STUB_SENTENCE) + r"\n$")
+        for md in sorted(sa.rglob("*.md")):
+            rel = md.relative_to(sa)
+            if rel.as_posix() == "AGENT.md" or rel.parts[0] in ("scaffold", "magpie_mirror"):
+                continue
+            if not stub_re.match(md.read_text(errors="replace")):
+                fails.append(f"scaffold arm prose leak: {rel} is not a stub")
+        # ...while the corpus arm keeps its helper prose real (the treatment).
+        wh = ca / "agent" / "helpers" / "verifiers.md"
+        if not wh.exists() or "not available in this environment" in wh.read_text(errors="replace"):
+            fails.append("corpus arm lost its helper prose (verifiers.md real text expected)")
         for arm in (ca, sa):
             for d in STRIP_DIRS:
                 if (arm / d).exists():
                     fails.append(f"{arm.name}: {d}/ not stripped")
+            if (arm / "reference" / "archive").exists():
+                fails.append(f"{arm.name}: reference/archive not excluded")
             if not (arm / "AGENT.md").exists():
                 fails.append(f"{arm.name}: AGENT.md missing (must be shared, unchanged)")
+            bid = (arm / "BUILD_ID").read_text() if (arm / "BUILD_ID").exists() else ""
+            if "corpus" in bid or "scaffold" in bid:
+                fails.append(f"{arm.name}: canary names the arm (must be opaque)")
             # the build_gams_mirror lesson: cited non-.gms files must exist
             if not list((arm / "magpie_mirror" / "modules").rglob("not_used.txt")):
                 fails.append(f"{arm.name}: mirror lacks not_used.txt (the 1A lesson)")

@@ -152,10 +152,29 @@ def selftest() -> int:
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--selftest", action="store_true")
+    ap.add_argument("--force", action="store_true",
+                    help="allow overwriting a committed draw whose drawn_ids differ "
+                         "(guard added post-review: a bare re-run after a frame "
+                         "change would silently destroy the committed draw record)")
     args = ap.parse_args()
     if args.selftest:
         return selftest()
     result = draw()
+    alloc = result["_meta"]["allocation"]
+    if {k: v for k, v in alloc.items() if v} != {k: v for k, v in EXPECTED_ALLOC.items() if v}:
+        print(f"REFUSED: allocation {alloc} != registered EXPECTED_ALLOC; "
+              "run --selftest and update the registration before drawing")
+        return 1
+    if OUT.exists() and not args.force:
+        old = json.loads(OUT.read_text())
+        if old.get("drawn_ids") != result["drawn_ids"]:
+            print("REFUSED: a committed draw exists with DIFFERENT drawn_ids "
+                  "(and possibly relocation records); pass --force only with a "
+                  "registered reason")
+            return 1
+        # identical ids: preserve any relocation block already recorded
+        if "relocation" in old:
+            result["relocation"] = old["relocation"]
     OUT.write_text(json.dumps(result, indent=1, ensure_ascii=True) + "\n")
     print(f"wrote {OUT.relative_to(REPO)}: n = {result['_meta']['n_drawn']}")
     print("allocation:", result["_meta"]["allocation"])

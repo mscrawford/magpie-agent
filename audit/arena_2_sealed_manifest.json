@@ -4,25 +4,25 @@
  "tag_sha": "470cadd13272c2a2718b74b15f06fee0320ae209",
  "magpie_ref": "2c02843ec",
  "magpie_ref_sha": "2c02843eccd8483e0a5617864213c711c3dcd5de",
- "note": "both arms extracted from pinned COMMITS via git archive - local uncommitted edits in either working tree are excluded by construction; audit/ and project/ stripped; corpus-arm doc status lines retained (part of the corpus as deployed); rebuild is deterministic given (tag, magpie_ref) - verify tree_hash instead of trusting a surviving copy",
+ "note": "ALL layers of both arms - docs, GAMS mirror, AND scaffold products (stubs, rolemap, module_index, sets_index) - are built from archive-extracted trees at the pinned refs (amendment 2; review C finding C1 closed): local uncommitted edits in either working tree are excluded by construction. Amendment 2 boundary: audit/, project/, scripts/, .github/, .claude/, reference/archive/ stripped from BOTH arms; scaffold arm stubs every .md except AGENT.md; corpus-arm doc status lines retained (corpus as deployed); canaries opaque (hash prefix only, mapping lives here, outside the arms - expose the ARM directory only, never this parent). Rebuild is deterministic given (tag, magpie_ref) - verify tree_hash instead of trusting a surviving copy",
  "arms": [
   {
    "arm": "corpus",
-   "canary_build_id": "arena2-corpus-1e16d7d39c66",
-   "tree_hash_pre_canary": "1e16d7d39c669c386fa4bb9e5b86355f1885233c8a9d41080e610b80952ba1f6",
-   "tree_hash": "18a9abacb955e71e5fda250a33efa003bc47f7465ead0c9aa45c508d60b515f9",
-   "files": 890,
-   "bytes_total": 6619343,
+   "canary_build_id": "arena2-521c6b0656a84eb0",
+   "tree_hash_pre_canary": "521c6b0656a84eb00fc4dcb4e18400a1d2e3c1dbb80ccc8fea7a85e909dd31f0",
+   "tree_hash": "3569f359afb9629e191b748176c211fc5092c6fc368f12b511717bf212a121d4",
+   "files": 848,
+   "bytes_total": 5635606,
    "bytes_doc_layer": 2456872,
    "mirror_files": 715
   },
   {
    "arm": "scaffold",
-   "canary_build_id": "arena2-scaffold-092e7a903945",
-   "tree_hash_pre_canary": "092e7a903945dc2cb692bae30c9b2eb83f2acd0f3ebd6d4034226202904d188c",
-   "tree_hash": "3d7b84a674fd7fe99e605022e2063938001ee5814ba194d0f043ce91f983b639",
-   "files": 893,
-   "bytes_total": 4271332,
+   "canary_build_id": "arena2-188d21ae46c91de1",
+   "tree_hash_pre_canary": "188d21ae46c91de19f02f79ebae95d4af2dd4fdffc0bfac5fb442732a8eb2c9c",
+   "tree_hash": "dd5047e38a3f399d6f5ec2be2d5afc950b61b3e3dba17e4702fcd83ba764e8aa",
+   "files": 851,
+   "bytes_total": 2669720,
    "bytes_doc_layer": 15675,
    "mirror_files": 715
   }
