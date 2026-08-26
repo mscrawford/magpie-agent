@@ -736,7 +736,10 @@ print_section "12/28" "Checking for stale path prefixes..."
 PREFIX_ISSUES=0
 # Exclude: README.md/AGENT.md (may mention it in prose), Tool_Usage_Patterns (teaching examples),
 # archive dirs, audit/integrated (historical records), audit/round*_answers/ and audit/round*_audits/
-# (immutable captured agent outputs — not authoritative docs), session_startup.md (handles both dirs)
+# (immutable captured agent outputs — not authoritative docs), session_startup.md (handles both dirs),
+# audit/arena_2_pilot/{answers,grader_briefs,extension}/ (arena pilot captured outputs incl.
+# quarantined attempts — records, not norms, the R25 precedent; RESULTS.md + top-level
+# verdicts.json stay governed)
 PREFIX_HITS=$(grep -rn 'magpie-agent/' --include="*.md" . 2>/dev/null | \
     grep -v ".git" | \
     grep -v "archive/" | \
@@ -744,6 +747,7 @@ PREFIX_HITS=$(grep -rn 'magpie-agent/' --include="*.md" . 2>/dev/null | \
     grep -v "github\|http\|repo\|git@\|clone\|remote" | \
     grep -v "audit/integrated/" | \
     grep -vE 'audit/round[0-9]+_(answers|audits)/' | \
+    grep -vE 'audit/arena_2_pilot/(answers|grader_briefs|extension)/' | \
     grep -v "# From magpie-agent\|in magpie-agent\|is magpie-agent\|or magpie-agent\|the magpie-agent" | \
     grep '`[^`]*magpie-agent/[^`]*`' || true)
 

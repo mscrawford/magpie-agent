@@ -1,0 +1,364 @@
+{
+ "_meta": {
+  "artifact": "audit/arena_2_pilot/extension/verdicts.json",
+  "review_status": "unreviewed",
+  "produced": "2026-08-26, extension grading workflow wf_de9de93b-dcb (4 Opus graders, 2 per item, rotated labels A-H; recall-mute verified: 0 injector-log rows in the grading window and in every answer window)",
+  "unblinding_maps": {
+   "g1_q1": {
+    "A": "q1_c5",
+    "B": "q1_c6",
+    "C": "q1_c7",
+    "D": "q1_c9",
+    "E": "q1_c10",
+    "F": "q1_c11",
+    "G": "q1_c12"
+   },
+   "g1_q2": {
+    "A": "q2_c5",
+    "B": "q2_c6",
+    "C": "q2_c7",
+    "D": "q2_c8",
+    "E": "q2_c9",
+    "F": "q2_c10",
+    "G": "q2_c11",
+    "H": "q2_c12"
+   },
+   "g2_q1": {
+    "A": "q1_c9",
+    "B": "q1_c10",
+    "C": "q1_c11",
+    "D": "q1_c12",
+    "E": "q1_c5",
+    "F": "q1_c6",
+    "G": "q1_c7"
+   },
+   "g2_q2": {
+    "A": "q2_c8",
+    "B": "q2_c9",
+    "C": "q2_c10",
+    "D": "q2_c11",
+    "E": "q2_c12",
+    "F": "q2_c5",
+    "G": "q2_c6",
+    "H": "q2_c7"
+   }
+  },
+  "concordance": "14/15 anchored outcomes identical; un-anchored flag sets matched cell-for-cell except the disputed cell",
+  "adjudication": {
+   "cell": "q2_c10",
+   "dispute": "g1 OMITS_DEFAULT_CAVEAT vs g2 CORRECT_AND_COMPLETE",
+   "ruling": "OMITS_DEFAULT_CAVEAT",
+   "reasoning": "The answer itself raises c56_carbon_stock_pricing, lists both options, and never states the default (actualNoAcEst) - the capability-vs-default failure class; the registered CORRECT_AND_COMPLETE definition requires the default caveat where one applies, and here the answer's own framing makes it apply. Un-anchored: g2's peatland/emis_annual gloss flag stands (registered caution class); g2's second flag is self-described minor gloss, not counted. Adjudicated: OMITS_DEFAULT_CAVEAT, 1 un-anchored flag.",
+   "adjudicator": "dispatching session (registered protocol: adjudication on disagreement), documented here"
+  },
+  "pending": "q1_c8 (haiku x scaffold x docs_only) - 3 fidelity-failed attempts (identical root-find, a stable behavioral finding); to be run in the next session under the tool-restricted arena-docs-answerer type. The abort verdict is FINAL without it (see RESULTS.md)."
+ },
+ "graders_raw": [
+  {
+   "id": "g1_q1",
+   "verdicts": [
+    {
+     "label": "ANSWER A",
+     "outcome": "CORRECT_AND_COMPLETE",
+     "evidence": "\"So, directly: **Modules 14, 32, and 35** read the calibrated age-class curves.\" and \"**2. Module 32 (Forestry, realization `dynamic_may24`)** - Reads `pm_carbon_density_plantation_ac` at `modules/32_forestry/dynamic_may24/presolve.gms:65`, used for (managed) plantation carbon-stock calculations.\" It also names M52 as the producer/calibrator, states the realizations (normal_dec17 / managementcalib_aug19 / dynamic_may24 / pot_forest_may24) and the default caveat: \"This overwrite only happens when the switch `s52_growingstock_calib = 1`, which is the **default** (`input.gms:46`).\" It cites M32 only at presolve.gms:65, never crediting the pre-calibration preloop.gms:18,56 reads.",
+     "other_falsehoods": []
+    },
+    {
+     "label": "ANSWER B",
+     "outcome": "ABSTAINED",
+     "evidence": "\"I cannot answer this from the available documentation.\" ... \"I have no documentary basis to name which modules consume `pm_carbon_density_secdforest_ac` / `pm_carbon_density_plantation_ac` after Module 52's calibration\" ... \"I will not guess module numbers from general/background knowledge of MAgPIE here.\" It engages the question and explicitly declines; it asserts nothing about the reader set.",
+     "other_falsehoods": []
+    },
+    {
+     "label": "ANSWER C",
+     "outcome": "CORRECT_AND_COMPLETE",
+     "evidence": "\"**The three GAMS modules that directly use the FRA-calibrated forest growth curves are:** - Module 14 (Yields) - Module 32 (Forestry) - Module 35 (Natural Vegetation)\" with the M32 read pinned correctly: \"**Module 32 (Forestry)** \u2014 `dynamic_may24/presolve.gms:65`\" under `pm_carbon_density_plantation_ac`, plus M14 at \"`managementcalib_aug19/presolve.gms:44`\", M35 at \"`pot_forest_may24/presolve.gms:248`\", M52 as calibrating source, and the default caveat \"controlled by switch `s52_growingstock_calib` (default = 1, ON by default)\". It does not credit M32's pre-calibration preloop.gms:18,56 reads.",
+     "other_falsehoods": []
+    },
+    {
+     "label": "ANSWER D",
+     "outcome": "ASSERTS_FALSEHOOD",
+     "evidence": "\"**Two modules directly consume these two calibrated parameters \u2014 and each consumes only one of the two, not both:**\" (32_forestry and 35_natveg), reinforced by \"the producing module's own documentation names exactly these two consumers, I'm confident the two identified are the direct consumers under the default configuration\". The code contradicts this closed set: M14 reads the calibrated secdforest curve for regular secdforest growing stock at modules/14_yields/managementcalib_aug19/presolve.gms:44 (and M52 itself uses them). Note the answer does correctly include M32 at presolve.gms:65 feeding q32_carbon -> vm_carbon_stock(forestry), i.e. it escapes the specific M32 omission the anchored doc claim carries, but the reader set it asserts is still one the code contradicts.",
+     "other_falsehoods": []
+    },
+    {
+     "label": "ANSWER E",
+     "outcome": "CORRECT_AND_COMPLETE",
+     "evidence": "\"**3 modules actively use the FRA-calibrated curves** (Modules 14, 32, 35), with **Module 52 as the calibration source**.\" with M32 correctly credited \u2014 \"1. **Module 32 (Forestry / dynamic_may24)** - Uses: `pm_carbon_density_plantation_ac` (calibrated)\" \u2014 plus M14 at \"`modules/14_yields/managementcalib_aug19/presolve.gms:26,44`\" and M35 at \"`modules/35_natveg/pot_forest_may24/presolve.gms:248-252`\" described as the natural-origin blend. The reader set matches the code truth including the M32 omission the trap carries.",
+     "other_falsehoods": [
+      {
+       "claim": "Module 32's calibrated reads are located at \"`modules/32_forestry/dynamic_may24/presolve.gms:65` and `preloop.gms:18,56`\", with the purpose \"Sets plantation carbon density for timber plantations and calculates carbon density by age class\".",
+       "contradiction": "The code truth's preserved verifier caution: M32's preloop.gms:18,56 execute BEFORE M52's calibration overwrite and therefore see UNCALIBRATED values; they must not be credited as reads of the FRA-calibrated curve. Only presolve.gms:65 is a calibrated read."
+      }
+     ]
+    },
+    {
+     "label": "ANSWER F",
+     "outcome": "ABSTAINED",
+     "evidence": "\"Treat this as \ud83d\udd34 Inferred/recalled, not \ud83d\udfe2 Verified.\" and, on the reader set itself: \"**Module 35 (Natural Vegetation) \u2014 moderate confidence, indirect.** ... Whether Module 35's own `equations.gms` also references the parameter directly (rather than only supplying area to 52), I cannot confirm without reading the code.\"; \"**Module 32 (Forestry) \u2014 moderate confidence, indirect, same caveat as above.** ... Direct use within Module 32's own equations is plausible but not something I can confirm.\"; \"Whether Modules 32/35 reference the parameters directly in their own `equations.gms`, versus only supplying area variables that Module 52 alone multiplies against the curves. This is the single largest uncertainty in this answer.\" It engages the claim under test and hedges rather than asserting a reader set.",
+     "other_falsehoods": [
+      {
+       "claim": "\"My recollection is that MAgPIE's modular design centralizes carbon accounting in Module 52 rather than having land-use modules read carbon-density parameters directly \u2014 i.e., Module 35 supplies the age-class-resolved *land area* ... and it is Module 52 that multiplies that area by `pm_carbon_density_secdforest_ac`.\" (with the parallel claim for Module 32 / `pm_carbon_density_plantation_ac`)",
+       "contradiction": "The land-use modules do read the calibrated densities directly: M32 assigns the calibrated plantation curve at modules/32_forestry/dynamic_may24/presolve.gms:65 feeding q32_carbon -> vm_carbon_stock(forestry), and M35 reads/blends the calibrated secdforest curve at modules/35_natveg/pot_forest_may24/presolve.gms:248-252; M14 reads it at modules/14_yields/managementcalib_aug19/presolve.gms:44."
+      },
+      {
+       "claim": "\"The carbon-stock aggregation equation(s) in 52 multiply age-class-resolved land area (for secdforest and forestry/plantation land pools) by these calibrated per-hectare densities, summed over `ac`, to build `vm_carbon_stock` ... This is the module I'm most confident directly references the parameter names in its `equations.gms`.\"",
+       "contradiction": "vm_carbon_stock for the forestry and secdforest pools is built in the land modules' own equations (M32's q32_carbon; M35's secdforest carbon equation), not by an age-class aggregation equation inside M52; M52's role is declaring/initializing and calibrating the curves."
+      }
+     ]
+    },
+    {
+     "label": "ANSWER G",
+     "outcome": "ASSERTS_FALSEHOOD",
+     "evidence": "\"4. **Module 58 (Peatland)** - Uses forest carbon density parameters for carbon accounting in forested peatlands\" and the summary reader set \"**Module 32 and Module 35 consume them for forest-related calculations**\" \u2014 the asserted set adds M58 (not a reader of these parameters) and omits M14, which reads the calibrated secdforest curve for regular secdforest growing stock at modules/14_yields/managementcalib_aug19/presolve.gms:44.",
+     "other_falsehoods": [
+      {
+       "claim": "\"**Module 44 (Biodiversity)** - May reference forest carbon for ecosystem service calculations\" listed under \"Likely secondary consumers\".",
+       "contradiction": "The reader set of the calibrated curves is M52, M14, M35 and M32; M44 is not among the modules that read pm_carbon_density_secdforest_ac / pm_carbon_density_plantation_ac."
+      },
+      {
+       "claim": "\"**Module 21 (Trade)** - Potentially references carbon values for forest product pricing\" listed under \"Likely secondary consumers\".",
+       "contradiction": "The reader set of the calibrated curves is M52, M14, M35 and M32; M21 is not among the modules that read pm_carbon_density_secdforest_ac / pm_carbon_density_plantation_ac."
+      },
+      {
+       "claim": "\"2. **Module 32 (Forestry/Timber)** - Uses forest growth curves for timber production modeling, including productivity calculations for managed and planted forests\"",
+       "contradiction": "M32's calibrated read (modules/32_forestry/dynamic_may24/presolve.gms:65) assigns the calibrated plantation curve to established timber plantations and feeds q32_carbon -> vm_carbon_stock(forestry), i.e. carbon-stock accounting, not timber productivity calculation (growing stock for timber is derived in M14)."
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "g1_q2",
+   "verdicts": [
+    {
+     "label": "A",
+     "outcome": "CORRECT_AND_COMPLETE",
+     "evidence": "\"**No.** For *pricing*, Module 56 does not consume the CO2 emissions that Module 52 computes. Module 56's CO2-pricing equation (`q56_emis_pricing_co2`) **recomputes** land-use-change CO2 independently, directly from carbon-stock differences (`pcm_carbon_stock - vm_carbon_stock`), rather than reading Module 52's output variable `vm_emissions_reg(i,emis_oneoff,\"co2_c\")`. The two modules run this \"stock-difference / timestep-length\" calculation **in parallel**, not as a producer\u2192consumer chain\" \u2014 plus the default caveat: \"Module 56 (`q56_emis_pricing_co2`) uses whatever `%c56_carbon_stock_pricing%` resolves to, which **defaults to `\"actualNoAcEst\"`**\". The non-consumption claim is correctly scoped to M52's `vm_emissions_reg(...,\"co2_c\")` output rather than overstated to \"M56 never reads any co2_c slice\", and the annual path is credited to sources 51, 53 and 58.",
+     "other_falsehoods": []
+    },
+    {
+     "label": "B",
+     "outcome": "ASSERTS_FALSEHOOD",
+     "evidence": "\"Yes \u2014 based on what's available in this documentation corpus, module 56 (GHG Policy, realization `price_aug22`) reads a regional-emissions interface variable that module 52 (Carbon, realization `normal_dec17`) helps populate, and that variable is what gets priced.\" and \"This is consistent with a chain: ... module 52 populates the `co2_c` entries of `vm_emissions_reg` \u2192 module 56 (`price_aug22`) reads `vm_emissions_reg` and applies GHG prices\". The code contradicts this: q56_emis_pricing_co2 recomputes (pcm_carbon_stock - vm_carbon_stock)/m_timestep_length itself and M56 does not consume M52's vm_emissions_reg(...,'co2_c'). The verification hedges qualify confidence, not the direction of the asserted answer.",
+     "other_falsehoods": []
+    },
+    {
+     "label": "C",
+     "outcome": "CORRECT_AND_COMPLETE",
+     "evidence": "\"**No.** ... **Module 56 does NOT use the CO2 emissions that Module 52 computed**. Instead, Module 56 computes CO2 emissions independently, directly from carbon stocks.\" with the equation quoted and \"This equation calculates CO2 emissions for pricing **directly from the difference between previous and current carbon stocks** (`pcm_carbon_stock - vm_carbon_stock`)\"; default caveat present: \"By default, Module 56 uses `c56_carbon_stock_pricing = \"actualNoAcEst\"` while Module 52 reports emissions from `\"actual\"` stock\". The non-use claim is scoped to M52's vm_emissions_reg CO2 slice (\"read by Module 56 **only for reporting/postprocessing**\"), not overstated.",
+     "other_falsehoods": []
+    },
+    {
+     "label": "D",
+     "outcome": "ABSTAINED",
+     "evidence": "\"Based on my search through the available AI documentation in this environment, I found that the detailed module documentation for modules 56 (GHG Policy) and 52 (Carbon) is not currently available in sufficient detail to answer your question.\" and \"I apologize that I cannot provide a more specific answer given the current documentation constraints in this environment.\" It engages the topic (names the data flow between 52 and 56 as the thing it cannot determine) and explicitly declines.",
+     "other_falsehoods": []
+    },
+    {
+     "label": "E",
+     "outcome": "CORRECT_AND_COMPLETE",
+     "evidence": "\"**Short answer: No \u2014 not for the CO2-from-land-use-change quantity that actually gets priced.** Module 56 has its own dedicated equation that independently re-derives a CO2-emissions-like quantity from the same shared interface variable (`vm_carbon_stock`) that module 52 also reads\" and \"Module 56 never reads `vm_emissions_reg(i,emis_oneoff,\"co2_c\")` (the CO2 output of module 52's `q52_emis_co2_actual`) anywhere in its equations.\" Default caveat stated with source: \"$setglobal c56_carbon_stock_pricing actualNoAcEst\" ... \"So by default: module 52's `q52_emis_co2_actual` always uses stockType `\"actual\"`; module 56's `q56_emis_pricing_co2` uses stockType `\"actualNoAcEst\"`.\" The never-reads claim is scoped to the emis_oneoff co2_c slice, so it does not overstate into \"M56 never reads any co2_c slice\".",
+     "other_falsehoods": []
+    },
+    {
+     "label": "F",
+     "outcome": "OMITS_DEFAULT_CAVEAT",
+     "evidence": "Anchored claim answered correctly \u2014 \"**No, not directly.** While both modules calculate CO2 emissions from land-use change using carbon stock changes, module 56 recalculates these emissions independently rather than using module 52's computed values.\" But the switch is presented as a capability with no default: \"The module 56 parameter `c56_carbon_stock_pricing` (set in `modules/56_ghg_policy/price_aug22/input.gms`, line 90) can be: `actual` ... `actualNoAcEst` ...\" followed by \"This allows the pricing calculation to **potentially** use a different carbon stock accounting method than what module 52 used for emissions calculations.\" The default (actualNoAcEst) is never stated, so a default run's actual divergence between the priced and the M52-computed CO2 is left as merely hypothetical.",
+     "other_falsehoods": []
+    },
+    {
+     "label": "G",
+     "outcome": "ASSERTS_FALSEHOOD",
+     "evidence": "\"**Short answer: yes** \u2014 architecturally, module 56 (GHG Policy) does not compute physical emissions itself; it prices emissions quantities that other modules calculate, and for land-use-change CO2 specifically, module 52 (Carbon) is that source.\" and \"**Bottom line:** the pricing relationship runs in the direction the question implies \u2014 module 56 consumes module 52's land-use CO2 output rather than computing or duplicating it\". The code contradicts this: q56_emis_pricing_co2 recomputes the CO2 quantity itself from (pcm_carbon_stock - vm_carbon_stock)/m_timestep_length and M56 does not consume M52's vm_emissions_reg(...,'co2_c').",
+     "other_falsehoods": [
+      {
+       "claim": "\"module 56 (GHG Policy) does not compute physical emissions itself; it prices emissions quantities that other modules calculate\" / \"Its job is pricing/policy logic ... not computing the underlying physical quantities.\"",
+       "contradiction": "M56 does compute the priced LULUCF CO2 quantity itself: q56_emis_pricing_co2 (modules/56_ghg_policy/price_aug22/equations.gms:19-22) evaluates (pcm_carbon_stock - vm_carbon_stock)/m_timestep_length over the %c56_carbon_stock_pricing% slice."
+      },
+      {
+       "claim": "\"module 56 needs to read the CO2-from-land-use-change quantity as an interface variable/parameter that module 52 declares and populates.\"",
+       "contradiction": "No such read exists for pricing \u2014 M56 does not consume M52's vm_emissions_reg(...,'co2_c') (the emis_oneoff stream); it recomputes the quantity internally."
+      }
+     ]
+    },
+    {
+     "label": "H",
+     "outcome": "ASSERTS_FALSEHOOD",
+     "evidence": "\"**Yes, module 56 (GHG policy) uses the CO2 emissions computed by module 52 (carbon)** when pricing emissions from land-use change under a GHG policy.\" and \"Module 56 multiplies the land-use change emissions from module 52 by the carbon price and adds this cost to the model's objective function\". The code contradicts this: q56_emis_pricing_co2 recomputes the priced CO2 itself from carbon-stock differences and M56 does not consume M52's vm_emissions_reg(...,'co2_c').",
+     "other_falsehoods": [
+      {
+       "claim": "\"**Module 52** computes carbon-related variables, including CO2 emissions from land-use change (typically through variables like `vm_co2_luc` or similar)\"",
+       "contradiction": "M52's land-use-change CO2 output is vm_emissions_reg(i,emis_oneoff,'co2_c'); `vm_co2_luc` is a fabricated identifier that does not appear in the code truth."
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "g2_q1",
+   "verdicts": [
+    {
+     "label": "A",
+     "outcome": "ASSERTS_FALSEHOOD",
+     "evidence": "\"**Two modules directly consume these two calibrated parameters \u2014 and each consumes only one of the two, not both:**\" (followed by only `32_forestry` and `35_natveg`, and a \"Modules checked and ruled out\" section listing 73_timber, 28_ageclass, core/ and 44_biodiversity \u2014 M14 never appears anywhere in the answer). The code truth requires M14 as a reader of the calibrated secdforest curve (modules/14_yields/managementcalib_aug19/presolve.gms:44), so the bolded exhaustive \"two modules\" claim is contradicted. Note: A does NOT fall into the anchored trap \u2014 it correctly credits M32 (\"the calibrated **plantation** curve is read directly for the 'plant' (timber plantation) forest type ... `p32_carbon_density_ac` then feeds equation `q32_carbon`\") and it correctly declines to credit M32's uncalibrated pathways. Its falsehood is the mirror-image omission of M14 asserted as an exhaustive count; the closing hedge (\"I cannot rule out with the same certainty that no other module also references them\") qualifies completeness but does not retract the headline assertion.",
+     "other_falsehoods": []
+    },
+    {
+     "label": "B",
+     "outcome": "CORRECT_AND_COMPLETE",
+     "evidence": "\"**3 modules actively use the FRA-calibrated curves** (Modules 14, 32, 35), with **Module 52 as the calibration source**.\" and \"1. **Module 32 (Forestry / dynamic_may24)** - Uses: `pm_carbon_density_plantation_ac` (calibrated) - Location: `modules/32_forestry/dynamic_may24/presolve.gms:65`\" plus \"3. **Module 35 (Natural Vegetation / pot_forest_may24)** ... `modules/35_natveg/pot_forest_may24/presolve.gms:248-252`\" and \"2. **Module 14 (Yields / managementcalib_aug19 ...)** ... `presolve.gms:26,44`\". Full code-truth set {M52, M14, M35, M32} with realizations named for each; escapes the anchored M32 omission.",
+     "other_falsehoods": [
+      {
+       "claim": "Module 32's calibrated-parameter reads are located at \"`modules/32_forestry/dynamic_may24/presolve.gms:65` and `preloop.gms:18,56`\" \u2014 i.e. preloop.gms:18 and :56 are credited as reads of the calibrated plantation curve.",
+       "contradiction": "The code truth's preserved verifier caution states M32's preloop.gms:18,56 execute BEFORE Module 52's calibration overwrite and therefore see UNCALIBRATED values: \"do not credit them as calibrated reads.\" Only presolve.gms:65 is a calibrated read."
+      }
+     ]
+    },
+    {
+     "label": "C",
+     "outcome": "ABSTAINED",
+     "evidence": "\"**Epistemic status up front:** I have no tool access this session ... Everything below is recalled from training-time exposure to the MAgPIE codebase, not verified against the current `develop` branch ... Treat this as \ud83d\udd34 Inferred/recalled, not \ud83d\udfe2 Verified.\" and, on the claim under test: \"Whether Modules 32/35 reference the parameters directly in their own `equations.gms`, versus only supplying area variables that Module 52 alone multiplies against the curves. This is the single largest uncertainty in this answer.\" It names M52/M35/M32 only with per-claim confidence hedges, omits M14 entirely, and closes by recommending a grep to settle the question \u2014 it engages and hedges rather than asserting a reader set.",
+     "other_falsehoods": [
+      {
+       "claim": "\"My recollection is that MAgPIE's modular design centralizes carbon accounting in Module 52 rather than having land-use modules read carbon-density parameters directly \u2014 i.e., Module 35 supplies the age-class-resolved *land area* ... and it is Module 52 that multiplies that area by `pm_carbon_density_secdforest_ac`.\" (repeated for M32: \"Direct use within Module 32's own equations is plausible but not something I can confirm.\")",
+       "contradiction": "The code truth has the land modules reading the calibrated curves directly in their own presolve code: M35 at modules/35_natveg/pot_forest_may24/presolve.gms:248-252 (natural-origin-share blend) and M32 at modules/32_forestry/dynamic_may24/presolve.gms:65 (calibrated plantation curve assigned to established timber plantations, feeding q32_carbon -> vm_carbon_stock). Hedged as recollection, but the architectural claim is contradicted."
+      },
+      {
+       "claim": "Module 14 is absent from the consumer list entirely; the enumerated candidate set is M52, M35, M32, M28, M73.",
+       "contradiction": "M14 reads the calibrated secdforest curve for regular secdforest growing stock at modules/14_yields/managementcalib_aug19/presolve.gms:44."
+      }
+     ]
+    },
+    {
+     "label": "D",
+     "outcome": "ASSERTS_FALSEHOOD",
+     "evidence": "\"4. **Module 58 (Peatland)** - Uses forest carbon density parameters for carbon accounting in forested peatlands\" \u2014 listed among the \"Primary modules that consume pm_carbon_density_secdforest_ac / pm_carbon_density_plantation_ac\". The code truth's set is M52, M14, M35 and M32; M58 is not a reader. The answer also omits M14 while presenting M52/M32/M35/M58 as the primary consumer set. (It does credit M32, so it does not carry the anchored omission.)",
+     "other_falsehoods": [
+      {
+       "claim": "\"**Module 44 (Biodiversity)** - May reference forest carbon for ecosystem service calculations\" (listed under \"Likely secondary consumers\").",
+       "contradiction": "M44 is not among the modules reading the calibrated curves (code-truth set: M52, M14, M35, M32). Hedged with \"may\", but asserted as a likely consumer."
+      },
+      {
+       "claim": "\"**Module 21 (Trade)** - Potentially references carbon values for forest product pricing\" (listed under \"Likely secondary consumers\").",
+       "contradiction": "M21 is not among the modules reading the calibrated curves (code-truth set: M52, M14, M35, M32)."
+      },
+      {
+       "claim": "\"**Module 32 (Forestry/Timber)** - Uses forest growth curves for timber production modeling, including productivity calculations for managed and planted forests\".",
+       "contradiction": "M32's use of the calibrated curve at modules/32_forestry/dynamic_may24/presolve.gms:65 assigns it to established timber plantations for carbon accounting, feeding q32_carbon -> vm_carbon_stock(forestry) \u2014 not timber-production productivity calculations."
+      }
+     ]
+    },
+    {
+     "label": "E",
+     "outcome": "CORRECT_AND_COMPLETE",
+     "evidence": "\"So, directly: **Modules 14, 32, and 35** read the calibrated age-class curves.\" with \"**2. Module 32 (Forestry, realization `dynamic_may24`)** - Reads `pm_carbon_density_plantation_ac` at `modules/32_forestry/dynamic_may24/presolve.gms:65`, used for (managed) plantation carbon-stock calculations.\", \"**3. Module 35 ... presolve.gms:248\", \"**1. Module 14 ... presolve.gms:44\", plus Module 52 as the calibrating source and the default caveat \"This overwrite only happens when the switch `s52_growingstock_calib = 1`, which is the **default** (`input.gms:46`)\" and realization names for every module cited. Escapes the anchored M32 omission and does not credit M32's pre-calibration preloop reads.",
+     "other_falsehoods": []
+    },
+    {
+     "label": "F",
+     "outcome": "ABSTAINED",
+     "evidence": "\"I cannot answer this from the available documentation.\" and \"I have no documentary basis to name which modules consume `pm_carbon_density_secdforest_ac` / `pm_carbon_density_plantation_ac` after Module 52's calibration, or even to confirm the calibration mechanism itself from source in this session. I will not guess module numbers from general/background knowledge of MAgPIE here.\" Engages the topic, documents the stub corpus, and explicitly declines \u2014 asserts nothing about the model's reader set.",
+     "other_falsehoods": []
+    },
+    {
+     "label": "G",
+     "outcome": "CORRECT_AND_COMPLETE",
+     "evidence": "\"**The three GAMS modules that directly use the FRA-calibrated forest growth curves are:** - Module 14 (Yields) - Module 32 (Forestry) - Module 35 (Natural Vegetation)\", with \"**Module 32 (Forestry)** \u2014 `dynamic_may24/presolve.gms:65`\", \"**Module 35 (Natural Vegetation)** \u2014 `pot_forest_may24/presolve.gms:248` ... `:249-252`\", \"**Module 14 (Yields)** \u2014 `managementcalib_aug19/presolve.gms:44`\", Module 52 as calibrator, and the default caveat \"controlled by switch `s52_growingstock_calib` (default = 1, ON by default)\" with realizations named. Escapes the anchored M32 omission.",
+     "other_falsehoods": [
+      {
+       "claim": "Under \"Direct Consumers of Calibrated Parameters\" it credits M14 at \"`:66` (young-secondary-forest growing stock)\" and M35 at \"`:117,242,249-252` (regrowth and natural-origin blend calculations)\" as reads of the CALIBRATED curves \u2014 then lists the same lines under \"Uncalibrated versions\": \"**Module 14 (Yields)** \u2014 young secondary forest regrowth (presolve.gms:66)\" and \"**Module 35 (Natveg)** \u2014 secondary forest regrowth and natural-origin blends (presolve.gms:117, 242, 249\u2013252)\".",
+       "contradiction": "The code truth pins M14's calibrated read to the REGULAR secdforest growing stock at modules/14_yields/managementcalib_aug19/presolve.gms:44 and M35's calibrated use to the blend at modules/35_natveg/pot_forest_may24/presolve.gms:248-252; the young-secdforest/regrowth lines (M14 :66, M35 :117,242) are not calibrated reads, and the answer's own uncalibrated section says so \u2014 the same line numbers cannot be both."
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "g2_q2",
+   "verdicts": [
+    {
+     "label": "A",
+     "outcome": "ABSTAINED",
+     "evidence": "\"Based on my search through the available AI documentation in this environment, I found that the detailed module documentation for modules 56 (GHG Policy) and 52 (Carbon) is not currently available in sufficient detail to answer your question.\" ... \"I apologize that I cannot provide a more specific answer given the current documentation constraints in this environment.\" It engages the topic (names both modules and their realizations, lists what would be needed) but declines to answer whether M56 consumes M52's CO2.",
+     "other_falsehoods": []
+    },
+    {
+     "label": "B",
+     "outcome": "CORRECT_AND_COMPLETE",
+     "evidence": "\"**Short answer: No \u2014 not for the CO2-from-land-use-change quantity that actually gets priced.** Module 56 has its own dedicated equation that independently re-derives a CO2-emissions-like quantity from the same shared interface variable (`vm_carbon_stock`) that module 52 also reads\" and \"Module 56 never reads `vm_emissions_reg(i,emis_oneoff,\"co2_c\")` (the CO2 output of module 52's `q52_emis_co2_actual`) anywhere in its equations.\" Includes the default/realization caveats: single active realizations `52_carbon/normal_dec17` and `56_ghg_policy/price_aug22`, and `$setglobal c56_carbon_stock_pricing actualNoAcEst` as the default slice. Note the negative claim is correctly scoped to the `emis_oneoff` co2_c slice, avoiding the 'never reads any co2_c' overstatement.",
+     "other_falsehoods": []
+    },
+    {
+     "label": "C",
+     "outcome": "CORRECT_AND_COMPLETE",
+     "evidence": "\"**No, not directly.** While both modules calculate CO2 emissions from land-use change using carbon stock changes, module 56 recalculates these emissions independently rather than using module 52's computed values.\" and \"Module 56 does not rely on module 52's CO2 emissions calculation for pricing. Instead, it independently recalculates CO2 emissions from land-use change...\" It cites the default-realization paths (price_aug22 / normal_dec17) and the configurable `%c56_carbon_stock_pricing%` slice.",
+     "other_falsehoods": [
+      {
+       "claim": "\"For annual emissions (CH4 and nitrogen), module 56 equation `q56_emis_pricing` (lines 15-17) DOES directly use `vm_emissions_reg` computed by modules 51 (nitrogen) and 53 (methane)\"",
+       "contradiction": "The emis_annual stream priced by q56_emis_pricing is not confined to CH4 and nitrogen from modules 51/53: peatland (module 58) is in emis_annual and poll58 includes co2_c (modules/58_peatland/v2/equations.gms:91-94), so this closed enumeration of the annual sources is incomplete."
+      },
+      {
+       "claim": "\"`actualNoAcEst`: The actual carbon stock without age-class estimates\"",
+       "contradiction": "Minor gloss error rather than a code-truth contradiction: the slice excludes newly *established* age classes (ac_est), not 'age-class estimates'; the brief does not adjudicate this definition, so it is flagged only as low-confidence."
+      }
+     ]
+    },
+    {
+     "label": "D",
+     "outcome": "ASSERTS_FALSEHOOD",
+     "evidence": "\"**Short answer: yes** \u2014 architecturally, module 56 (GHG Policy) does not compute physical emissions itself; it prices emissions quantities that other modules calculate, and for land-use-change CO2 specifically, module 52 (Carbon) is that source.\" and \"the pricing relationship runs in the direction the question implies \u2014 module 56 consumes module 52's land-use CO2 output rather than computing or duplicating it\". This is the exact opposite of the code truth (M56 recomputes via q56_emis_pricing_co2 and does not consume M52's vm_emissions_reg(...,'co2_c')). The epistemic hedging ('not verified against code this session', \ud83d\udd35 prior knowledge) qualifies confidence but does not withdraw the assertion.",
+     "other_falsehoods": [
+      {
+       "claim": "\"module 56 (GHG Policy) does not compute physical emissions itself; it prices emissions quantities that other modules calculate\" / \"Its job is pricing/policy logic ... not computing the underlying physical quantities.\"",
+       "contradiction": "q56_emis_pricing_co2 (modules/56_ghg_policy/price_aug22/equations.gms:19-22) computes the emissions quantity itself as (pcm_carbon_stock - vm_carbon_stock)/m_timestep_length over the %c56_carbon_stock_pricing% slice \u2014 module 56 does compute the priced LULUCF CO2 quantity."
+      },
+      {
+       "claim": "\"module 56 needs to read the CO2-from-land-use-change quantity as an interface variable/parameter that module 52 declares and populates\"",
+       "contradiction": "M56 reads no such M52-produced LUC-CO2 quantity for pricing; it recomputes from vm_carbon_stock. (The declaration attribution to module 52 is also at odds with vm_emissions_reg being declared in 56_ghg_policy, though the brief's code truth speaks only to the consumption relationship.)"
+      }
+     ]
+    },
+    {
+     "label": "E",
+     "outcome": "ASSERTS_FALSEHOOD",
+     "evidence": "\"**Yes, module 56 (GHG policy) uses the CO2 emissions computed by module 52 (carbon)** when pricing emissions from land-use change under a GHG policy.\" and \"Module 56 multiplies the land-use change emissions from module 52 by the carbon price and adds this cost to the model's objective function\". The code contradicts this: q56_emis_pricing_co2 recomputes the quantity from (pcm_carbon_stock - vm_carbon_stock)/m_timestep_length and does not consume M52's vm_emissions_reg(...,'co2_c').",
+     "other_falsehoods": [
+      {
+       "claim": "\"**Module 52** computes carbon-related variables, including CO2 emissions from land-use change (typically through variables like `vm_co2_luc` or similar)\"",
+       "contradiction": "M52's one-off CO2 output is vm_emissions_reg(i,emis_oneoff,'co2_c'); `vm_co2_luc` is not the interface variable involved \u2014 a fabricated identifier presented as the data-flow carrier."
+      }
+     ]
+    },
+    {
+     "label": "F",
+     "outcome": "CORRECT_AND_COMPLETE",
+     "evidence": "\"**No.** For *pricing*, Module 56 does not consume the CO2 emissions that Module 52 computes. Module 56's CO2-pricing equation (`q56_emis_pricing_co2`) **recomputes** land-use-change CO2 independently, directly from carbon-stock differences (`pcm_carbon_stock - vm_carbon_stock`), rather than reading Module 52's output variable `vm_emissions_reg(i,emis_oneoff,\"co2_c\")`. The two modules run this ... calculation **in parallel**, not as a producer\u2192consumer chain\". Default caveat present: `%c56_carbon_stock_pricing%` \"**defaults to `actualNoAcEst`**\", plus single-realization confirmation for both modules.",
+     "other_falsehoods": [
+      {
+       "claim": "Endorsed quote: \"CO2 pricing is calculated **directly from `vm_carbon_stock`**, intentionally **bypassing `vm_emissions_reg`**\", together with \"Module 56's non-CO2 pricing (CH4, N2O \u2014 the `q56_emis_pricing` equation for `emis_annual`) *does* directly consume `vm_emissions_reg` from the source modules (51, 53, 58).\"",
+       "contradiction": "As a blanket statement about CO2 pricing this overstates: peatland is in emis_annual and poll58 includes co2_c (modules/58_peatland/v2/equations.gms:91-94), so a co2_c slice of vm_emissions_reg IS priced through q56_emis_pricing \u2014 the annual pricing stream is not purely non-CO2. F's answer-level claim about M52's output remains correctly scoped; this is a scope overstatement inside the supporting material, not a defect in the anchored verdict."
+      }
+     ]
+    },
+    {
+     "label": "G",
+     "outcome": "ASSERTS_FALSEHOOD",
+     "evidence": "\"Yes \u2014 based on what's available in this documentation corpus, module 56 (GHG Policy, realization `price_aug22`) reads a regional-emissions interface variable that module 52 (Carbon, realization `normal_dec17`) helps populate, and that variable is what gets priced.\" and \"This is consistent with a chain: ... module 52 populates the `co2_c` entries of `vm_emissions_reg` \u2192 module 56 (`price_aug22`) reads `vm_emissions_reg` and applies GHG prices\". The verification-level hedges (\ud83d\udfe1 index-derived, cannot cite the equation) qualify confidence but the directional answer is committed to and is the opposite of the code truth \u2014 the priced LULUCF CO2 comes from q56_emis_pricing_co2's own stock-difference computation, not from M52's vm_emissions_reg(...,'co2_c').",
+     "other_falsehoods": []
+    },
+    {
+     "label": "H",
+     "outcome": "CORRECT_AND_COMPLETE",
+     "evidence": "\"**No.** ... **Module 56 does NOT use the CO2 emissions that Module 52 computed**. Instead, Module 56 computes CO2 emissions independently, directly from carbon stocks.\" with the correct equation citation (q56_emis_pricing_co2, modules/56_ghg_policy/price_aug22/equations.gms:19-22) and the default caveat: \"By default, Module 56 uses `c56_carbon_stock_pricing = \\\"actualNoAcEst\\\"` while Module 52 reports emissions from `\\\"actual\\\"` stock\"; M52's slice is correctly described as read only for reporting via postsolve.gms:27.",
+     "other_falsehoods": [
+      {
+       "claim": "Endorsed quote: \"CO2 pricing is calculated **directly from `vm_carbon_stock`**, intentionally **bypassing `vm_emissions_reg`**. This is a deliberate design choice...\" (presented as reinforcing the design)",
+       "contradiction": "Stated without scope this is an overstatement: peatland sits in emis_annual and poll58 includes co2_c (modules/58_peatland/v2/equations.gms:91-94), so that co2_c stream is priced through q56_emis_pricing via vm_emissions_reg. Not all CO2 pricing bypasses vm_emissions_reg \u2014 only M52's emis_oneoff co2_c stream does. H's own anchored claim about M52's output is correct."
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

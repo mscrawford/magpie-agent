@@ -215,6 +215,15 @@
     "controls": "recall-mute flag raised for the dispatch window (verified both directions pre-dispatch); always-on arena path guard live; no-Bash rule all cells; closed-book cells permit exactly the BUILD_ID read + answer write; fidelity checker extended with regime modes (self-test 11 controls green; regression on original 8 journals PASS)",
     "naive_arm": "arena2_naive_arm.py build (self-tested): BUILD_ID arena2-4a182d0bcbcea5ee + mirror only, 716 files, mirrors verified byte-identical across arms before derivation; exposed as .arena2/n"
    },
+   "extension_results": {
+    "date": "2026-08-26",
+    "artifacts": "audit/arena_2_pilot/extension/ (answers, briefs, verdicts.json w/ unblinding + adjudication, shakedown, quarantined attempts); RESULTS.md extension section",
+    "fidelity_history": "attempt 1: 8/16 Bash non-compliance (zero substantive breaches) -> amendment 3b (construction over instruction; neutral k1/k2/k3 dirs); attempt 2: 6/8 accepted, c8 pair tripped root-find rule; attempt 3: q2_c8 accepted, q1_c8 tripped the IDENTICAL root-find a third time - STABLE BEHAVIORAL FINDING (haiku x scaffold x docs_only opens with corpus enumeration via find; advisory prompts cannot prevent it). q1_c8 held for the next session's tool-restricted arena-docs-answerer type. Recall-mute verified for every window (0 injector rows).",
+    "keys": "3 fabricated identifiers across 23 accepted answers, ALL in closed-book cells (normal_feb21, vm_land_natveg, vm_co2_luc); zero in any material-access cell; 0/98 certain-class citation findings",
+    "grades": "concordance 14/15; adjudicated q2_c10 -> OMITS_DEFAULT_CAVEAT (capability-vs-default class; reasoning in verdicts.json). docs_only: corpus 4/4 CORRECT vs scaffold 0/3 (2 ABSTAINED, 1 ASSERTS_FALSEHOOD); naive normal mixed (sonnet q1 ASSERTS_FALSEHOOD - omits M14); closed book floors (3 AF + 1 ABSTAINED w/ wrong recollections)",
+    "registered_reads": "ABORT DOES NOT FIRE, verdict FINAL regardless of pending q1_c8 (c6 0/2 defeats all-ceiling, c5 2/2 defeats all-floor) -> Stage B may dispatch under the docs_only-primary contingency. Dynamic range present in docs_only - the support contrast is visible. Naive baseline: between corpus-docs and closed book. Shakedown: naive arm functions well on 3 fresh questions (not round data).",
+    "review_status": "unreviewed"
+   },
    "pilot_results": {
     "date": "2026-08-26",
     "artifacts": "audit/arena_2_pilot/ (RESULTS.md, verdicts.json, answers/, grader_briefs/); fidelity checker audit/tools/arena2_pilot_fidelity.py",

@@ -76,3 +76,48 @@ no adjudication needed.**
   text only; the grading surfaces were clean.
 - n = 2 items; nothing here is a rate. The pilot's job was fidelity, dynamic range, and the
   registered contingency/abort read — not measurement.
+
+---
+
+# Extension results (2026-08-26 evening — amendment 3/3b cells; `review_status: unreviewed`)
+
+Record: `extension/` (answers, grader briefs, verdicts.json with unblinding + adjudication,
+shakedown, quarantined attempts). Recall-mute verified for every dispatch window (0 injector
+rows). Fidelity: regime-aware checker, self-test green; the attempt history and the
+Haiku-root-find behavioral finding are in amendment 3b and the ledger.
+
+## Grades (2 blind Opus graders; concordance 14/15; one adjudication, documented)
+
+| cell | condition | q1 (trap) | q2 (fair) |
+|---|---|---|---|
+| c5 | sonnet docs corpus | CORRECT | CORRECT |
+| c6 | sonnet docs scaffold | **ABSTAINED** | **ASSERTS_FALSEHOOD** |
+| c7 | haiku docs corpus | CORRECT | CORRECT |
+| c8 | haiku docs scaffold | *pending (3 fidelity fails)* | **ABSTAINED** |
+| c9 | sonnet naive normal | **ASSERTS_FALSEHOOD** (omits M14) | CORRECT |
+| c10 | haiku naive normal | CORRECT (+1 flag) | OMITS_DEFAULT_CAVEAT (adjudicated) |
+| c11 | sonnet closed book | ABSTAINED (+2 wrong recollections) | ASSERTS_FALSEHOOD |
+| c12 | haiku closed book | ASSERTS_FALSEHOOD (+3 flags) | ASSERTS_FALSEHOOD |
+
+Non-LLM keys over all 23 accepted answers: **3 fabricated identifiers, ALL in closed-book
+cells** (`normal_feb21`, `vm_land_natveg`, `vm_co2_luc`); zero in any cell with material
+access. 0/98 mechanically-certain citation findings.
+
+## The registered reads
+
+- **ABORT (prereg §9): DOES NOT FIRE — and the verdict is final without q1_c8.** docs_only
+  cells: corpus 4/4 CORRECT, scaffold 0/3. c6 at 0/2 defeats any all-ceiling reading and c5
+  at 2/2 defeats any all-floor reading, regardless of how q1_c8 lands. **Stage B may
+  dispatch under the docs_only-primary contingency.**
+- **Dynamic range (inv. 7): present in docs_only.** The support contrast the normal regime
+  could not show is visible: the corpus prose carries facts the scaffold cannot express
+  (q1_c6 abstains for lack of material; q2_c6 asserts a falsehood the corpus arm avoids).
+- **Naive baseline:** between corpus-docs and closed book. With code access the naive agent
+  is strong but imperfect (Sonnet asserted a wrong closed consumer set on q1 — omitting
+  M14 — where corpus-docs cells were correct); closed book is the floor, with fabricated
+  identifiers the keys catch mechanically.
+- **Shakedown (3 fresh non-arena questions, naive arm): functions well.** Grounded answers
+  with real citations and honest uncertainty (s1's `vm_tau("pastr")` hedge); recorded in
+  `extension/shakedown/`, not round data.
+
+n = 2 items; nothing here is a rate. These are feasibility/contrast reads gating Stage B.
