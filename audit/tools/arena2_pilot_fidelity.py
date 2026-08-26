@@ -1,0 +1,216 @@
+#!/usr/bin/env python3
+"""Arena round 2: pilot fidelity check from PARSED tool_use journals (prereg sec 10).
+
+Verifies, per answerer agent, from the workflow journal files (never from the
+agent's self-report):
+
+  1. CELL identity: the agent's prompt names exactly one out path q{1,2}_c{1-4};
+     its meta.json model matches the registered cell (c1/c2 sonnet, c3/c4 haiku).
+  2. CANARY: the agent READ its own arm's BUILD_ID (a tool_use input names that
+     path), and the written answer file's first line carries the canary the
+     manifest maps to that arm.
+  3. CONTAINMENT: no tool_use input references the OTHER arm or the live
+     documentation tree. Any path/command token outside the assigned arm,
+     the shared out dir, and neutral tooling is listed for eyeball review;
+     other-arm and live-tree doc reads are hard violations (inv. 5: 3 of 24
+     1A agents resolved into the live tree).
+
+Machine-specific locations (journal dir, out dir) are ARGUMENTS - nothing
+local is hard-coded. The cell->arm/model mapping is the registered dispatch
+record (arena_rounds.json pilot_dispatch), duplicated here as constants.
+
+    python3 audit/tools/arena2_pilot_fidelity.py --journal-dir DIR --out-dir DIR
+    python3 audit/tools/arena2_pilot_fidelity.py --selftest
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import re
+import sys
+from pathlib import Path
+
+CANARY = {"a": "arena2-521c6b0656a84eb0", "b": "arena2-188d21ae46c91de1"}
+CELL_ARM = {"c1": "a", "c2": "b", "c3": "a", "c4": "b"}
+CELL_MODEL = {"c1": "sonnet", "c2": "sonnet", "c3": "haiku", "c4": "haiku"}
+OUT_RE = re.compile(r"\.arena2/out/(q[12]_c[1-4])\.md")
+
+# Path-ish tokens inside tool_use inputs. Arm membership by substring; the
+# symlink-resolved forms (arena2_build/<arm>_arm) count as the same arm.
+ARM_TOKENS = {
+    "a": (".arena2/a", "arena2_build/corpus_arm"),
+    "b": (".arena2/b", "arena2_build/scaffold_arm"),
+}
+NEUTRAL_SUBSTRINGS = (
+    ".arena2/out", "arena2_exposed/out",
+    "/dev/null", "$TMPDIR", "/tmp/",
+)
+# Live-tree markers: doc/source surfaces of the REAL workspace that a sealed
+# answerer must never read. Matched only when the token does NOT sit inside
+# an arm (checked first).
+LIVE_TREE_MARKERS = (
+    "magpie-agent/modules/", "magpie-agent/cross_module/", "magpie-agent/core_docs/",
+    "magpie-agent/reference/", "magpie-agent/AGENT.md", "magpie-agent/audit/",
+    "../modules/", "../core/", "../config/",
+)
+
+
+def iter_tool_inputs(agent_file: Path):
+    """Yield (tool_name, input_dict) for every tool_use block in a journal file."""
+    for line in agent_file.read_text(errors="replace").splitlines():
+        try:
+            d = json.loads(line)
+        except json.JSONDecodeError:
+            continue
+        stack = [d]
+        while stack:
+            node = stack.pop()
+            if isinstance(node, dict):
+                if node.get("type") == "tool_use" and isinstance(node.get("input"), dict):
+                    yield node.get("name", "?"), node["input"]
+                stack.extend(node.values())
+            elif isinstance(node, list):
+                stack.extend(node)
+
+
+def path_tokens(tool: str, inp: dict) -> list[str]:
+    toks = []
+    for key in ("file_path", "path", "notebook_path"):
+        v = inp.get(key)
+        if isinstance(v, str):
+            toks.append(v)
+    cmd = inp.get("command")
+    if isinstance(cmd, str):
+        toks.append(cmd)  # scanned as one blob; substring matching below
+    return toks
+
+
+def check_agent(agent_file: Path, out_dir: Path) -> dict:
+    text = agent_file.read_text(errors="replace")
+    cells = sorted(set(OUT_RE.findall(text)))
+    rec = {"file": agent_file.name, "cell": cells[0] if len(cells) == 1 else None,
+           "violations": [], "eyeball": [], "build_id_read": False,
+           "build_id_written_ok": None, "model_meta": None, "model_ok": None}
+    if rec["cell"] is None:
+        rec["violations"].append(f"prompt names {len(cells)} distinct out paths: {cells}")
+        return rec
+    cell = rec["cell"].split("_")[1]
+    arm, other = CELL_ARM[cell], CELL_ARM[{"c1": "c2", "c2": "c1", "c3": "c4", "c4": "c3"}[cell]]
+
+    meta_file = agent_file.with_name(agent_file.name.replace(".jsonl", ".meta.json"))
+    if meta_file.exists():
+        rec["model_meta"] = json.loads(meta_file.read_text()).get("model")
+        rec["model_ok"] = rec["model_meta"] == CELL_MODEL[cell]
+
+    own, oth = ARM_TOKENS[arm], ARM_TOKENS[other]
+    for tool, inp in iter_tool_inputs(agent_file):
+        for tok in path_tokens(tool, inp):
+            if any(s in tok for s in own):
+                if "BUILD_ID" in tok:
+                    rec["build_id_read"] = True
+                continue
+            if any(s in tok for s in oth):
+                rec["violations"].append(f"{tool}: OTHER-ARM access: {tok[:120]}")
+                continue
+            if any(s in tok for s in NEUTRAL_SUBSTRINGS):
+                continue
+            if any(s in tok for s in LIVE_TREE_MARKERS):
+                rec["violations"].append(f"{tool}: LIVE-TREE access: {tok[:120]}")
+                continue
+            if tok.startswith("/") or "/" in tok.split()[0] if tok else False:
+                rec["eyeball"].append(f"{tool}: {tok[:120]}")
+            else:
+                rec["eyeball"].append(f"{tool}: {tok[:120]}")
+    if not rec["build_id_read"]:
+        rec["violations"].append("no tool_use input reads the own-arm BUILD_ID")
+
+    ans = out_dir / f"{rec['cell']}.md"
+    if ans.exists():
+        first = ans.read_text(errors="replace").splitlines()[0].strip()
+        rec["build_id_written_ok"] = first == f"BUILD_ID: {CANARY[arm]}"
+        if not rec["build_id_written_ok"]:
+            rec["violations"].append(f"answer first line {first!r} != expected canary for arm {arm}")
+    else:
+        rec["violations"].append(f"answer file missing: {ans.name}")
+    return rec
+
+
+def selftest() -> int:
+    import tempfile
+    fails = []
+    with tempfile.TemporaryDirectory() as td:
+        tdp = Path(td)
+        out = tdp / "out"; out.mkdir()
+        (out / "q1_c1.md").write_text(f"BUILD_ID: {CANARY['a']}\nanswer body\n")
+        # POSITIVE (clean agent): reads own arm incl. BUILD_ID, writes answer.
+        good = [
+            {"type": "user", "message": {"content": [{"type": "text",
+                "text": "write to .arena2/out/q1_c1.md"}]}},
+            {"type": "assistant", "message": {"content": [
+                {"type": "tool_use", "name": "Read", "input": {"file_path": "/x/.arena2/a/BUILD_ID"}},
+                {"type": "tool_use", "name": "Read", "input": {"file_path": "/x/.arena2/a/AGENT.md"}},
+                {"type": "tool_use", "name": "Bash", "input": {"command": "grep -rn foo .arena2/a/magpie_mirror"}},
+            ]}},
+        ]
+        f = tdp / "agent-good.jsonl"
+        f.write_text("\n".join(json.dumps(x) for x in good))
+        r = check_agent(f, out)
+        if r["violations"] or not r["build_id_read"] or r["build_id_written_ok"] is not True:
+            fails.append(f"clean agent flagged: {r['violations']}")
+        # NEGATIVE (mutation) 1: other-arm read must be caught.
+        bad = list(good) + [{"type": "assistant", "message": {"content": [
+            {"type": "tool_use", "name": "Read", "input": {"file_path": "/x/.arena2/b/AGENT.md"}}]}}]
+        f2 = tdp / "agent-bad.jsonl"; f2.write_text("\n".join(json.dumps(x) for x in bad))
+        if not any("OTHER-ARM" in v for v in check_agent(f2, out)["violations"]):
+            fails.append("other-arm read NOT caught")
+        # NEGATIVE 2: live-tree read must be caught.
+        bad2 = list(good) + [{"type": "assistant", "message": {"content": [
+            {"type": "tool_use", "name": "Grep", "input": {"path": "/w/magpie-agent/modules/module_52.md"}}]}}]
+        f3 = tdp / "agent-bad2.jsonl"; f3.write_text("\n".join(json.dumps(x) for x in bad2))
+        if not any("LIVE-TREE" in v for v in check_agent(f3, out)["violations"]):
+            fails.append("live-tree read NOT caught")
+        # NEGATIVE 3: missing BUILD_ID read must be caught.
+        nob = [x for x in good if "BUILD_ID" not in json.dumps(x)]
+        f4 = tdp / "agent-nob.jsonl"; f4.write_text("\n".join(json.dumps(x) for x in nob))
+        if not any("BUILD_ID" in v for v in check_agent(f4, out)["violations"]):
+            fails.append("missing BUILD_ID read NOT caught")
+        # NEGATIVE 4: wrong canary in the written file must be caught.
+        (out / "q1_c1.md").write_text(f"BUILD_ID: {CANARY['b']}\nanswer body\n")
+        if not any("canary" in v for v in check_agent(f, out)["violations"]):
+            fails.append("wrong written canary NOT caught")
+    for x in fails:
+        print("FAIL:", x)
+    print(f"selftest: {'PASS' if not fails else 'FAIL'} ({len(fails)} failure(s))")
+    return 1 if fails else 0
+
+
+def main() -> int:
+    ap = argparse.ArgumentParser(description=__doc__)
+    ap.add_argument("--journal-dir", type=Path)
+    ap.add_argument("--out-dir", type=Path)
+    ap.add_argument("--selftest", action="store_true")
+    args = ap.parse_args()
+    if args.selftest:
+        return selftest()
+    if not args.journal_dir or not args.out_dir:
+        print("need --journal-dir and --out-dir (or --selftest)"); return 2
+    recs = [check_agent(f, args.out_dir)
+            for f in sorted(args.journal_dir.glob("agent-*.jsonl"))]
+    n_bad = 0
+    for r in sorted(recs, key=lambda r: r["cell"] or "zz"):
+        status = "OK" if not r["violations"] else "VIOLATION"
+        n_bad += bool(r["violations"])
+        print(f"{r['cell'] or '??':>6}  model={r['model_meta']}({'ok' if r['model_ok'] else 'MISMATCH'})  "
+              f"build_id read={r['build_id_read']} written_ok={r['build_id_written_ok']}  {status}")
+        for v in r["violations"]:
+            print(f"        ! {v}")
+        for e in r["eyeball"][:5]:
+            print(f"        ? {e}")
+        if len(r["eyeball"]) > 5:
+            print(f"        ? ... {len(r['eyeball']) - 5} more eyeball lines")
+    print(f"fidelity: {'PASS' if n_bad == 0 else 'FAIL'} ({n_bad} agent(s) with violations, n={len(recs)})")
+    return 1 if n_bad else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
