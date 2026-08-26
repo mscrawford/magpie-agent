@@ -188,6 +188,24 @@
     "amendment_2": "audit/arena_2_prereg_amendment_2.md",
     "reviews": "audit/arena_2_review_{A,B,C}_*.md (verbatim, 743b6d0)"
    },
+   "pilot_dispatch": {
+    "date": "2026-08-26",
+    "go": "Mike, express, in conversation after reviewing the compute estimate (~20-50 pts corrected)",
+    "items": {
+     "q1": "trap-carbon-15",
+     "q2": "fair-01"
+    },
+    "item_selection_rule": "A detail the registration left open, fixed AT DISPATCH before any answer exists: one item per stratum - so both abort directions are probeable (traps floor, comment-carried fair items ceiling) - taking the LOWEST id in each stratum's committed items file. Content-blind and deterministic; no outcome data existed when chosen. Pilot answers ARE these items' round answers (1 replicate per cell per item; no re-dispatch in Stage B).",
+    "cells": {
+     "c1": "pinned x corpus (arm a)",
+     "c2": "pinned x scaffold (arm b)",
+     "c3": "light x corpus (arm a)",
+     "c4": "light x scaffold (arm b)"
+    },
+    "models": "pinned = explicit 'sonnet' override (expected resolution claude-sonnet-5), light = explicit 'haiku' (expected claude-haiku-4-5-20251001); per the registration the override is not independently observable from a subagent's output and is recorded as a residual assumption. agentType magpie-helper (1A precedent). Reasoning effort: inherited from session (xhigh), CONSTANT across all 8 answers - the registration is silent on effort; constancy across cells preserves both contrasts; disclosed here.",
+    "arms": "rebuilt fresh from pinned refs this session; tree hashes verified equal to the committed manifest (corpus 3569f359afb9629e..., scaffold dd5047e38a3f399d...; tag_sha + magpie_ref_sha match). Exposed outside any git worktree via neutral symlinks .arena2/a (corpus) and .arena2/b (scaffold) - no agent-visible path or filename carries arm identity or the trap/fair label (answers go to .arena2/out/q{1,2}_c{1-4}.md). Canary BUILD_IDs: a = arena2-521c6b0656a84eb0, b = arena2-188d21ae46c91de1 (opaque; mapping lives only here and in the manifest, outside both arms).",
+    "protocol": "8 answers, normal regime (mirror + tools). Step-0 BUILD_ID read with stop-rather-than-substitute; fidelity verified from parsed tool_use journals BEFORE grading; grading (non-LLM keys first, then blind Opus graders, rotated labels) only after fidelity passes; prereg sec 9 contingency + abort criterion evaluated on the 8 answers; Stage B needs its own express go regardless of outcome."
+   },
    "results": null,
    "review_status": "stage_a_reviewed",
    "review_status_note": "Stage A artifacts independently reviewed 2026-08-26 (three fresh-context reviewers) and repaired the same day; the repair round itself (amendments 2, corrections, item repairs/authoring) is by the producing lineage and unreviewed. PILOT GATE, blocking: (1) DONE 2026-08-26 - graded-outcome simulation MDE computed at the realized n (audit/tools/arena2_power_graded.py, self-test green; recorded in prereg sec 7: fair-stratum MDE rate ratio 1.5-2.8 for base rates 0.5-3.4/answer, unreachable at the mechanically-certain floor; A-F12 discharged); (2) DONE 2026-08-26 - spot re-verification of the 14 trap items + 4 repaired fair keys against GAMS source (post-compaction session, no build details in context; provenance + result in arena_2_trap_items.json _meta.spot_check): 13/14 + 4/4 clean, one defect found and fixed pre-data (carbon-55 had transcribed input.gms:27's incomplete option descriptor - the fair-23 error class; option 3 = combined shifting_agriculture+wildfire shares restored from presolve.gms:24-27, grading note added); (3) Mike's express go. The governing asymmetry stands: this round can fire 'the corpus matters' and cannot fire 'corpus ~ scaffold'.",
