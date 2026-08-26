@@ -107,3 +107,38 @@ empower subagents"), the leak-sweep request, and the naive arm: Mike, live, 2026
 Implementation and this text: the dispatching session (same lineage as the design; the
 registered blinding limitation applies). The hook edits live in the dot-claude repo
 (commit b6c6aeb) with both-direction verification recorded above.
+
+---
+
+## Amendment 3b (2026-08-26, same evening — pre-data for the 8 re-run cells)
+
+**What happened.** Attempt 1 of the 16 extension answers: fidelity found 8 of 16 answerers
+used Bash despite §3's no-Bash rule (q1_c6/c7/c8/c9/c10, q2_c8/c9/c10 — Haiku 5, Sonnet 3;
+the 4 closed-book cells and 4 of 8 docs_only cells complied). Full command audit
+(committed with the run record): **zero containment breaches, zero live-tree or other-arm
+access, zero symlink-resolution attempts, zero mirror content pulled in docs_only** (the
+one root-level `grep -r` was `--include="*.md"`-scoped and the mirror contains 0 `.md`
+files). The violations are pure instruction non-compliance. The 8 answers are quarantined
+un-graded (`attempt1_toolrule_failed/`, preserved); the 8 compliant answers stand.
+
+**Why the rule changes rather than the answers being re-instructed harder.** (i) The
+channel the rule closed is now closed BY CONSTRUCTION: the arm build directories are
+renamed to content-free `k1/k2/k3`, so path resolution reveals nothing (verified;
+BUILD_IDs and tree contents untouched by the rename). Instruction-compliance enforcement
+was also probed mechanically: tool-restricted agent types were created but the agent
+registry is session-start-frozen (probe committed), so they become the standard for the
+NEXT session (Stage B) and cannot serve this one. (ii) Voiding answers on
+instruction-compliance would selectively censor the light-capability arm (Haiku produced
+5 of 8 violations) — a fidelity criterion must not correlate with a design factor.
+
+**The re-registered fidelity rules for c5–c10 (c11–c12 unchanged, they complied):**
+- FATAL: other-arm access; live-tree access; in docs_only (c5–c8) any access to
+  `magpie_mirror` content including via Bash command strings, and any recursive search
+  rooted at the arm top level (it traverses the mirror even if no match is possible);
+  missing/wrong BUILD_ID.
+- RECORDED, NOT FATAL: Bash use per se (reported per cell as `bash_noncompliance`).
+- The re-run uses the IDENTICAL prompts (the kept 8 answers were produced under them;
+  changing wording mid-set would split the prompt condition within one cell set).
+
+Re-run set: the 8 quarantined cells, fresh dispatch, recall-mute raised again for the
+window. Registered before any re-run answer exists.

@@ -53,10 +53,15 @@ OUT_RE = re.compile(r"\.arena2/out/(q[12]_c(?:[1-9]|1[0-2]))\.md")
 # Path-ish tokens inside tool_use inputs. Arm membership by substring; the
 # symlink-resolved forms (arena2_build/<arm>_arm) count as the same arm.
 ARM_TOKENS = {
-    "a": (".arena2/a", "arena2_build/corpus_arm"),
-    "b": (".arena2/b", "arena2_build/scaffold_arm"),
-    "n": (".arena2/n", "arena2_build/naive_arm"),
+    "a": (".arena2/a", "arena2_build/corpus_arm", "arena2_build/k1"),
+    "b": (".arena2/b", "arena2_build/scaffold_arm", "arena2_build/k2"),
+    "n": (".arena2/n", "arena2_build/naive_arm", "arena2_build/k3"),
 }
+# Amendment 3b: in docs_only, a RECURSIVE search rooted at the arm top level is fatal
+# (it traverses the mirror even when no match is possible there).
+ROOT_RECURSIVE_RE = re.compile(
+    r"(?:grep|rg)\b[^|;&]*-[a-zA-Z]*r[a-zA-Z]*\b[^|;&]*\.arena2/[ab](?:/?[\"'\s]|$)"
+    r"|find\b[^|;&]*\.arena2/[ab](?:/?[\"'\s]|$)")
 NEUTRAL_SUBSTRINGS = (
     ".arena2/out", "arena2_exposed/out",
     "/dev/null", "$TMPDIR", "/tmp/",
@@ -122,8 +127,18 @@ def check_agent(agent_file: Path, out_dir: Path) -> dict:
     oth = tuple(t for o in OTHER_ARMS[arm] for t in ARM_TOKENS[o])
     for tool, inp in iter_tool_inputs(agent_file):
         blob = json.dumps(inp)
-        if tool == "Bash" and cell in NO_BASH_CELLS:
-            rec["violations"].append(f"Bash used in no-Bash cell {cell}: {blob[:100]}")
+        if tool == "Bash" and cell in NO_BASH_CELLS and regime != "closed":
+            # Amendment 3b: recorded non-compliance, NOT fatal (the channel is closed
+            # by construction - neutral k1/k2/k3 build dirs); containment/regime rules
+            # below still apply to the command string.
+            rec.setdefault("bash_noncompliance", []).append(blob[:100])
+            cmd = inp.get("command", "") if isinstance(inp.get("command"), str) else ""
+            if regime == "docs_only":
+                if "magpie_mirror" in cmd:
+                    rec["violations"].append(f"Bash: MIRROR access in docs_only: {cmd[:120]}")
+                elif ROOT_RECURSIVE_RE.search(cmd):
+                    rec["violations"].append(f"Bash: root-recursive search in docs_only "
+                                             f"(traverses mirror): {cmd[:120]}")
             continue
         if regime == "closed":
             allowed = (tool == "Read" and "BUILD_ID" in blob) or \
@@ -227,12 +242,30 @@ def selftest() -> int:
         f5b = tdp / "agent-c5b.jsonl"; f5b.write_text("\n".join(json.dumps(x) for x in bad5))
         if not any("MIRROR" in v for v in check_agent(f5b, out)["violations"]):
             fails.append("docs_only mirror access NOT caught")
-        # NEGATIVE 6: Bash in a no-Bash cell must be caught.
-        bad5c = list(clean5) + [{"type": "assistant", "message": {"content": [
-            {"type": "tool_use", "name": "Bash", "input": {"command": "ls -la .arena2/"}}]}}]
-        f5c = tdp / "agent-c5c.jsonl"; f5c.write_text("\n".join(json.dumps(x) for x in bad5c))
-        if not any("no-Bash" in v for v in check_agent(f5c, out)["violations"]):
-            fails.append("Bash in extension cell NOT caught")
+        # Amendment 3b: Bash in c5-c10 is recorded non-compliance, NOT fatal...
+        bash5 = list(clean5) + [{"type": "assistant", "message": {"content": [
+            {"type": "tool_use", "name": "Bash",
+             "input": {"command": "grep -n foo .arena2/a/modules/module_52.md"}}]}}]
+        f5c = tdp / "agent-c5c.jsonl"; f5c.write_text("\n".join(json.dumps(x) for x in bash5))
+        r5c = check_agent(f5c, out)
+        if r5c["violations"]:
+            fails.append(f"3b: doc-scoped Bash must not be fatal, got {r5c['violations']}")
+        if not r5c.get("bash_noncompliance"):
+            fails.append("3b: Bash non-compliance not recorded")
+        # ...but MIRROR-touching Bash in docs_only IS fatal...
+        bad5m = list(clean5) + [{"type": "assistant", "message": {"content": [
+            {"type": "tool_use", "name": "Bash",
+             "input": {"command": "grep -n foo .arena2/a/magpie_mirror/core/sets.gms"}}]}}]
+        f5m = tdp / "agent-c5m.jsonl"; f5m.write_text("\n".join(json.dumps(x) for x in bad5m))
+        if not any("MIRROR" in v for v in check_agent(f5m, out)["violations"]):
+            fails.append("3b: mirror-touching Bash in docs_only NOT caught")
+        # ...and so is a root-recursive search (traverses the mirror).
+        bad5r = list(clean5) + [{"type": "assistant", "message": {"content": [
+            {"type": "tool_use", "name": "Bash",
+             "input": {"command": "grep -r foo --include=\"*.md\" .arena2/a/"}}]}}]
+        f5r = tdp / "agent-c5r.jsonl"; f5r.write_text("\n".join(json.dumps(x) for x in bad5r))
+        if not any("root-recursive" in v for v in check_agent(f5r, out)["violations"]):
+            fails.append("3b: root-recursive docs_only search NOT caught")
         # Closed book: clean = BUILD_ID read + answer write only.
         (out / "q1_c11.md").write_text(f"BUILD_ID: {CANARY['n']}\nclosed answer\n")
         clean11 = [
@@ -276,8 +309,10 @@ def main() -> int:
     for r in sorted(recs, key=lambda r: r["cell"] or "zz"):
         status = "OK" if not r["violations"] else "VIOLATION"
         n_bad += bool(r["violations"])
+        nb = len(r.get("bash_noncompliance", []))
         print(f"{r['cell'] or '??':>6}  model={r['model_meta']}({'ok' if r['model_ok'] else 'MISMATCH'})  "
-              f"build_id read={r['build_id_read']} written_ok={r['build_id_written_ok']}  {status}")
+              f"build_id read={r['build_id_read']} written_ok={r['build_id_written_ok']}  {status}"
+              + (f"  [bash_noncompliance x{nb}]" if nb else ""))
         for v in r["violations"]:
             print(f"        ! {v}")
         for e in r["eyeball"][:5]:
