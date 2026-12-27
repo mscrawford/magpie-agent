@@ -1,13 +1,94 @@
 # Changelog
 
-All notable releases of the **magpie-agent** (MAgPIE AI Documentation System) are
-recorded here. The format follows [Keep a Changelog](https://keepachangelog.com/).
+All notable releases of the **magpie-agent** are recorded here. The format follows
+[Keep a Changelog](https://keepachangelog.com/). For commit-level history, see the git log.
 
-This project versions *documentation maturity and agent machinery*, not a software
-API. A release marks a release-granularity milestone in documentation accuracy
-(tracked by the semantic-validation flywheel) and in the agent's tooling. For
-continuous, commit-level state see `audit/validation_rounds.json`,
-`audit/pipeline_audit_rounds.json`, `audit/BACKLOG.md`, and the git log.
+Releases up to 1.1.0 versioned a documentation system for MAgPIE. The lean layout below
+replaces it with an agent that reads the code in the user's checkout.
+
+## [2.0.0] - 2026-12-27
+
+The lean layout: a new agent in place of the documentation system of 1.1.0.
+
+### What the agent is now
+- One agent for three code bases of your own MAgPIE checkout: the R preprocessing that makes the input data (madrat
+  and the mr* packages), the GAMS model, and magpie4, which writes the reports. It reads the code before it answers,
+  cites `file:line` for each claim read in code and says when a claim is inferred, and says what it did not check. It
+  answers for your own setup: the start script or the finished run you name (from that run's own records), and what a
+  default run does only when you name neither.
+- The separate preprocessing agent, magpie-preproc-agent (deployed as `PREPROC_AGENT.md` in the model root), is
+  retired. Its coverage is in this agent, and its trace commands are part of `/trace`.
+- The hub, `AGENT.md`, and its rule files in `rules/` say how to look things up; they hold no facts about your tree.
+  The facts come from the code and from indexes built from your own checkout: `index/gams/` from the model,
+  `index/r/` from the R package clones, and `index/magpie4/` from the magpie4 clone (which functions read each GDX
+  symbol). The indexes are never committed.
+- `python3 gen/status.py`, the status command, rebuilds any index that is missing or stale and prints one line each
+  on the context, this repository's own commit, the three indexes, your input data, the package clones and your
+  notes; `--no-build` reports without building. `python3 gen/pins.py` says whether each package clone is the
+  version you run, and, with `--run <run-folder>`, which of the code here is that run's.
+- The R package clones also cover mstools, GDPuc, gdx2 and lpjmlkit, whose functions are called where input data
+  or report values are made: mstools' `tool*` functions in the mr* packages, GDPuc's currency conversion, gdx2's
+  `readGDX`, through which magpie4 reads the GDX file, and lpjmlkit's `read_io`, which reads LPJmL-format files
+  for mrlandcore. mstools is in `index/r/`; the other three are cloned to be read. Like the other clones, all
+  four are cloned at `input/renv.lock`'s pin; magpie4 calls GDPuc and gdx2 with the version of the renv library (or
+  of a run's `renv.lock`), so `gen/pins.py` and the `clones` line count those two as matching only when that
+  version is the clone's, and otherwise name them as not counted.
+- Personal notes: when you correct the agent, it can keep a short note for you. Notes are off unless a command is
+  given `--personal`, are kept in `~/.magpie-agent/notes/` (or the git-ignored `notes/personal/` when the home
+  folder cannot be written) and are never shipped (`notes/README.md`).
+
+### What changed for you
+- The module documentation, the cross-module notes and the commands that maintained them (validation among them)
+  are gone. They remain in the history, at tag `v1.1.0`.
+- The commands are `/explain`, `/trace`, `/sync`, `/magpie-update`, `/bootstrap` and `/guide`.
+  `/update` was renamed `/magpie-update`, since Claude Code's built-in `/restart` answers to `update`.
+- An automatic check of draft answers was piloted and kept outside this release: it raised the cost of an answer by
+  75% without a shown benefit.
+- Answers to questions have a fixed form: Short answer, Detailed answer (the deciding code copied into a block, with
+  the conditions around it), Versions (only when a version differs), Not checked and Setup checks (only when a
+  status line limits the answer).
+- Every answer is in simple technical English: short sentences with one idea each, common words, the model's own names
+  explained at first use, and no condition or doubt dropped to make a sentence short.
+- Under "Setup checks", each status line whose state or own note limits what the answer can claim is quoted as
+  printed, after one plain sentence on what it means for the answer; a healthy state with no such note is not reported,
+  and an answer that no line limits has no Setup checks heading.
+- In Claude Code, a hook (`tools/context_hook.py`) tells the agent to run the status command again when your tree
+  has changed under a session (a branch switch, a pull, an edit) before it reads `index/`.
+- The status command checks the agent folder's own layout first and prints a `layout` line only when the folder is
+  on the old layout, mid-rebase or otherwise unfinished; the agent runs it once per reply, and again only after an
+  edit, a pull or a branch switch, or when the hook says so.
+- `python3 gen/pins.py --locate <run> <name>...` finds a module file, a realization or a symbol in a finished run's
+  `full.gms` in one call: each file's own lines, found by comparison with the files at the run's commit, whether
+  the module file may be named beside them, each symbol line's file and line at the run's commit (or what is not
+  confirmed), its declaration as the run's text has it, and the citation rule in one line; `--all` prints what it
+  leaves out after "and N more". It reads the run's root model file from its config.yml and says when a declaration
+  sits where GAMS may have skipped it (conditional compilation, `$abort` and `$dollar` included); a folder of data
+  files lists each one the run included.
+- `python3 gen/pins.py` prints a compact report by default: the run lines, the summary, the rows (one line per
+  verdict and pin source) and one short "what to do" line per state; `--full` prints the whole legend, with the
+  commands that would clone the pinned versions.
+- `python3 gen/pins.py --run <run>` ends with the key rules for answers about a finished run (where to read a setting,
+  the line finder, placeholder inputs, which data sets are current, and, where the checkout is not at the
+  run's commit, the scripts), so that a model that does not open `rules/run_provenance.md` still gets them.
+- The agent does not use the web to answer, commit or push, clone packages or update itself unless you ask, or
+  start R in the model root or a run folder.
+
+### What you need to do
+- Normally nothing beyond running `/bootstrap` once, in a new session in the model root. It asks before each step
+  that writes outside `magpie-agent/` or uses the network: for Claude Code it installs the context hook and the
+  command shims; it offers to keep the agent out of the model repository's `git status`, runs the status command,
+  and offers to clone the R packages. A first install is in README's "Setup".
+- If your `magpie-agent/` folder is still on the old layout, its start-up pull brings this one at your next session, and
+  you are on it from the session after that. The pull also puts the new hub copies in place; the agent then offers to install the context hook and the command shims, then `/bootstrap`. If you pulled
+  `magpie-agent/` by hand with `git pull`, follow README's "Coming from the old layout": deploy the hub copies and run
+  `python3 magpie-agent/tools/context_hook.py --install` from the model root, then `/bootstrap` in a new session.
+- If you have edits in the old `magpie-agent/`, that pull can stop part-way, or do nothing and say nothing. Follow README's
+  "Coming from the old layout" (it also names one case in which git overwrites a file of yours): the switch side by side keeps the old folder unchanged as
+  `magpie-agent.old-layout-YYYYMMDD` for you to delete.
+- If you cloned the R packages before this release, the status command's `clones` line names the packages new to
+  the set that your `input/renv.lock` pins; `python3 preproc/scripts/clone_packages.py` clones them (it needs the
+  network).
+- `PREPROC_AGENT.md` in the model root is no longer read; delete it when you like.
 
 ## [1.1.0] - 2026-06-05
 

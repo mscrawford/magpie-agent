@@ -1,0 +1,7 @@
+{
+ "_purpose": "Explicit, auditable exemptions for the local-path gate (tools/check_local_paths.py), which forbids local absolute paths in this PUBLIC repository (the hub: this repository is public).",
+ "_policy": "RATCHET. An entry may only exempt content that predates the gate (added 2026-07-18). None may contain a username. The gate is an ERROR for anything NOT listed here, so new leaks fail it. A `path_prefix` entry must ALSO pin `match` - a directory-wide exemption would hide the next real leak, which is exactly the failure this gate exists to close.",
+ "_how_to_add": "Only add an entry with a stated reason, and only when the path is genuinely non-identifying or is institutional documentation a colleague needs. If you are tempted to add a /Users/<name> path, fix the content instead.",
+ "_added": "2026-07-18",
+ "entries": []
+}

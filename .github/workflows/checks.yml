@@ -1,0 +1,85 @@
+# Self-tests of the generators and tools, and the path gate. None needs a MAgPIE tree: the
+# generator's portable suite runs on fixtures. The pinned suite (facts of one MAgPIE commit) and
+# the build gate need a model checkout and are run locally.
+name: checks
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  self-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Index generator (portable suite)
+        run: python3 gen/gams_index/build.py --self-test
+      - name: Pin status tool
+        run: python3 gen/pins.py --self-test
+      - name: magpie4 clone script (its pin record and canary)
+        run: python3 gen/sync_magpie4_clone.py --self-test
+      - name: Notes tool
+        run: python3 tools/notes.py --self-test
+      - name: No personal note is tracked
+        run: test -z "$(git ls-files notes/personal)"
+      - uses: r-lib/actions/setup-r@v2
+      - name: jsonlite for the magpie4 index's parser (its self-test runs extract.R on a fixture)
+        run: Rscript --vanilla -e 'install.packages("jsonlite", repos = "https://cloud.r-project.org")'
+      - name: Status command (with a decoy notes store named, which the test must set aside; its real-R group must run)
+        run: python3 gen/status.py --self-test
+        env:
+          MAGPIE_AGENT_NOTES: /nonexistent/decoy-notes
+          MAGPIE_AGENT_REQUIRE_R: "1"
+      - name: Context hook
+        run: python3 tools/context_hook.py --self-test
+      - name: Context check exit test (with its mutants, which must fail it)
+        run: python3 tools/exit_test_context.py
+        env:
+          MAGPIE_AGENT_NOTES: /nonexistent/decoy-notes
+      - name: Dangling-reference checker
+        run: python3 tools/dangling_refs.py --self-test
+      - name: Tree-fact checker
+        run: python3 tools/tree_fact_check.py --self-test
+      - name: Partition assigns every Markdown file on disk outside dot folders and old-layout leftovers (so the tree-fact scan covers commands/ and rules/)
+        run: python3 tools/partition.py --check
+      - name: Delete manifest (its own checks)
+        run: python3 tools/delete_manifest.py --self-test
+      - name: Delete manifest assigns every tracked file (a file added without a rule fails)
+        run: python3 tools/delete_manifest.py
+      - name: Semantic-invariance gate
+        run: python3 tools/check_semantic_invariance.py --self-test
+      - name: Mutation tester (its own controls only, not a full run)
+        run: python3 tools/mutate_checkers.py --self-test
+      - name: Preprocessing tests (gate detection, liveness; standalone, without pytest)
+        run: |
+          python3 preproc/tests/test_gate_detection.py
+          python3 preproc/tests/test_build_liveness.py
+      - name: Path gate (its own controls)
+        run: python3 tools/check_local_paths.py --self-test
+      - name: No machine-specific path in a tracked file
+        run: python3 tools/check_local_paths.py
+
+  # The release of the new layout must descend from the last commit of the old layout on main (O5), so that the old
+  # layout's start-up pull can fast-forward to it (DECISIONS.md). O5_COMMIT holds that commit's id. The job runs after a push and prevents nothing; it
+  # reports a main whose history lacks that commit. Runs on main only (a work branch does not descend from O5),
+  # with the full history.
+  release-lineage:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    env:
+      O5_COMMIT: "fe1393e4ac4b7a511761729ad814ecba474d1032"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: The history of main holds the last commit of the old layout (O5_COMMIT)
+        run: |
+          case "${O5_COMMIT}" in *[!0-9a-f]*) echo "O5_COMMIT is not a commit id"; exit 1;; esac
+          test "${#O5_COMMIT}" -eq 40 || { echo "O5_COMMIT is not a full commit id"; exit 1; }
+          git merge-base --is-ancestor "${O5_COMMIT}" HEAD

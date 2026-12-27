@@ -1,0 +1,28 @@
+{
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Read|Grep|Glob|Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "test -f \"$CLAUDE_PROJECT_DIR/tools/context_hook.py\" && python3 \"$CLAUDE_PROJECT_DIR/tools/context_hook.py\" --shipped || true",
+            "timeout": 30
+          }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "test -f \"$CLAUDE_PROJECT_DIR/tools/context_hook.py\" && python3 \"$CLAUDE_PROJECT_DIR/tools/context_hook.py\" --shipped --post || true",
+            "timeout": 30
+          }
+        ]
+      }
+    ]
+  }
+}

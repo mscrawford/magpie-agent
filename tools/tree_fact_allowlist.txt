@@ -1,0 +1,5 @@
+# Allowlist of the tree-fact checker (tools/tree_fact_check.py --allowlist).
+# Format: "<file> <token>" or "* <token>"; a "#" starts a comment.
+# POLICY (2026-08-28; the entries confirmed by the maintainer the same evening): an entry is allowed ONLY when
+# the token is a naming-convention EXEMPLAR or a run-time READ of the tree, never a statement about the tree.
+# Everything else in the checker report is rewritten (placeholder or product pointer) (the hub: no tree facts in prose).
