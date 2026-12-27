@@ -558,8 +558,9 @@ class Lock:
             return True
         try:
             moved = os.lstat(grave)
-            if (moved.st_ino, moved.st_dev) != (st.st_ino, st.st_dev):   # a lock another session took meanwhile:
-                try:                                                      # put it back
+            seen, got = ((x.st_ino, x.st_dev, x.st_mtime_ns, x.st_size) for x in (st, moved))
+            if got != seen:                              # a lock another session took meanwhile (a new file can have the
+                try:                                     # old one's number, so its time and size count too): put it back
                     os.link(grave, self.path, follow_symlinks=False)
                 except (OSError, NotImplementedError):
                     pass
@@ -4077,6 +4078,21 @@ elif script == "boundary_map_builder.R":
                     os.rename = real_rename
                 expect("a stale lock that another session replaces while it is taken over is put back: this session does "
                        "not get the lock", not raced and race.read_text(encoding="utf-8") == "another session's new lock")
+                race.unlink()
+                race.write_text(json.dumps({"pid": dead_pid, "host": HOST, "since": 0}), encoding="utf-8")
+                os.utime(race, (time.time() - 5,) * 2)
+
+                def racing_same_number(a, b):            # the same race where the new file gets the old file's number
+                    os.rename = real_rename              # (Linux reuses a freed number at once; here the file is rewritten)
+                    Path(a).write_text("another session's new lock", encoding="utf-8")
+                    real_rename(a, b)
+                os.rename = racing_same_number
+                try:
+                    raced = Lock(race, wait=0).acquire()
+                finally:
+                    os.rename = real_rename
+                expect("the same when the new lock has the old one's file number: put back, not taken",
+                       not raced and race.read_text(encoding="utf-8") == "another session's new lock")
                 # Windows: a lock's process is never probed; locks are judged by age; the R index is not built
                 globals()["WINDOWS"] = True
                 real_kill = os.kill
