@@ -2,9 +2,9 @@
 """Clone canonical pik-piam package sources at renv.lock-pinned commits.
 
 Usage:
-  python3 preproc/scripts/clone_packages.py                   # clone / update all in-scope packages
-  python3 preproc/scripts/clone_packages.py --check           # verify SHA alignment only, no changes
-  python3 preproc/scripts/clone_packages.py --renv-lock PATH  # use an explicit renv.lock file
+  python3 magpie-agent/preproc/scripts/clone_packages.py                   # clone / update all in-scope packages
+  python3 magpie-agent/preproc/scripts/clone_packages.py --check           # verify SHA alignment only, no changes
+  python3 magpie-agent/preproc/scripts/clone_packages.py --renv-lock PATH  # use an explicit renv.lock file
 
 Each run that clones from a renv.lock records the versions it used in preproc/project/version_pins.json
 (git-ignored, machine-specific). No snapshot ships with the repository: that record, left by an earlier
@@ -16,6 +16,9 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+sys.path.insert(1, str(Path(__file__).resolve().parents[2] / "gen"))
+from agent_commands import CLONE_CMD, STATUS_CMD  # noqa: E402
+import model_root  # noqa: E402
 from magpie_root import magpie_root  # noqa: E402
 
 PACKAGES = [
@@ -114,6 +117,10 @@ def resolve_version_source(agent_dir, explicit_path, root=None):
         print(f"[clone_packages] using renv.lock from --renv-lock: {p}")
         return p, "renv_lock"
 
+    if not root and not os.environ.get("MAGPIE_DIR") and Path(agent_dir).resolve() == model_root.REPO / "preproc":
+        warning = model_root.elsewhere(model_root.default_root())
+        if warning:                                   # this script takes no --magpie-root
+            print(warning.replace("add --magpie-root", "set MAGPIE_DIR to"), file=sys.stderr)
     root = Path(root) if root else magpie_root(agent_dir)
     candidates = [root / "input" / "renv.lock", root / "renv.lock"] if root else []
     for c in candidates:
@@ -128,9 +135,9 @@ def resolve_version_source(agent_dir, explicit_path, root=None):
         print(f"[clone_packages] WARNING: no parent renv.lock found (checked: {checked})")
         print(f"[clone_packages]   Falling back to the pins an earlier run recorded: {snapshot}")
         print(f"[clone_packages]   They may not be what the model runs now. To clone at the versions a checkout "
-              f"pins, run python3 preproc/scripts/clone_packages.py again with MAGPIE_DIR set to a MAgPIE checkout that "
+              f"pins, run {CLONE_CMD} again with MAGPIE_DIR set to a MAgPIE checkout that "
               f"has input/renv.lock or renv.lock (or with this repository inside one), or with --renv-lock PATH; "
-              f"then run python3 gen/status.py, which rebuilds the R index.")
+              f"then run {STATUS_CMD}, which rebuilds the R index.")
         return snapshot, "snapshot"
 
     checked = "\n  ".join(str(c.resolve()) for c in candidates)

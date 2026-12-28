@@ -12,12 +12,12 @@ The index lives in index/r/ at the top of the combined repository; gen/status.py
 builds it and applies `check()` below as one part of its freshness rule. The status
 command also marks the index stale when the R index scripts, the input data or the
 set of package clones changed, which this script does not look at: for the whole
-verdict run `python3 gen/status.py` from the top of the repository.
+verdict run `python3 magpie-agent/gen/status.py` from the model root.
 
 Usage:
-  python3 preproc/scripts/check_index_freshness.py                   # resolved renv.lock
-  python3 preproc/scripts/check_index_freshness.py --renv-lock PATH  # explicit lockfile
-  python3 preproc/scripts/check_index_freshness.py --index-dir DIR   # another index directory
+  python3 magpie-agent/preproc/scripts/check_index_freshness.py                   # resolved renv.lock
+  python3 magpie-agent/preproc/scripts/check_index_freshness.py --renv-lock PATH  # explicit lockfile
+  python3 magpie-agent/preproc/scripts/check_index_freshness.py --index-dir DIR   # another index directory
 
 Exit 0 = index matches renv.lock pins. Exit 1 = stale, or no version record.
 """
@@ -33,6 +33,8 @@ from pathlib import Path
 # clone_packages.py guards its entrypoint with `if __name__ == "__main__"`, so
 # importing it has no side effects.
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+sys.path.insert(1, str(Path(__file__).resolve().parents[2] / "gen"))
+from agent_commands import CLONE_CMD, STATUS_CMD  # noqa: E402
 from clone_packages import resolve_version_source, load_packages  # noqa: E402
 from magpie_root import r_index_dir  # noqa: E402
 
@@ -63,7 +65,7 @@ def check(build_log, agent_dir, lock_source, source_type, current_shas=None):
     if not index_versions:
         return False, ["STALE: build_log.json has no 'package_versions' record.",
                        "  The index predates the freshness check (built by an older build_index.R).",
-                       "  Remediation: rebuild the index with python3 gen/status.py."]
+                       f"  Remediation: rebuild the index with {STATUS_CMD}."]
     pinned = load_packages(lock_source, source_type)
     index_shas = build_log.get("package_shas") or {}
     fallbacks = {}
@@ -98,7 +100,7 @@ def check(build_log, agent_dir, lock_source, source_type, current_shas=None):
         lines = [f"STALE: the index drifts from {Path(str(lock_source)).name} ({len(drift)} package(s)):"]
         lines += [f"  {pkg}: index built against {idx_ver}, renv.lock pins {pin_ver}" for pkg, idx_ver, pin_ver in drift]
         lines += ["  Existence/liveness answers are unreliable until the index is rebuilt.",
-                  "  Remediation: re-run preproc/scripts/clone_packages.py, then python3 gen/status.py."]
+                  f"  Remediation: re-run {CLONE_CMD}, then {STATUS_CMD}."]
         return False, lines
 
     lines = []
@@ -129,7 +131,7 @@ def check(build_log, agent_dir, lock_source, source_type, current_shas=None):
                  f"neither the renv.lock pin nor a recorded bootstrap fallback:"]
         lines += [f"  {pkg}: index built from {idx_sha[:12]}, renv.lock pins "
                   f"{pin_sha[:12]}, not in clone_state.json bootstrap_fallbacks" for pkg, idx_sha, pin_sha in sha_drift]
-        lines.append("  Remediation: re-run preproc/scripts/clone_packages.py, then python3 gen/status.py.")
+        lines.append(f"  Remediation: re-run {CLONE_CMD}, then {STATUS_CMD}.")
         return False, lines
 
     # A clone moved to another commit after the build: the index no longer describes the source on disk.
@@ -138,7 +140,7 @@ def check(build_log, agent_dir, lock_source, source_type, current_shas=None):
     if moved:
         lines = [f"STALE: {len(moved)} package clone(s) moved since the index was built:"]
         lines += [f"  {pkg}: index built from {idx[:12]}, clone now at {head[:12]}" for pkg, idx, head in moved]
-        lines.append("  Remediation: re-run preproc/scripts/clone_packages.py, then python3 gen/status.py.")
+        lines.append(f"  Remediation: re-run {CLONE_CMD}, then {STATUS_CMD}.")
         return False, lines
 
     lines += [f"CAVEAT: {pkg} indexed at {idx_sha[:12]} (a recorded bootstrap "
@@ -167,7 +169,7 @@ def main():
     if not build_log_path.is_file():
         where = f"{build_log_path.parent.parent.name}/{build_log_path.parent.name}"
         print(f"STALE: no build_log.json in {where}/ - the index has not been built. "
-              "Run python3 gen/status.py from the top of the repository.")
+              f"Run {STATUS_CMD} from the model root.")
         sys.exit(1)
 
     with open(build_log_path) as f:

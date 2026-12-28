@@ -78,6 +78,11 @@ The owner's rulings behind the lean layout, 12 October to 27 December 2026, with
   `<release>` the release commit); after it, the CI job `release-lineage` (on `main` only) passes. The job pins O5 by
   its id, fails on `main` while `O5_COMMIT` holds its placeholder, and runs after the push: it reports a history that
   lacks O5, and prevents nothing.
+- **Release checklist: the warning stands in the release commit's subject.** The first update from 2.0.0 runs the old
+  `/magpie-update`, which replaces an edited copy of the hub after one yes and keeps nothing. Every text that warns of
+  it arrives with the pull, too late to be read. But the old command shows `git log --oneline` of what arrives before
+  it replaces anything. So the release commit after 2.0.0 has a subject like "Version <x>. First copy an edited
+  CLAUDE.md or AGENT.md elsewhere: this update replaces it".
 - **Users who never pulled O5 (5 Nov 2026).** The old layout's start-up pull (`git pull --rebase origin main
   2>/dev/null`) refuses silently while a user has any uncommitted change to a tracked file, whatever files the pull
   would change (`git pull --rebase` refuses on a work tree that is not clean), so such a user never sees O5 or the
@@ -199,11 +204,43 @@ answer; the answer template and every protection stay.
   fails when the rule file no longer states one of them. Whether they change an answer is not measured.
 - **Hub duplicates deleted, no rule moved.** "Lead with what a default run does" stays in How to answer, not also in
   rule 5; How to answer no longer restates the rules on how each claim is known, never citing the index and saying
-  what was not checked (the rules themselves stand); rule 8 keeps when output.R writes a dated lockfile (the run-end
-  one inside the output window, the identical copy deleted), that a missing one proves nothing, which file was used
-  and that the picked file is a candidate, and leaves the list of ways that write none to `gen/pins.py --run --full`.
+  what was not checked (the rules themselves stand); when `output.R` writes a dated lockfile
+  stands in `rules/run_provenance.md`.
 - **Narrow searches.** One recursive search over the model root took 33.7 s, 40% of an answer. The hub asks for
-  `git grep` or `command grep -rnwi --include='*.gms'` on the folder that holds the code.
+  `git grep --untracked -nw NAME main.gms core modules config scripts` (`-nwi` for GAMS names). It finds a new file that
+  git does not track yet, and skips ignored input data. It has no `--`: in a wrong folder git then stops with an error,
+  where the form with `--` prints nothing, which reads as "not in the code".
+
+## Smaller open models (28 Dec 2026)
+
+- **One working folder, the model root.** Every assistant starts in the model root, so every command is written for it.
+  With commands written for the agent folder, a program that forgets `cd magpie-agent` fails at the first one, and `git
+  grep` on `../modules` stops with "outside repository". A shell block that needs the agent folder steps into it in a
+  subshell, and still runs from the agent folder. That this helps a smaller model is a judgement, not measured.
+- **A cut list names the command that prints it whole.** "and N more" in a report leaves a gap that a model can fill
+  with names of its own. The files changed at a run's start are printed whole up to 60 paths a list.
+- **One command looks a name up.** The index products are files of up to 0.9 MB, far beyond one page of a file read, and
+  a name's facts lie in up to nine of them. `gen/lookup.py` prints one short answer, from the model files and the index;
+  it checks the index against the tree first and refuses a stale one. It locates; the code still proves.
+- **The lookup is tested over every name before a release.** Tests on a fixture passed while the answers for the real
+  model held about 30 faults, and a random sample of 135 names showed none of the four worst. The test compares each
+  answer with a second reader of the GAMS code. It is 1,800 lines and is kept outside this repository. The faults it
+  missed are in the self-test of `gen/lookup.py`. Two readers can share a wrong rule: agreement is not proof.
+- **A third copy of the hub, `AGENTS.md`.** OpenCode 2.3.0 sends a project's `AGENTS.md` whole and its `CLAUDE.md` not
+  at all (measured against a stub server, December 2026; its documentation says that `CLAUDE.md` is a fallback). An
+  `AGENTS.md` can be the user's own file for other tools, so nothing writes over one that is not a copy of the hub.
+- **One script deploys the hub, and moves what stood there aside.** `tools/deploy_hub.py` never deletes a file or writes
+  over one: an old copy, an edited copy or a user's own `CLAUDE.md` goes into `magpie-agent.moved-files/`, unchanged. A
+  weaker model may not ask before it acts, so a wrong step must cost a move and no text. The script does not judge
+  whether a text can go. An unedited old copy is moved too, and the user empties the folder.
+- **One place chooses the model root (`gen/model_root.py`).** The model the user stands in comes first, also when its
+  agent folder is a link into another checkout. One agent folder holds one GAMS index, so with a folder that serves two
+  models the status command must run before each question. A user who stands in a model without this agent folder gets a
+  warning, not a refusal: reading another model on purpose stays possible.
+- **One automatic retry after an interrupted build.** One interruption (a user who stops the session, a shell's own time
+  limit) says little about the build, and a model that does not act on the retry command would work without an index.
+  The second interruption in a row holds, so that no session starts a hanging build again and again. It is rare: a run
+  ends by itself after 90 seconds, and OpenCode's documentation gives a shell command two minutes (not tried).
 
 ## Licence
 

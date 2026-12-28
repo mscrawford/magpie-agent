@@ -19,7 +19,7 @@ Layers:
   preproc     - the R-side scripts and their tests (not scanned)
   UNASSIGNED  - no rule matched: a decision is needed
 
-    python3 tools/partition.py [--json OUT] [--check]   (--check exits 1 on UNASSIGNED)
+    python3 magpie-agent/tools/partition.py [--json OUT] [--check]   (--check exits 1 on UNASSIGNED)
 """
 from __future__ import annotations
 

@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
 """delete_manifest.py - the enumerated list of tracked files the lean layout removes.
 
-    python3 tools/delete_manifest.py                 # classify; exit 1 when a tracked file matches no rule (CI runs this)
-    python3 tools/delete_manifest.py --write [FILE]  # also write the record (default .cache/lean_delete_manifest.txt, git-ignored)
-    python3 tools/delete_manifest.py --check FILE    # after a deletion: conservation against a record written before it
-    python3 tools/delete_manifest.py --self-test     # its own checks, on a throwaway git repository (CI runs this)
+    python3 magpie-agent/tools/delete_manifest.py                 # classify; exit 1 when a tracked file matches no rule (CI runs this)
+    python3 magpie-agent/tools/delete_manifest.py --write [FILE]  # also write the record (default .cache/lean_delete_manifest.txt, git-ignored)
+    python3 magpie-agent/tools/delete_manifest.py --check FILE    # after a deletion: conservation against a record written before it
+    python3 magpie-agent/tools/delete_manifest.py --self-test     # its own checks, on a throwaway git repository (CI runs this)
 
 Every tracked file is assigned by the FIRST rule that matches it: `delete`, `keep`, or `undecided`
 (kept for now, listed for the owner). A file no rule matches makes the tool fail: the deletion is
@@ -29,9 +29,8 @@ DEFAULT_RECORD = Path(".cache") / "lean_delete_manifest.txt"   # relative to the
 RULES: list[tuple[str, str, str]] = [
     # (decision, regex on the repository-relative path, why)
     # The generators and tools, by kind and folder: a file of another kind, or in a new folder, needs a rule of its own.
-    ("keep", r"^gen/[a-z0-9_]+\.py$", "the status command, the pins check and the magpie4 clone sync"),
+    ("keep", r"^gen/[a-z0-9_]+\.py$", "the status command, the pins check, the magpie4 clone sync and the commands they print"),
     ("keep", r"^gen/gams_index/[a-z0-9_]+\.py$", "the GAMS index generators"),
-    ("keep", r"^gen/gams_index/rolemap_lib/[a-z0-9_]+\.py$", "the role map's library and checkers"),
     ("keep", r"^gen/magpie4_index/[a-z0-9_]+\.(py|R)$", "the magpie4 index: the R extractor and the Python mapper"),
     ("keep", r"^tools/[a-z0-9_]+\.py$", "repository tools (path check, dangling references, this manifest)"),
     ("keep", r"^tools/(local_path_allowlist\.json|tree_fact_allowlist\.txt)$",
@@ -102,7 +101,7 @@ def self_test() -> int:
     # 1. The real rule table on a known tree: each path gets the decision its rule names, and a path no rule
     #    targets stays UNASSIGNED. A catch-all rule at the end (`("keep", r".", ...)`) would assign it.
     known = {"AGENT.md": "keep", "gen/status.py": "keep", "tools/notes.py": "keep", "rules/x_y.md": "keep",
-             "gen/gams_index/common.py": "keep", "gen/gams_index/rolemap_lib/gams_slices.py": "keep",
+             "gen/gams_index/common.py": "keep",
              "gen/magpie4_index/extract.R": "keep", "tools/local_path_allowlist.json": "keep",
              "tools/tree_fact_allowlist.txt": "keep", "commands/magpie-update.md": "keep",
              ".claude/commands/magpie-update.md": "keep",

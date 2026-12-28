@@ -10,10 +10,9 @@ Run the status command (the hub's section "The status command") and follow what 
 
 ## Steps
 
-1. **Locate.** Find the item in the index: an equation in `equation_index`, a symbol in `declarations_index`, an
-   interface symbol's roles in `role_map`. If no product holds it, search the code by the hub's "When the index
-   cannot help". If the name matches nothing, say so and list the near names the index holds; never explain a name
-   you built.
+1. **Locate.** Run `python3 magpie-agent/gen/lookup.py NAME`. If it does not know the name, search the code by the hub's
+   "When the index cannot help". If that finds nothing, say so and list the near names it printed; never explain a name
+   you built. For an R function, use `index/r/functions.json`.
 2. **Fix the realization.** Find the active realization of the module and confirm it in the code (the hub's "How to
    answer", step 2). If the item exists in several realizations, explain the active one and list the others as not
    running. If the user runs a start script or scenario, take the realization from what it sets (the hub's "How to

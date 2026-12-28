@@ -6,6 +6,63 @@ All notable releases of the **magpie-agent** are recorded here. The format follo
 Releases up to 1.1.0 versioned a documentation system for MAgPIE. The lean layout below
 replaces it with an agent that reads the code in the user's checkout.
 
+## [2.1.0] - 2026-12-28
+
+These changes let smaller open models use the agent. They hold for every model.
+
+**The first update from 2.0.0:** if you edited `AGENT.md` or `CLAUDE.md` in the model root, copy it elsewhere first. That
+update still runs the old `/magpie-update`, which replaces an edited copy after one yes and does not keep it. Later
+updates keep it. When the update is done, the `hub` line of the status command says when `AGENTS.md` is missing. Run
+`python3 magpie-agent/tools/deploy_hub.py` in the model root to add it.
+
+New:
+
+- `gen/lookup.py NAME` answers in one step what the code holds on a switch, variable, parameter, equation, set or input
+  file. Each line gives its `file:line` and says when the line does not apply in a default run. It is the first step for
+  a name in the GAMS code.
+- The hub has a third copy in the model root, `AGENTS.md`. OpenCode 2.3.0 loads only this file and not `CLAUDE.md`
+  (measured in December 2026), so with 2.0.0 it got no instructions from this agent.
+- One script writes the copies of the hub: `python3 magpie-agent/tools/deploy_hub.py`. It deletes nothing and writes over
+  nothing. What stood there before is moved, unchanged, into `magpie-agent.moved-files/` in the model root, a folder that
+  git ignores. An `AGENTS.md` of your own stays, and the script says what OpenCode then loads. `--check` only says what a
+  run would do.
+- The status command prints a `hub` line when a copy of the hub is of another version, or when `AGENTS.md` is missing.
+- The README has a section "Open models".
+
+Changed:
+
+- Every command runs from one folder, the model root: `python3 magpie-agent/gen/status.py`. The scripts print their own
+  commands in this form. `tools/check_commands.py` runs every command of the texts there and fails when one does not work.
+- Model code is searched with `git grep --untracked -nw NAME main.gms core modules config scripts` (`-nwi` for GAMS names).
+  This finds a switch's default in `config/default.cfg` and a file that git does not track yet. In a wrong folder it stops
+  with an error. The search behind an absence claim also covers `start.R` and `output.R`.
+- Every script answers about the model you stand in, also when its `magpie-agent` is a link to a folder in another
+  checkout. The `context` line names the model folder. A warning says when it is not the one you stand in.
+- `gen/pins.py --run` names every file that was changed when the run started. A list that a report cuts names the command
+  that prints it whole.
+- An index build that was interrupted is tried once more by the next run of the status command. A second interruption in a
+  row holds the index back for six hours, as a build that ran out of time does.
+- `gen/status.py --no-build` changes no file.
+- The line that keeps this folder out of the model repository is `/magpie-agent`, without the final slash, which did not
+  match a link. `/AGENTS.md` goes in only when that file is a copy of the hub.
+- The hub is shorter: `rules/run_provenance.md` says what the records of a finished run show.
+- `/bootstrap` on a model without input data gives the command that downloads them before it clones the packages.
+
+Corrected in the index; 2.0.0 has these faults:
+
+- The role map said that no module fills `pm_interest`, `pm_past_mngmnt_factor`, `im_physical_inactivity` and
+  `im_slaughter_feed_share`, and named them "exogenous". Modules compute all four. It also counted a module that only
+  declares a symbol as a reader.
+- The role map's lists hold for a default run now. It counted copies for the report (`ov_x = vm_x.l`) and code that a
+  default run leaves out, and it missed a module that fills one slice of a symbol and reads another in one statement.
+  Modules that do it only in code that is left out stand apart.
+- The list of files that a run's start rewrites lacked `npi_ndc_aff_lock_share.cs3` and the calibration files, and one
+  of the tests that decide it.
+- Eight sets of pairs (mappings) had wrong members. Members are now whole tuples, in every dimension.
+- A switch's options could hold the heading of the next switch, and seven switches lacked their comment. `c09_pop_scenario`
+  and `c09_gdp_scenario` showed a comment of another setting.
+- A realization set in `config/default.cfg` in single quotes, or set twice, was read wrongly. The last line wins, as in R.
+
 ## [2.0.0] - 2026-12-27
 
 The lean layout: a new agent in place of the documentation system of 1.1.0.

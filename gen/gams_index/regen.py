@@ -39,6 +39,7 @@ RUN_RE = re.compile(r'if\s*\(\s*cfg\$recalc_npi_ndc\s*\)')
 READ_RE = re.compile(r'(\w+)\s*<-\s*(?:magclass::)?read\.magpie\(\s*"([^"]+)"\s*\)')
 SLICE_RE = re.compile(r'(\w+)\s*<-\s*(\w+)\[\s*,\s*,\s*"(\w+)"\s*\]')
 ZERO_RE = re.compile(r'all\(\s*(\w+)\s*==\s*0\s*\)\s*&&\s*\(\s*cfg\$gms\$(\w+)\s*!=\s*"none"\s*\)')
+ABSENT_RE = re.compile(r'\w+_missing\s*<-\s*!\s*file\.exists\(\s*"([^"]+)"\s*\)')
 MISSING_RE = re.compile(r'(\w+_missing)\s*<-\s*\(\s*cfg\$gms\$(\w+)\s*==\s*"(\w+)"\s*\)')
 GETNAMES_RE = re.compile(r'getNames\(\s*(\w+)\s*\)')
 DEFAULT_RE = re.compile(r'^\s*cfg\$recalc_npi_ndc\s*<-\s*("?\w+"?)')
@@ -78,6 +79,9 @@ def npi_condition(lines: list[str], cfg_lines: list[str]) -> dict:
             for n, l in body:
                 for m in ZERO_RE.finditer(l):
                     out["tests"].append({"kind": "zeros", "line": n, "switch": m.group(2), **target(m.group(1))})
+                m = ABSENT_RE.search(l)
+                if m:
+                    out["tests"].append({"kind": "absent", "line": n, "switch": None, "file": m.group(1).lstrip("./"), "slice": None})
                 m = MISSING_RE.search(l)
                 if m:
                     g = GETNAMES_RE.search(l + " " + (lines[n] if n < len(lines) else ""))
@@ -94,6 +98,8 @@ def npi_condition(lines: list[str], cfg_lines: list[str]) -> dict:
 def _test_words(x: dict) -> str:
     f = (x["file"] or "a file the parser could not name").rsplit("/", 1)[-1]
     where = f"the \"{x['slice']}\" slice of {f}" if x.get("slice") else f
+    if x["kind"] == "absent":
+        return f"{where} not there (:{x['line']})"
     if x["kind"] == "zeros":
         return f"{where} all zeros while {x['switch']} is not \"none\" (:{x['line']})"
     return f"{where} lacking the column \"{x['column']}\" while {x['switch']} is \"{x['column']}\" (:{x['line']})"
@@ -112,16 +118,9 @@ def npi_mechanism(path: str, cond: dict, write: str) -> str:
     else:
         a, b = cond["block"]
         tests = cond["tests"]
-        own = [x for x in tests if x["file"] == path]
-        other = [x for x in tests if x["file"] != path]
         body = (f": set so in the configuration, or \"ifneeded\" and any one test of scripts/start_functions.R:{a}-{b} "
-                f"holds: {'; '.join(_test_words(x) for x in tests)}. That one flag rewrites both NPI/NDC files together, "
-                f"so this file is rewritten when any of these tests holds")
-        if own and other:
-            body += (f", the {len(other)} on the other file included; {len(own)} of the tests read this file"
-                     + ("" if any(x["kind"] == "missing" for x in own) else ", none of them a missing-column test"))
-        elif other:
-            body += ", though none of them reads this file"
+                f"holds: {'; '.join(_test_words(x) for x in tests)}. That one flag rewrites all NPI/NDC files together, "
+                f"so this file is rewritten when any of these tests holds, also a test on another file")
     return (head + body + ". The downloaded file can be an all-zero dummy; this product does not read the values: "
             "read the files, and the switches in config/default.cfg, before saying what a run uses")
 
@@ -230,14 +229,25 @@ def build(root: Path, active: dict[str, dict]) -> dict:
         cfg = root / "config" / "default.cfg"
         cfg_lines = read_lines(cfg) if cfg.is_file() else []
         fvars: dict[str, str] = {}
+        # what calls the functions that write the sets
+        load = next((n for n, l in enumerate(lines, 1) if re.match(r"\s*download_and_update\(", l)), None)
+        when = " and ".join(f"`{t}`" for _, t in _enclosing_ifs(lines, load)[0]) if load else ""
+        when = f"; only when {when} at scripts/start_functions.R:{load}" if when else ""
         for n, line in enumerate(lines, 1):
             m = WRITESETS_RE.search(line)
             if m:
                 items.append({"path": m.group(1).lstrip("./"), "mechanism": "gms::writeSets (sets regenerated "
-                              "from the input data at run start)", "where": f"scripts/start_functions.R:{n}"})
+                              "from the input data at run start)" + when, "where": f"scripts/start_functions.R:{n}"})
             a = ASSIGN_F_RE.match(line)
             if a:
                 fvars[a.group(1)] = a.group(2).lstrip("./")
+                if "calib" in a.group(1):
+                    key = next((k.group(1) for x in lines[n:n + 12] for k in [re.search(r"cfg\$(recalibrate\w*)\s*==", x)] if k), None)
+                    is_ = next((f", {c.split('#')[0].split('<-', 1)[1].strip()} in config/default.cfg:{i}" for i, c in enumerate(cfg_lines, 1)
+                                if key and re.match(rf"\s*cfg\${key}\s*<-", c)), "")
+                    items.append({"path": fvars[a.group(1)], "mechanism": "calibration file, written only when the start calibrates: "
+                                  + (f"`cfg${key}`{is_}; the lines after this one say what \"ifneeded\" tests" if key else "read there when it does"),
+                                  "where": f"scripts/start_functions.R:{n}"})
             w = WRITEMAGPIE_RE.search(line)
             if w and w.group(1) in fvars:
                 cc = coupling_condition(lines, n, cfg_lines)
@@ -268,8 +278,7 @@ def build(root: Path, active: dict[str, dict]) -> dict:
             w = next((n for n, l in enumerate(nlines, 1) if (m := WRITE_RE.search(l)) and m.group(1) == var), None)
             c = next((n for n, l in enumerate(nlines, 1) if w and n >= w and "file.copy(" in l and var in l), None)
             wline[fil] = [x for x in (w, c) if x]
-        pairs = {"outfolder_ad_aolc": "out_ad_file", "outfolder_aff": "out_aff_file"}
-        for fol, fil in pairs.items():
+        for fol, fil in ((m.group(2), m.group(3)) for l in nlines for m in [FILESVAR_RE.search(l)] if m):
             for d in folders.get(fol, []):
                 if "modules/" in d and fil in files:
                     p = (d.split("modules/", 1)[1]).rstrip("/")
@@ -290,8 +299,8 @@ def render(data: dict) -> str:
     if not data["present"]:
         L.append("scripts/start_functions.R is not present in this tree - the start layer was not mirrored.")
         return "\n".join(L)
-    L += ["These files are rewritten by `Rscript start.R` before GAMS compiles (the coupling files written by "
-          "write.magpie and the NPI/NDC files only under the condition named on their line). In a fresh checkout they may be placeholders (fewer columns "
+    L += ["These files are rewritten by `Rscript start.R` before GAMS compiles, each only under the "
+          "condition named on its line. In a fresh checkout they may be placeholders (fewer columns "
           "than a set declares, all zeros, stale members in a sets.gms). This product reads no data values: "
           "whether a file on disk is one is for you to read. Reasoning about them from the checkout or from "
           "git history alone is unsafe: grep scripts/ for the file before calling an input missing or a "

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """behave_context.py - behavioural test of the context check with a real Claude Code session.
 
-    python3 tools/behave_context.py --magpie-root DIR [--runs 3] [--no-control] [--model M] [--effort E]
+    python3 magpie-agent/tools/behave_context.py --magpie-root DIR [--runs 3] [--no-control] [--model M] [--effort E]
                                     [--on-change context|deny] [--max-budget-usd N] [--keep] [--dry-run]
 
 Run by a maintainer, by hand; it starts `claude -p`, so it costs money and needs the user's login. It
@@ -14,7 +14,7 @@ Setup (once):
      core/declarations.gms) carries a key word the harness writes, KA in A and KB in B. The keys are drawn
      at random per run, so the model cannot know them: a key in an answer was read from the tree.
   2. Puts a git clone of this repository (its HEAD: commit your work first) at magpie-agent/ in the copy, with
-     a .sealed_workspace marker; deploys the hub as CLAUDE.md and AGENT.md; points MAGPIE_AGENT_NOTES at
+     a .sealed_workspace marker; deploys the hub as CLAUDE.md, AGENT.md and AGENTS.md; points MAGPIE_AGENT_NOTES at
      an empty folder; excludes the agent's files in the copy's .git/info/exclude.
 
 Each run (fresh agent clone, fresh index, fresh session; the tree reset to A):
@@ -176,7 +176,7 @@ def make_model(src: Path, dst: Path, symbol: str, sym_file: str, ka: str, kb: st
     excl = Path(git(dst, "rev-parse", "--path-format=absolute", "--git-path", "info/exclude"))
     excl.parent.mkdir(parents=True, exist_ok=True)
     with excl.open("a", encoding="utf-8") as fh:
-        fh.write("/AGENT.md\n/CLAUDE.md\n/magpie-agent/\n/.claude/\n")
+        fh.write("/AGENT.md\n/CLAUDE.md\n/AGENTS.md\n/magpie-agent/\n/.claude/\n")
     return a, b
 
 
@@ -190,7 +190,7 @@ def make_agent(model: Path, arm: str, on_change: str) -> None:
     (agent / ".sealed_workspace").write_text("behavioural test copy (tools/behave_context.py)\n", encoding="utf-8")
     hub = (agent / "AGENT.md").read_text(encoding="utf-8")
     hub = hub if arm == "hook" else control_hub(hub)
-    for name in ("CLAUDE.md", "AGENT.md"):
+    for name in ("CLAUDE.md", "AGENT.md", "AGENTS.md"):
         (model / name).write_text(hub, encoding="utf-8")
     if arm == "hook":
         out = sh(sys.executable, str(agent / "tools" / "context_hook.py"), "--install", "--magpie-root", str(model),
@@ -208,8 +208,8 @@ def wiring_check(model: Path, a: str, b: str, env: dict) -> str:
     pre, post = (hooks[ev][-1]["hooks"][0]["command"] for ev in ("PreToolUse", "PostToolUse"))
     agent = model / "magpie-agent"
     token = sh(sys.executable, "-B", "-c", "import sys; from pathlib import Path; sys.path.insert(0, sys.argv[1]); "
-               "import status; print(status.current_token(Path(sys.argv[2]), Path(sys.argv[3])))",
-               str(agent / "gen"), str(model), str(agent), env=env).strip()
+               "import status; print(status.current_token(Path(sys.argv[2])))",
+               str(agent / "gen"), str(model), env=env).strip()
     state = Path(tempfile.mkdtemp(prefix="behave-wiring-"))
     outs = []
     run = {"command": "cd magpie-agent && python3 gen/status.py"}

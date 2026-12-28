@@ -1,14 +1,14 @@
 #!/usr/bin/env python3
 """notes.py - a person's own notes about the model, checked against the tree in front of the agent.
 
-    python3 tools/notes.py --personal                  how many of your notes apply to this tree, and where they live
-    python3 tools/notes.py --personal --for NAME...    the notes about each symbol, file or word named
-    python3 tools/notes.py --personal --show ID        one note with all its quoted lines
-    python3 tools/notes.py --personal --stale          the notes that do not match this tree, and the lines they lost
-    python3 tools/notes.py --personal --add FILE       add a note (JSON, or `-` for standard input) after checking it
-    python3 tools/notes.py --personal --add FILE --replace ID    add the note, then remove the one it replaces
-    python3 tools/notes.py --personal --remove ID
-    python3 tools/notes.py --self-test
+    python3 magpie-agent/tools/notes.py --personal                  how many of your notes apply to this tree, and where they live
+    python3 magpie-agent/tools/notes.py --personal --for NAME...    the notes about each symbol, file or word named
+    python3 magpie-agent/tools/notes.py --personal --show ID        one note with all its quoted lines
+    python3 magpie-agent/tools/notes.py --personal --stale          the notes that do not match this tree, and the lines they lost
+    python3 magpie-agent/tools/notes.py --personal --add FILE       add a note (JSON, or `-` for standard input) after checking it
+    python3 magpie-agent/tools/notes.py --personal --add FILE --replace ID    add the note, then remove the one it replaces
+    python3 magpie-agent/tools/notes.py --personal --remove ID
+    python3 magpie-agent/tools/notes.py --self-test
 
 Every action takes --personal or --store DIR. Without either, no store is read or written: outside a
 sealed copy, a read action says the personal notes were not read and exits 0, and --add and --remove
@@ -99,6 +99,10 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve()
 REPO = HERE.parents[1]
+sys.path.insert(0, str(REPO / "gen"))             # gen -> `import model_root`
+import model_root  # noqa: E402
+from model_root import find_magpie_root  # noqa: E402
+
 ENV = "MAGPIE_AGENT_NOTES"
 SEALED_MARK = ".sealed_workspace"
 SEALED_OFF = "off in a sealed copy; to try the tool here, give it an empty folder with --store DIR"
@@ -126,13 +130,6 @@ SHOWN = 4                                   # quoted lines printed per note by -
 LIST_MAX = 6                                # above this many notes, --for prints one line per note
 MODULE_DIR = re.compile(r"^modules/\d\d_([A-Za-z0-9_]+)/")
 ID_OK = re.compile(r"^[a-z0-9][a-z0-9_.-]{0,63}$")
-
-
-def find_magpie_root(start: Path) -> Path | None:
-    for cand in (start, *start.parents):
-        if (cand / "main.gms").is_file() and (cand / "modules").is_dir():
-            return cand
-    return None
 
 
 def outside_tree(name: str) -> bool:
@@ -1093,6 +1090,8 @@ def self_test() -> int:
             tool = repo_dir / "tools" / "notes.py"
             tool.parent.mkdir(parents=True, exist_ok=True)
             tool.write_text(HERE.read_text(encoding="utf-8"), encoding="utf-8")
+            (repo_dir / "gen").mkdir(exist_ok=True)           # the one file of gen/ it imports
+            (repo_dir / "gen" / "model_root.py").write_bytes(Path(model_root.__file__).read_bytes())
             r = subprocess.run([sys.executable, str(tool), "--magpie-root", str(root), *extra],
                                env=dict(env, **{ENV: str(env_store)}) if env_store else env, capture_output=True, text=True)
             return r.returncode, r.stdout + r.stderr
@@ -1448,8 +1447,11 @@ def main(argv: list[str] | None = None) -> int:
     args = ap.parse_args(argv)
     if args.self_test:
         return self_test()
-    root = Path(args.magpie_root) if args.magpie_root else find_magpie_root(REPO)
-    if root is None or not (root / "main.gms").is_file() or not (root / "modules").is_dir():
+    root = Path(args.magpie_root) if args.magpie_root else model_root.default_root(REPO)
+    warning = model_root.elsewhere(root, args.magpie_root)
+    if warning:
+        print(warning, file=sys.stderr)
+    if not (root / "main.gms").is_file() or not (root / "modules").is_dir():
         print("no MAgPIE tree found; pass --magpie-root", file=sys.stderr)
         return 2
     dirs, _ = store_candidates(args.store, personal=args.personal)

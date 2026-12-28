@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
 """Build the scaffold-v2 generated products from a MAgPIE tree.
 
-    python3 gen/gams_index/build.py --out DIR [--gams-root ROOT] [--sha SHA]
+    python3 magpie-agent/gen/gams_index/build.py --out DIR [--gams-root ROOT] [--sha SHA]
                                             [--products switch_index,realization_index]
-    python3 gen/gams_index/build.py --self-test
-    python3 gen/gams_index/build.py --out DIR --compile [--gams gams]   # + compile_matrix
-    python3 gen/gams_index/build.py --out DIR --input-columns           # + input_columns
+    python3 magpie-agent/gen/gams_index/build.py --self-test
+    python3 magpie-agent/gen/gams_index/build.py --out DIR --compile [--gams gams]   # + compile_matrix
+    python3 magpie-agent/gen/gams_index/build.py --out DIR --input-columns           # + input_columns
 
 Every product is written twice: `<name>.md` (what an answerer reads) and `<name>.json` (what a
 checker reads), both headed by the MAgPIE SHA they were generated from. Output is deterministic
@@ -114,13 +114,6 @@ def expectation_violations(stats: dict) -> list[str]:
     return v
 
 
-def _engine_dirs(agent_root: Path) -> list[Path]:
-    try:
-        return [rolemap.engine_dir(agent_root)]
-    except RuntimeError:
-        return []
-
-
 def write_product(out: Path, name: str, sha: str | None, generator: str, data: dict, md_body: str) -> None:
     """One product = `<name>.md` (answerer-facing) + `<name>.json` (checker-facing), both SHA-headed.
     The build's full identity is in MANIFEST.json, not in the products (see common.header)."""
@@ -159,16 +152,16 @@ def write_manifest(out: Path, sha: str | None, stats: dict, ctx: dict) -> None:
     tmp.replace(out / "MANIFEST.json")
 
 
-def identity(root: Path, agent_root: Path | None = None) -> dict:
+def identity(root: Path) -> dict:
     """The three things an index is an index OF: the generator's own source, the content of the
     model tree (uncommitted changes included), and the input data on disk. Cheap: builds nothing."""
     tree = common.tree_state(root)
-    return {"generator_version": common.generator_version(_engine_dirs(agent_root or REPO)),
+    return {"generator_version": common.generator_version(),
             "content_hash": tree["content_hash"], "dirty_files": tree["dirty_files"],
             "input": input_block(inputs.build(root, common.active_realizations(root)))}
 
 
-def check_index(out: Path, root: Path, agent_root: Path | None = None, ident: dict | None = None) -> tuple[str, str]:
+def check_index(out: Path, root: Path, ident: dict | None = None) -> tuple[str, str]:
     """(fresh | stale | missing, reason). Cheap: hashes the files the generators read, builds nothing."""
     mf = out / "MANIFEST.json"
     if not mf.is_file():
@@ -179,7 +172,7 @@ def check_index(out: Path, root: Path, agent_root: Path | None = None, ident: di
             raise ValueError
     except (OSError, ValueError):
         return "missing", f"MANIFEST.json in {out.name}/ cannot be read (a build that did not finish)"
-    ident = ident or identity(root, agent_root)
+    ident = ident or identity(root)
     if man.get("generator_version") != ident["generator_version"]:
         return "stale", "the generator changed since this index was built"
     if man.get("tree", {}).get("content_hash") != ident["content_hash"]:
@@ -197,17 +190,16 @@ def check_index(out: Path, root: Path, agent_root: Path | None = None, ident: di
     return "fresh", ""
 
 
-def build_ctx(root: Path, out: Path, sha: str | None = None, products: list[str] | None = None,
-              agent_root: Path | None = None) -> tuple[dict, dict, dict, str | None]:
+def build_ctx(root: Path, out: Path, sha: str | None = None, products: list[str] | None = None) -> tuple[dict, dict, dict, str | None]:
     """Build the deterministic products; returns (stats, ctx, active, sha) so on-demand
     generators can consume the products just built."""
     out.mkdir(parents=True, exist_ok=True)
     sha = sha or magpie_sha(root)
     active = common.active_realizations(root)
     stats: dict[str, dict] = {}
-    ctx: dict = {"agent_root": str(agent_root or REPO)}
+    ctx: dict = {}
     common.BUILD_STAMP = {"tree": common.tree_state(root),
-                          "generator_version": common.generator_version(_engine_dirs(Path(ctx["agent_root"])))}
+                          "generator_version": common.generator_version()}
     stale = out / "MANIFEST.json"
     if stale.is_file():
         try:
@@ -233,9 +225,8 @@ def build_ctx(root: Path, out: Path, sha: str | None = None, products: list[str]
     return stats, ctx, active, sha
 
 
-def build(root: Path, out: Path, sha: str | None = None, products: list[str] | None = None,
-          agent_root: Path | None = None) -> dict:
-    return build_ctx(root, out, sha, products, agent_root)[0]
+def build(root: Path, out: Path, sha: str | None = None, products: list[str] | None = None) -> dict:
+    return build_ctx(root, out, sha, products)[0]
 
 
 ONDEMAND_NEEDS = ("realization_index", "sets_index", "regenerated_at_run_start")
@@ -267,7 +258,6 @@ def main() -> int:
     ap.add_argument("--out", type=Path)
     ap.add_argument("--gams-root", type=Path, default=GAMS_DEFAULT)
     ap.add_argument("--sha")
-    ap.add_argument("--agent-root", type=Path, default=REPO, help="magpie-agent tree (for the role-map checker)")
     ap.add_argument("--products", default=None, help="comma-separated subset of " + ",".join(PRODUCTS))
     ap.add_argument("--self-test", action="store_true", help="portable fixture checks; must pass on any tree")
     ap.add_argument("--self-test-pinned", action="store_true",
@@ -288,7 +278,7 @@ def main() -> int:
         rc = selftest.main() if a.self_test else 0
         return max(rc, selftest.main_pinned(a.gams_root.resolve())) if a.self_test_pinned else rc
     if a.check:
-        status, why = check_index(a.check.resolve(), a.gams_root.resolve(), a.agent_root.resolve())
+        status, why = check_index(a.check.resolve(), a.gams_root.resolve())
         print(status + (": " + why if why else ""))
         return {"fresh": 0, "stale": 1, "missing": 2}[status]
     if not a.out:
@@ -302,7 +292,7 @@ def main() -> int:
         print("this tree has no git commit to stamp the index with; pass --sha (an archive of a known commit) "
               "or --expect none (a fixture)", file=sys.stderr)
         return 2
-    stats, ctx, active, sha = build_ctx(root, out, a.sha, prods, a.agent_root.resolve())
+    stats, ctx, active, sha = build_ctx(root, out, a.sha, prods)
     if a.compile or a.input_columns:
         stats.update(build_ondemand(root, out, ctx, active, sha, compile_=a.compile,
                                     input_columns=a.input_columns, gams=a.gams))

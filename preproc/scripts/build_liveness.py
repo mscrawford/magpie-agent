@@ -33,9 +33,9 @@ Output: liveness.json in index/r/ at the top of the combined repository
 boundary.json from the same directory.
 
 CLI:
-  python3 preproc/scripts/build_liveness.py                  # rebuild
-  python3 preproc/scripts/build_liveness.py --verbose        # progress + worked-example sample
-  python3 preproc/scripts/build_liveness.py --index-dir DIR  # read and write DIR instead of index/r/
+  python3 magpie-agent/preproc/scripts/build_liveness.py                  # rebuild
+  python3 magpie-agent/preproc/scripts/build_liveness.py --verbose        # progress + worked-example sample
+  python3 magpie-agent/preproc/scripts/build_liveness.py --index-dir DIR  # read and write DIR instead of index/r/
 
 Exit: 0 normal; 2 invocation error.
 """
@@ -941,7 +941,7 @@ def main(argv: list[str]) -> int:
 
     fn_index = INDEX_DIR / "functions.json"
     if not fn_index.exists():
-        print(f"missing: {fn_index}. Run preproc/scripts/build_index.R first.",
+        print(f"missing: {fn_index}. From the model root, python3 magpie-agent/gen/status.py builds it.",
               file=sys.stderr)
         return 2
 

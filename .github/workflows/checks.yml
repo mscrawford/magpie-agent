@@ -36,6 +36,12 @@ jobs:
         env:
           MAGPIE_AGENT_NOTES: /nonexistent/decoy-notes
           MAGPIE_AGENT_REQUIRE_R: "1"
+      - name: The model root (three models, one agent folder, linked and not)
+        run: python3 gen/model_root.py --self-test
+      - name: Lookup of one name in the GAMS index
+        run: python3 gen/lookup.py --self-test
+      - name: Copies of the hub (what happens to a user's file, also when a run is stopped)
+        run: python3 tools/deploy_hub.py --self-test
       - name: Context hook
         run: python3 tools/context_hook.py --self-test
       - name: Context check exit test (with its mutants, which must fail it)
@@ -44,6 +50,10 @@ jobs:
           MAGPIE_AGENT_NOTES: /nonexistent/decoy-notes
       - name: Dangling-reference checker
         run: python3 tools/dangling_refs.py --self-test
+      - name: Command checker (its own controls)
+        run: python3 tools/check_commands.py --self-test
+      - name: Commands of the hub, rules, commands and README (each run from the model root of a fixture)
+        run: python3 tools/check_commands.py
       - name: Tree-fact checker
         run: python3 tools/tree_fact_check.py --self-test
       - name: Partition assigns every Markdown file on disk outside dot folders and old-layout leftovers (so the tree-fact scan covers commands/ and rules/)

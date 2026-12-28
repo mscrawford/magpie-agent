@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """mutate_checkers.py - do the tools' self-tests actually assert?
 
-    python3 tools/mutate_checkers.py [--target PATH ...] [--max-mutants N] [--json OUT]
-    python3 tools/mutate_checkers.py --self-test
+    python3 magpie-agent/tools/mutate_checkers.py [--target PATH ...] [--max-mutants N] [--json OUT]
+    python3 magpie-agent/tools/mutate_checkers.py --self-test
 
 A self-test that prints PASS proves it ran, not that its assertions cover the code. This tool seeds
 one AST mutation at a time into a target's logic (a comparison flipped, `and`/`or` swapped, a `not`
@@ -81,6 +81,10 @@ TARGETS: dict[str, str | None] = {
     "tools/check_semantic_invariance.py": SELFTEST_PASS,
     "tools/delete_manifest.py": SELFTEST_PASS,
     "tools/context_hook.py": ALL_PASSED,
+    "tools/check_commands.py": SELFTEST_PASS,
+    "gen/lookup.py": ALL_PASSED,
+    "gen/model_root.py": SELFTEST_PASS,
+    "tools/deploy_hub.py": SELFTEST_PASS,
 }
 # found by discovery but not targets, with the reason
 NOT_TARGETS = {

@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
 """pins.py - do the package clones the agent reads match what the user is running?
 
-    python3 gen/pins.py [--magpie-root DIR] [--run RUN_DIR] [--clones DIR ...] [--json OUT] [--full]
-    python3 gen/pins.py [--magpie-root DIR] --locate RUN_DIR NAME...
-    python3 gen/pins.py --self-test
+    python3 magpie-agent/gen/pins.py [--magpie-root DIR] [--run RUN_DIR] [--clones DIR ...] [--json OUT]
+                                        [--full] [--all]
+    python3 magpie-agent/gen/pins.py [--magpie-root DIR] --locate RUN_DIR NAME...
+    python3 magpie-agent/gen/pins.py --self-test
 
 Three code bases are pinned by three different records, and one lockfile cannot stand for all:
 
@@ -38,7 +39,11 @@ Three code bases are pinned by three different records, and one lockfile cannot 
                   clone lacks the old contents; uncommitted changes to tracked files included; untracked files
                   listed apart), and the files the run's tree had changed at its start (`stats$status`), sorted
                   by what the start scripts rewrite; those outside modules/, core/ and main.gms (scripts/,
-                  renv/) in a plain list, with no claim about why. Paths are the model root's, also when it
+                  renv/) in a plain list, with no claim about why. Two lists below it, `modified at start` and
+                  `untracked at start`, name every one of them, one path a line: above 60 in a list, the first 60 and
+                  the command that prints the rest; "not listed" where that git status left untracked files
+                  out; a line not understood is printed as it is (--all, which also prints whole every other list that a report
+                  cuts with "and N more"). Paths are the model root's, also when it
                   sits inside a larger repository.
 
 Every git command this tool runs sets GIT_NO_LAZY_FETCH=1 and GIT_ALLOW_PROTOCOL=none (for a git older than
@@ -145,6 +150,13 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve()
 REPO = HERE.parents[1]
+sys.path.insert(0, str(HERE.parent))             # gen -> `import agent_commands`
+
+import agent_commands  # noqa: E402
+import model_root  # noqa: E402
+from agent_commands import PINS_CMD, PINS_RUN_CMD  # noqa: E402
+from model_root import find_magpie_root  # noqa: E402
+
 REPORTING = ("magpie4",)   # packages pinned by the run, not by the input data
 # Preprocessing clones (cloned and judged at input/renv.lock's pin) that magpie4 also calls when it writes a report: their
 # version there is the renv library's, or the run's renv.lock's, which input/renv.lock need not pin (report_dep_use)
@@ -181,13 +193,6 @@ def git_out(repo: Path, *args: str, index: Path | None = None) -> str | None:
                               text=True, env=env).stdout.strip()
     except (subprocess.CalledProcessError, FileNotFoundError):
         return None
-
-
-def find_magpie_root(start: Path) -> Path | None:
-    for cand in (start, *start.parents):
-        if (cand / "main.gms").is_file() and (cand / "modules").is_dir():
-            return cand
-    return None
 
 
 def is_local_build(rec: dict) -> bool:
@@ -724,28 +729,53 @@ def read_runstatistics(run: Path, path_env: str | None = None, timeout: int = 60
     return out
 
 
-def status_changes(lines: list[str]) -> list[str] | None:
-    """The paths `git status` lists (staged, not staged, unmerged, untracked), from its long output in English; None
-    when the lines hold neither such a section nor `nothing to commit` (another language, another format)."""
-    paths, section, known = [], None, False
+def status_sections(lines: list[str]) -> tuple[list[tuple[str, str]], list[str] | None, list[str]] | None:
+    """What `git status` lists, from its long output in English: the tracked files it names, each as (path, what: ""
+    for a modified file, else git's word), once each; the untracked ones, or None where git says that it does not list
+    them; and the lines about a file that are in no form known here. None when the lines hold neither such a section nor
+    `nothing to commit` (another language, another format)."""
+    words, untracked, odd, section, known, unlisted = {}, [], [], None, False, False
     for ln in lines:
         s = ln.strip()
         if ln[:1] not in (" ", "\t"):
-            section = ("untracked" if s.startswith("Untracked files") else
+            hidden = s.startswith("Untracked files not listed") or (s.startswith("nothing to commit")
+                                                                    and "to show untracked files" in s)
+            unlisted = unlisted or hidden
+            section = (None if hidden else "untracked" if s.startswith("Untracked files") else
                        "changes" if s.startswith(("Changes to be committed", "Changes not staged", "Unmerged paths"))
                        else None)
             known = known or section is not None or s.startswith("nothing to commit")
             continue
-        if not s or s.startswith("(") or section is None:
+        if not s or (s.startswith("(") and ln[:1] != "\t"):   # git's advice, not a file "(old).gms"
+            continue
+        if section is None:
+            if ln[:1] == "\t":                         # git sets a file's line off with a tab (a rebase's list has spaces)
+                odd.append(s)
             continue
         if section == "untracked":
-            paths.append(s)
+            untracked.append(s)
             continue
-        m = re.match(r"^(?:modified|new file|deleted|renamed|typechange|both modified|both added|added by us|"
-                     r"added by them|deleted by us|deleted by them):\s+(.+)$", s)
-        if m:
-            paths.append(m.group(1).split(" -> ")[-1])
-    return paths if known else None
+        m = re.match(r"^(modified|new file|deleted|renamed|copied|typechange|both modified|both added|both deleted|"
+                     r"added by us|added by them|deleted by us|deleted by them):\s+(.+)$", s)
+        if not m:
+            odd.append(s)
+            continue
+        what, path = m.groups()
+        if what in ("renamed", "copied"):
+            old, _, path = path.rpartition(" -> ")
+            what = f"{what} from {old}"
+        words[path] = words.get(path) or ("" if what == "modified" else what)   # staged, then changed again: listed twice
+    for path in untracked:
+        if words.get(path) == "deleted":
+            words[path] = "deleted in git's index only: the file is there, untracked"
+    tracked = list(words.items())
+    return (tracked, None if unlisted else [p for p in dict.fromkeys(untracked) if p not in words], odd) if known else None
+
+
+def status_changes(lines: list[str]) -> list[str] | None:
+    """Every path status_sections gives (tracked, then untracked, as git lists them), or None."""
+    got = status_sections(lines)
+    return None if got is None else [p for p, _ in got[0]] + (got[1] or [])
 
 
 # What the start scripts (scripts/start_functions.R, start_run) rewrite in the tree before they record `git status`
@@ -788,7 +818,9 @@ def gams_record(root: Path, stats: dict) -> dict:
     start (stats$status), sorted: config
     (main.gms and input.gms, rewritten from the configuration at every start), sections (files in which the start
     scripts regenerate sections) and other; `start_elsewhere` lists the files it had changed outside modules/, core/
-    and main.gms (scripts/, renv/, ...), in git's order, with no claim about why. `tree` is "run" (the working tree's
+    and main.gms (scripts/, renv/, ...), in git's order, with no claim about why; `start_modified` and `start_untracked`
+    are the whole lists, tracked and untracked files, in git's order (start_lists prints them; `start_untracked` is None
+    where git status left untracked files out), and `start_odd` the lines not understood. `tree` is "run" (the working tree's
     modules/ and core/ are the run's code, main.gms and input.gms apart), "not" (they differ in a file named in
     tree_only or run_only), "maybe" (the files they differ in are exactly those the run had changed at its start,
     whose content then is not recorded) or "unknown" (with `tree_why`). The tree's changed and untracked files count
@@ -798,6 +830,8 @@ def gams_record(root: Path, stats: dict) -> dict:
     listed = status_changes(stats.get("status") or [])
     rec["changed_at_start"] = None
     if listed is not None:
+        tracked, rec["start_untracked"], rec["start_odd"] = status_sections(stats["status"])
+        rec["start_modified"] = [f"{path} ({what})" if what else path for path, what in tracked]
         changed = [p for p in listed if p.startswith(("modules/", "core/")) or p == "main.gms"]
         targets, where = writesets_targets(root, rec["commit"])
         config = [p for p in changed if CONFIG_REWRITE.match(p)]
@@ -854,6 +888,11 @@ def gams_record(root: Path, stats: dict) -> dict:
         rec["tree_only"] = sorted(p for p in here if not covered(p, then))
         rec["run_only"] = sorted(q for q in then if not (q in here or (q.endswith("/") and any(p.startswith(q) for p in here))))
         rec["tree"] = ("run" if not here and not then else "not" if rec["tree_only"] or rec["run_only"] else "maybe")
+        why = ("some lines of the git status of the run's start are not understood" if rec["start_odd"] else
+               "the git status of the run's start left untracked files out" if rec["start_untracked"] is None
+               and rec["tree"] != "not" else "")
+        if why:
+            rec["tree"], rec["tree_why"] = "unknown", why
     return rec
 
 
@@ -1248,15 +1287,44 @@ def exit_code(st: dict) -> int:
     return 1 if st["n_not_matching"] else 0
 
 
-CLONE_CMD = {"preprocessing": "python3 preproc/scripts/clone_packages.py", "magpie4": "python3 gen/sync_magpie4_clone.py"}
+CLONE_CMD = {"preprocessing": agent_commands.CLONE_CMD, "magpie4": agent_commands.M4_SYNC_CMD}
 
 
 def when(t: float | None) -> str:
     return time.strftime("%Y-%m-%d %H:%M:%S", time.localtime(t)) if t is not None else "-"
 
 
+# What a cut list names: the command that prints it whole, set by main() to the exact one, and whether this is that run
+# (--all). A reader that gets a count, or "and 4 more" alone, fills the gap with names of its own.
+LISTS = {"cmd": f"{PINS_RUN_CMD} --all", "all": False}
+START_MOST = 60                                        # the paths shown in each list of the files changed at start
+
+
 def listing(items: list[str], most: int = 6) -> str:
-    return ", ".join(items[:most]) + (f" and {len(items) - most} more" if len(items) > most else "")
+    if len(items) <= most or LISTS["all"]:
+        return ", ".join(items)
+    return ", ".join(items[:most]) + f" and {len(items) - most} more (all of them, from the model root: `{LISTS['cmd']}`)"
+
+
+def start_lists(g: dict) -> list[str]:
+    """The files the run's tree had changed at its start (stats$status), whole: two lists, one path a line."""
+    if g.get("changed_at_start") is None:
+        return ["  modified and untracked at start: not known (stats$status could not be read): do not guess names"]
+    L = []
+    for what, items in (("modified", g["start_modified"]), ("untracked", g["start_untracked"])):
+        if items is None:
+            L.append(f"  {what} at start: not listed (git status at the run's start left them out): do not guess names")
+            continue
+        L.append(f"  {what} at start ({len(items)}, from stats$status):" + ("" if items else " none"))
+        most = len(items) if LISTS["all"] else START_MOST
+        L += [f"    {x}" for x in items[:most]]
+        if len(items) > most:
+            L.append(f"    {len(items) - most} more, names not shown: do not guess them. `{LISTS['cmd']}`, from the model root, prints all"
+                     f" {len(items)}")
+    if g.get("start_odd"):
+        L.append(f"  in git status at start, {len(g['start_odd'])} line(s) this tool does not understand:")
+        L += [f"    {x}" for x in g["start_odd"]]
+    return L
 
 
 HELD = ("head", "ancestor", "diverged", "shallow")   # gams_record states in which this repository holds the run's commit
@@ -1270,6 +1338,12 @@ def start_text(g: dict) -> str:
     ch = g.get("changed_at_start")
     if ch is None:
         return "; the tree's state at run start (stats$status) could not be read"
+    odd = f"; {len(g['start_odd'])} line(s) of it are not understood (printed below)" if g.get("start_odd") else ""
+    if not ch and odd:
+        return "; at run start git status (stats$status) named no file in modules/, core/ or main.gms" + odd
+    if not ch and g.get("start_untracked", []) is None:
+        return ("; at run start the tree had no change to a tracked file in modules/, core/ or main.gms, and untracked files"
+                " were not listed (stats$status)")
     if not ch:
         return "; at run start the tree had no change in modules/, core/ or main.gms (stats$status)"
     parts = []
@@ -1293,7 +1367,7 @@ def start_text(g: dict) -> str:
     if oth:
         parts.append(f"{len(oth)} file(s) the start scripts do not write, so changed before the run (by hand or another"
                      " tool): " + listing(oth))
-    return "; at run start git status (stats$status) listed " + "; ".join(parts)
+    return "; at run start git status (stats$status) listed " + "; ".join(parts) + odd
 
 
 def start_elsewhere_text(g: dict) -> str:
@@ -1590,6 +1664,7 @@ def run_lines(st: dict) -> list[str]:
         L.append(f"  folder: renamed after the run; its config.yml names it {rf} (title {cfg.get('title') or '-'}), and"
                  " file names in it can carry that name")
     L.append("  gams: " + gams_text(rec["gams"]))
+    L += start_lists(rec["gams"])
     L.append("  input data: " + data_text(rec["data"]))
     L.append("  origin headers: " + origin_text(rec["origin"]))
     L.append("  reports: " + reports_text(rec))
@@ -1689,7 +1764,7 @@ def legend(st: dict, run: Path | None = None) -> list[str]:
         if not run and st.get("m4_lock_pin") and "magpie4" in axes["PIN MISSING"]:
             L.append("  PIN MISSING for magpie4 here means no installed magpie4 to compare against: there is no renv library"
                      f" in the model root, so no pin to compare; {st['m4_lock_note']}, so cite it as that version;"
-                     " which magpie4 wrote a run's report is another question: python3 gen/pins.py --run <run-folder>")
+                     f" which magpie4 wrote a run's report is another question: {PINS_RUN_CMD}")
     if "MISMATCH" in axes:
         cmds = []
         mis_pre = [r for r in st["rows"] if r["verdict"] == "MISMATCH" and r["axis"] == "preprocessing"]
@@ -1835,7 +1910,7 @@ def legend(st: dict, run: Path | None = None) -> list[str]:
                     if run else "of the checkout's renv library")
                  + ", and the row says why that is not shown to be the clone. So for how magpie4 reads or converts a"
                  " report value, do not cite the clone as the code that ran: say which version you read"
-                 + ("" if run else "; for a run's report, python3 gen/pins.py --run <run-folder> compares the clone with"
+                 + ("" if run else f"; for a run's report, {PINS_RUN_CMD} compares the clone with"
                     " that run's renv.lock")
                  + ". Not counted means not in the count above and not in the exit code")
     if exit_code(st) == 1:
@@ -1904,7 +1979,7 @@ def key_rules(st: dict, run: Path | None = None) -> list[str]:
         L += [f"  settings: read a value the run used in {run.name}/full.gms (a later line there can reset it: search the"
               " name to the end) and cite `full.gms:N`, not from main.gms or"
               " an input.gms of this checkout, which the start scripts rewrite at every start",
-              "  file names: `python3 gen/pins.py --locate <run> <name>` gives the full.gms lines of a file or symbol and"
+              f"  file names: `{PINS_CMD} --locate <run> <name>`, from the model root, gives the full.gms lines of a file or symbol and"
               " says whether a module file may be named beside them (add the --magpie-root you gave this report, if any)",
               "  placeholder inputs: not checked by this report. An input file here that is all zero, with a header"
               " calling it a dummy, may be recomputed at a run's start: read the run's values in its full.gms, and never"
@@ -3180,6 +3255,8 @@ def locate(root: Path, run: Path, names: list[str], path_env: str | None = None,
     rev = stats.get("revision")
     held = bool(rev) and git_out(root, "cat-file", "-e", f"{rev}^{{commit}}") is not None
     listed = status_changes(stats.get("status") or [])       # None: the start status is not readable here
+    if listed is not None and status_sections(stats["status"])[2]:
+        listed = None                                        # a line not understood can name any file
     start = set(listed or [])
     full = file_lines((run / "full.gms").read_bytes())
     rootf, rootwhy = run_model(run)                    # the file full.gms begins with (main.gms in a standard run)
@@ -3439,7 +3516,7 @@ def locate(root: Path, run: Path, names: list[str], path_env: str | None = None,
                 nm = str(Path(nm).resolve().relative_to(root.resolve()))
             except ValueError:
                 pass
-        while nm.startswith(("./", "../")):                # as the hub reads code from the agent folder: ../modules/...
+        while nm.startswith(("./", "../")):                # ../modules/..., as seen from the agent folder
             nm = nm.split("/", 1)[1]
         nm = nm.strip("/")
         if nm in ("", ".", ".."):                          # nothing to look for
@@ -3689,11 +3766,11 @@ def self_test_key_rules() -> list[tuple[str, bool]]:
     f = REPO / "rules" / "run_provenance.md"
     prov = flat_text(f.read_text(encoding="utf-8")) if f.is_file() else ""
     want = ("with a header calling it a dummy file, is a placeholder", "never say a policy does nothing from the file on disk",
-            "`../input/info.txt` names the current ones", "today's `scripts/`, `start.R` and `output.R` are not the run's"
+            "`input/info.txt` names the current ones", "today's `scripts/`, `start.R` and `output.R` are not the run's"
             " either", "A setting the run used: `grep -n '<name>' <run>/full.gms`", "A later line can reset a value",
-            "`python3 gen/pins.py --locate <run> <name>...` finds", "archives (`.tgz`) lying in `../input/` can be older",
+            "`python3 magpie-agent/gen/pins.py --locate <run> <name>...` finds", "archives (`.tgz`) lying in `input/` can be older",
             "is unknown unless the run's `fulldata.gdx` holds it", "main.gms config scripts start.R output.R",
-            "`grep -A1 'Used data set' <run>/info.txt ../input/info.txt`: the run's data sets")
+            "`grep -A1 'Used data set' <run>/info.txt input/info.txt`: the run's data sets")
     miss = [w for w in want if w not in prov]
     if miss:
         print("K5 not in rules/run_provenance.md:", miss, file=sys.stderr)
@@ -4138,7 +4215,7 @@ def self_test_provenance() -> list[tuple[str, bool]]:
                        "  MISMATCH      mrf            pin 0.51.1 (input/renv.lock) | clone 0.52.1 (recorded fallback)" in outF
                        and "A re-clone gives the same fallback" in outF and "mrf 0.51.1: neither the pinned commit nor a"
                        " tag of its version was on GitHub" in outF
-                       and "`python3 preproc/scripts/clone_packages.py`" in line_of(outF, "MISMATCH means")
+                       and "`python3 magpie-agent/preproc/scripts/clone_packages.py`" in line_of(outF, "MISMATCH means")
                        and "clone_packages.py" not in line_of(out_lone, "MISMATCH means")
                        and "A re-clone gives the same fallback" in out_lone))
         # --- F6: the checkout without a renv library ---
@@ -4188,17 +4265,17 @@ def self_test_provenance() -> list[tuple[str, bool]]:
                        in line_of(outN, "PIN MISSING means")
                        and pn.returncode == 2 and "not a run folder" in pn.stderr and "exit 2: nothing was compared" in pn.stderr))
         # --- F9: the hub names what this tool reads ---
-        hub = (REPO / "AGENT.md").read_text(encoding="utf-8") if (REPO / "AGENT.md").is_file() else ""
-        rule8 = hub[hub.find("**8. "):hub.find("**9. ")] if "**8. " in hub and "**9. " in hub else ""
+        records = REPO / "rules" / "run_provenance.md"
+        records = records.read_text(encoding="utf-8") if records.is_file() else ""
         reading = (REPO / "rules" / "reading_outputs.md")
         reading = reading.read_text(encoding="utf-8") if reading.is_file() else ""
-        checks.append(("F9 hub rule 8 names the runstatistics.rda fields this tool reads (stats$revision,"
+        checks.append(("F9 rules/run_provenance.md names the runstatistics.rda fields this tool reads (stats$revision,"
                        " stats$setup_info$sessionInfo, timeOutputStart and timeOutputEnd), the run-end dated lockfile, the"
                        " deleted identical snapshot and a renamed folder's results_folder; rules/reading_outputs.md says a"
                        " LOCAL BUILD cannot be cloned",
-                       all(k in rule8 for k in ("stats$revision", "stats$setup_info$sessionInfo", "timeOutputStart",
+                       all(k in records for k in ("stats$revision", "stats$setup_info$sessionInfo", "timeOutputStart",
                                                 "timeOutputEnd", "results_folder", "deletes the copy", "output window"))
-                       and "setup_info$sessionInfo`)" not in rule8.replace("stats$setup_info$sessionInfo", "")
+                       and "setup_info$sessionInfo`)" not in records.replace("stats$setup_info$sessionInfo", "")
                        and "LOCAL BUILD" in reading))
         # --- F5: no git command on a clone fetches ---
         real_git = shutil.which("git")
@@ -4256,19 +4333,18 @@ def self_test_provenance() -> list[tuple[str, bool]]:
         checks.append(("F5 on a partial (blobless) clone of a reachable remote, a read of another version's file fails"
                        " instead of fetching it (the object stays absent), and a file of the checked-out version reads",
                        ok5))
-        # --- F10: rules/run_provenance.md's unchanged-file test, run as written from the agent folder of a model root
+        # --- F10: rules/run_provenance.md's unchanged-file test, run as written from a model root
         # that sits inside a larger repository, checked out with CRLF line ends under `* text=auto` (as on Windows) ---
         prov = REPO / "rules" / "run_provenance.md"
         prov = " ".join(prov.read_text(encoding="utf-8").split()) if prov.is_file() else ""
-        cmds = re.findall(r"`((?:GIT_\w+=\S+ )*git -C \.\. (?:cat-file|show) [^`]*<file>[^`]*\| cmp[^`]*"
-                          r"|git -C \.\. (?:cat-file -e|rev-parse) [^`]*<file>[^`]*)`", prov)
+        cmds = re.findall(r"`((?:GIT_\w+=\S+ )*git (?:cat-file|show) [^`]*<file>[^`]*\| cmp[^`]*"
+                          r"|git (?:cat-file -e|rev-parse) [^`]*<file>[^`]*)`", prov)
         outer = t / "outer"
-        mroot, agent = outer / "magpie", outer / "magpie" / "magpie-agent"
+        mroot = outer / "magpie"
         res10: dict[str, tuple[int, int]] = {}
         crlf = False
         try:
             (mroot / "modules" / "m").mkdir(parents=True)
-            agent.mkdir()
             (mroot / ".gitattributes").write_text("* text=auto\n", encoding="utf-8")
             for name in ("same", "edited", "deleted"):
                 (mroot / "modules" / "m" / f"{name}.gms").write_text("a\nb\n", encoding="utf-8")
@@ -4286,24 +4362,24 @@ def self_test_provenance() -> list[tuple[str, bool]]:
             if len(cmds) == 2 and "| cmp" not in cmds[0] and "| cmp" in cmds[1]:
                 for name in ("same", "edited", "deleted", "absent"):
                     rc = [subprocess.run(["bash", "-c", c.replace("<rev>", rev10).replace("<file>", f"modules/m/{name}.gms")],
-                                         cwd=agent, capture_output=True, env=genv).returncode for c in cmds]
+                                         cwd=mroot, capture_output=True, env=genv).returncode for c in cmds]
                     res10[name] = (rc[0], rc[1])
         except (subprocess.CalledProcessError, FileNotFoundError, OSError):
             pass
-        checks.append(("F10 rules/run_provenance.md's unchanged-file test, run as written from the agent folder of a model"
+        checks.append(("F10 rules/run_provenance.md's unchanged-file test, run as written from a model"
                        " root inside a larger repository, with CRLF line ends under `* text=auto`: the file is found at"
                        " the run's commit, and cmp gives 0 unchanged, 1 changed, 2 deleted; a path not at the commit"
                        " fails the first command",
                        crlf and res10.get("same") == (0, 0) and res10.get("edited", (1, 0)) == (0, 1)
                        and res10.get("deleted", (1, 0)) == (0, 2) and res10.get("absent", (0, 0))[0] != 0))
         # --- F11-F13: commands 1, 2 and 5 of rules/run_provenance.md, extracted and run as written (bash, and zsh where
-        # it exists) from the agent folder of a partial (blob:none) clone of a model root nested in a larger repository ---
+        # it exists) from the model root in a partial (blob:none) clone, nested in a larger repository ---
         shells = [s for s in ("bash", "zsh") if shutil.which(s)]
         cmd1 = cmds[0] if len(cmds) == 2 else ""
         cmp1 = cmds[1] if len(cmds) == 2 else ""
-        cmd2 = next(iter(re.findall(r"`(git -C \.\. diff [^`]*'<rev>' HEAD[^`]*)`", prov)), "")
+        cmd2 = next(iter(re.findall(r"`(git diff [^`]*'<rev>' HEAD[^`]*)`", prov)), "")
         cmd5 = next(iter(re.findall(r"`(python3 -c [^`]*)`", prov)), "")
-        cmd3 = next(iter(re.findall(r"`((?:GIT_\w+=\S+ )*git -C \.\. show [^`]*<file>[^`]*)`", prov)), "")
+        cmd3 = next(iter(re.findall(r"`((?:GIT_\w+=\S+ )*git show [^`]*<file>[^`]*)`", prov)), "")
         src11, part11 = t / "src11", t / "part11"
         r11 = {}
 
@@ -4334,7 +4410,7 @@ def self_test_provenance() -> list[tuple[str, bool]]:
             g(src11, "commit", "-qm", "two")
             subprocess.run(["git", "clone", "-q", "--filter=blob:none", src11.as_uri(), str(part11)], check=True,
                            capture_output=True, env=genv)
-            agent11 = part11 / "magpie" / "magpie-agent"
+            root11 = part11 / "magpie"
             r11["missing0"] = missing(part11)
             away = t / "src11.away"
 
@@ -4344,13 +4420,13 @@ def self_test_provenance() -> list[tuple[str, bool]]:
                 if phase == "offline":
                     src11.rename(away)
                 for shell in shells:
-                    pres = sh(shell, subst(cmd1, "modules/m/edited.gms"), agent11).returncode
-                    nope = sh(shell, subst(cmd1, "modules/m/nope.gms"), agent11).returncode
-                    comp = sh(shell, subst(cmp1, "modules/m/edited.gms"), agent11)
-                    two = sh(shell, subst(cmd2, ""), agent11)
-                    three = sh(shell, subst(cmd3, "modules/m/edited.gms"), agent11)
+                    pres = sh(shell, subst(cmd1, "modules/m/edited.gms"), root11).returncode
+                    nope = sh(shell, subst(cmd1, "modules/m/nope.gms"), root11).returncode
+                    comp = sh(shell, subst(cmp1, "modules/m/edited.gms"), root11)
+                    two = sh(shell, subst(cmd2, ""), root11)
+                    three = sh(shell, subst(cmd3, "modules/m/edited.gms"), root11)
                     names = [ln.split()[-1] for ln in two.stdout.splitlines() if "modules/" in ln]
-                    fed = [sh(shell, subst(cmd1, n), agent11).returncode for n in names if "new.gms" not in n]
+                    fed = [sh(shell, subst(cmd1, n), root11).returncode for n in names if "new.gms" not in n]
                     r11[(phase, shell)] = dict(pres=pres, nope=nope, comp_err=comp.stderr, two_rc=two.returncode,
                                                two=two.stdout, names=names, fed=fed, three=three)
                 if phase == "offline":
@@ -4378,7 +4454,7 @@ def self_test_provenance() -> list[tuple[str, bool]]:
                                and "M\tmodules/m/edited.gms" in v["two"] for v in runs11)
                        and "could not read the committed file (partial clone, offline)" in prov
                        and r11.get("missing0", 0) > 0 and r11.get("missing1") == r11.get("missing0")))
-        checks.append(("F12 rules/run_provenance.md command 2, run as written from the agent folder of a model root inside"
+        checks.append(("F12 rules/run_provenance.md command 2, run as written from a model root inside"
                        " a larger repository, prints paths from the model root that command 1 then finds at the run's"
                        " commit", bool(runs11) and all(v["names"] and not any(n.startswith("magpie/") for n in v["names"])
                                                        and v["fed"] and all(rc == 0 for rc in v["fed"]) for v in runs11)))
@@ -5509,6 +5585,148 @@ def self_test_round2() -> list[tuple[str, bool]]:
         case("START-ELSEWHERE record: staged, unstaged and untracked files outside modules/, core/ and main.gms go to"
              " start_elsewhere (changed_at_start keeps modules/ only); the text lists them after the sorted files; none,"
              " or a status that could not be read, prints no list", elsewhere_record)
+
+        # --- the files changed at the run's start, whole: two lists, one path a line (a reader that gets a count or a cut
+        # list fills the gap with names it makes up) ---
+        def start_lists(out: str) -> dict[str, tuple[str, list[str]]]:
+            """name -> (the rest of its head line, its lines) for the two lists under the gams line."""
+            got: dict[str, tuple[str, list[str]]] = {}
+            cur = None
+            for ln in out.splitlines():
+                m = re.match(r"  (modified|untracked) at start (.*)$", ln)
+                if m:
+                    cur = m.group(1)
+                    got[cur] = (m.group(2), [])
+                elif cur and ln.startswith("    "):
+                    got[cur][1].append(ln[4:])
+                else:
+                    cur = None
+            return got
+
+        def with_status(name: str, lines: list[str], rev: str | None = None) -> Path:
+            st_ = [x for x in stats() if x not in clean]
+            if rev:
+                st_[0] = f"revision\t{rev}"
+            return run_folder(name, st=st_[:1] + ["status\t" + x for x in lines] + st_[1:])
+        WD = "Changes not staged for commit:"
+        inputs = [f"modules/{i:02d}_m/r/input.gms" for i in range(10, 33)]
+        few = (["On branch x", "Changes to be committed:", "\tnew file:   modules/10_land/n/realization.gms",
+                "\trenamed:    scripts/old.R -> scripts/new.R", WD, "\tmodified:   main.gms"]
+               + [f"\tmodified:   {x}" for x in inputs]
+               + ["\tdeleted:    core/gone.gms", "", "Untracked files:", "\tmodules/10_land/mine/", "\tscripts/my start.R"])
+        few_mod = (["modules/10_land/n/realization.gms (new file)", "scripts/new.R (renamed from scripts/old.R)", "main.gms"]
+                   + inputs + ["core/gone.gms (deleted)"])
+
+        def lists_whole() -> bool:
+            res = []
+            for flags in (["--full"], []):
+                r = with_status("lists" + "f" * len(flags), few)
+                p_ = subprocess.run(cli + ["--magpie-root", str(root), "--run", str(r), "--clones", str(cl), *flags],
+                                    capture_output=True, text=True, env=penv)
+                got = start_lists(p_.stdout)
+                gl = line_of(p_.stdout, "  gams: ")
+                res.append(got.get("modified") == ("(27, from stats$status):", few_mod)
+                           and got.get("untracked") == ("(2, from stats$status):", ["modules/10_land/mine/", "scripts/my start.R"])
+                           and "main.gms and 23 input.gms file(s), which the start scripts rewrite" in gl      # beside it
+                           and "names not shown" not in p_.stdout)
+            return res == [True, True]
+        case("START-LISTS --run prints every file the run's tree had changed at its start, one path a line, in two lists"
+             " (modified at start, untracked at start), with git's word for a file that is new, deleted or renamed, beside"
+             " the explanation on the gams line; with and without --full", lists_whole)
+
+        many_m = [f"modules/{i:02d}_m/r{j}/input.gms" for i in range(10, 45) for j in range(2)]     # 70
+        many_u = [f"scripts/start/projects/p{i:03d}.R" for i in range(61)]
+        many = ["On branch x", WD] + [f"\tmodified:   {x}" for x in many_m] + ["Untracked files:"] + ["\t" + x for x in many_u]
+
+        def lists_long() -> bool:
+            r = with_status("long run", many)                        # a space: the command must quote it
+            out, _, _ = show(r)
+            got = start_lists(out)
+            m, u = got["modified"], got["untracked"]
+            cmd = re.search(r"`(python3 [^`]*)`", m[1][60]) if len(m[1]) == 61 else None
+            if not cmd or not u[1][60:]:
+                return False
+            run_ = subprocess.run(["bash", "-c", cmd.group(1).replace("python3 ", f"{sys.executable} ", 1)], cwd=root,
+                                  capture_output=True, text=True, env=penv)
+            whole = start_lists(run_.stdout)
+            return (m[0] == "(70, from stats$status):" and m[1][:60] == many_m[:60] and m[1][60].startswith("10 more, ")
+                    and "names not shown: do not guess them" in m[1][60] and cmd.group(1).endswith("--all")
+                    and u[1][:60] == many_u[:60] and u[1][60].startswith("1 more, ") and len(u[1]) == 61
+                    and whole["modified"][1] == many_m and whole["untracked"][1] == many_u and "names not shown" not in run_.stdout)
+        case("START-LISTS above 60 paths in a list: the first 60, the number left, the exact command that prints the rest"
+             " (run here as printed, from the model root: it prints every path) and 'names not shown: do not guess them'",
+             lists_long)
+
+        def lists_none() -> bool:
+            o0 = show(run_folder("lists none", st=stats()))[0]
+            o1 = show(with_status("lists unread", ["Auf Branch x", " geändert:   scripts/x.R"]))[0]
+            o2 = show(run_folder("lists nostats"))[0]
+            return ("\n  modified at start (0, from stats$status): none\n  untracked at start (0, from stats$status): none\n" in o0
+                    and all("\n  modified and untracked at start: not known (stats$status could not be read): do not guess names\n"
+                            in o for o in (o1, o2)))
+        case("START-LISTS a run whose tree had no change at its start says none, and one whose status cannot be read says"
+             " not known, never none", lists_none)
+
+        def lists_states() -> bool:
+            """git's real texts (2.47): untracked files not listed; a merge with `both deleted`; copies; one file in two
+            sections; a file taken out of the index that is still there; a line in no form known here."""
+            unl = "Untracked files not listed (use -u option to show untracked files)"
+            o1 = show(with_status("lists uno", ["On branch x", WD, "\tmodified:   scripts/a.R", "", unl]))[0]
+            o2 = show(with_status("lists uno clean", ["On branch x", "nothing to commit (use -u to show untracked files)"], rev=c1))[0]
+            o3 = show(with_status("lists merge", ["On branch x", "Changes to be committed:", "\tmodified:   core/a.gms",
+                                                  "\tcopied:     core/a.gms -> core/b.gms", "\tdeleted:    core/kept.gms",
+                                                  "Unmerged paths:", "\tboth deleted:    modules/10_land/c.gms", WD,
+                                                  "\tmodified:   core/a.gms", "\tturned round: core/odd.gms",
+                                                  "Submodules changed but not updated:", "\t* sub 123...456 (1):",
+                                                  "Untracked files:", "  (use \"git add <file>...\")", "\tcore/kept.gms", "\t(old) x.gms"], rev=c1))[0]
+            g3 = line_of(o3, "  gams: ")
+            return ("\n  untracked at start: not listed (git status at the run's start left them out): do not guess names\n" in o1
+                    and "untracked at start (0" not in o1 and "\n  modified at start (1, from stats$status):\n    scripts/a.R\n" in o1
+                    and "untracked at start: not listed" in o2 and "at run start the tree had no change to a tracked file in "
+                    "modules/, core/ or main.gms, and untracked files were not listed (stats$status)" in o2
+                    and "equal the run's commit's, and the run's tree had no other change" not in o2
+                    and start_lists(o3)["modified"][1] == ["core/a.gms", "core/b.gms (copied from core/a.gms)",
+                                                           "core/kept.gms (deleted in git's index only: the file is there, untracked)",
+                                                           "modules/10_land/c.gms (both deleted)"]
+                    and "\n  untracked at start (1, from stats$status):\n    (old) x.gms\n" in o3 and "had no change in modules/" not in o3
+                    and "\n  in git status at start, 2 line(s) this tool does not understand:\n    turned round: core/odd.gms\n"
+                        "    * sub 123...456 (1):\n" in o3
+                    and g3.count("core/a.gms") == 1 and g3.count("core/kept.gms") == 1 and "modules/10_land/c.gms" in g3
+                    and "4 file(s) the start scripts do not write" in g3 and "2 line(s) of it are not understood" in g3
+                    and "they are the run's code" not in o3)
+        case("START-LISTS untracked files are listed, none, or `not listed` (git status without them), never `none` for the last;"
+             " `copied:` and `both deleted:` are named; no path stands twice; a line not understood is printed, and then"
+             " nothing says that the tree had no change or is the run's code", lists_states)
+
+        def no_bare_more() -> bool:
+            """Nothing else in a --run report is cut without the command that prints the rest."""
+            r = with_status("cut", many + ["Changes not staged for commit:"] + [f"\tmodified:   core/c{i}.gms" for i in range(9)]
+                            + [f"\tmodified:   modules/{i:02d}_m/module.gms" for i in range(10, 20)])
+            (r / "info.txt").write_text("".join(f"Used data set: r{i}.tgz\nmd5sum: {i:032d}\n" for i in range(9)),
+                                        encoding="utf-8")
+            out, _, _ = show(r)
+            cut = re.findall(r"and \d+ more[^,;:]{0,8}.{0,60}", out)
+            cmds = re.findall(r"and \d+ more \(all of them, from the model root: `(python3 [^`]* --all)`\)", out)
+            if not cut or len(cmds) != len(cut) or len(set(cmds)) != 1:
+                return False
+            full_ = subprocess.run(["bash", "-c", cmds[0].replace("python3 ", f"{sys.executable} ", 1)], cwd=root,
+                                   capture_output=True, text=True, env=penv).stdout
+            return (not re.search(r"and \d+ more", full_) and "core/c8.gms" in line_of(full_, "  gams: ")
+                    and "r8.tgz" in line_of(full_, "  input data: "))
+        case("START-LISTS every other list a --run report cuts ('and N more') names the exact command that prints it whole,"
+             " and that command's output cuts none", no_bare_more)
+
+        def exact_cmd() -> bool:
+            """The command is the hub's form in a standard checkout, and names the folder and the model elsewhere."""
+            std = t / "std"
+            (std / "magpie-agent").mkdir(parents=True)
+            f = agent_commands.exact_command
+            return (f(std / "magpie-agent", std, "gen/pins.py", "--run", std / "output" / "r 1", "--all")
+                    == "python3 magpie-agent/gen/pins.py --run 'output/r 1' --all"
+                    and f(std / "magpie-agent", root, "gen/pins.py", "--run", std / "r")
+                    == f"python3 {std}/magpie-agent/gen/pins.py --magpie-root . --run {std}/r")
+        case("START-LISTS the printed command: `python3 magpie-agent/...` with paths from the model root in a standard"
+             " checkout; elsewhere the agent folder's own path and --magpie-root .", exact_cmd)
 
         def data_all() -> bool:
             d = compare_data([{"name": "s.tgz", "md5": "1" * 32}, {"name": "b.tgz", "md5": "2" * 32},
@@ -7491,7 +7709,8 @@ def self_test() -> int:
         checks.append(("the expected list is read from clone_packages.py without running it; a missing file gives none",
                        preprocessing_packages(fake_agent) == ["madrat", "mrland"] and preprocessing_packages(Path(td) / "none") == []))
         (fake_agent / "gen").mkdir(exist_ok=True)
-        (fake_agent / "gen" / "pins.py").write_text(HERE.read_text(encoding="utf-8"), encoding="utf-8")
+        for name in ("pins.py", "agent_commands.py", "model_root.py"):
+            (fake_agent / "gen" / name).write_text((HERE.parent / name).read_text(encoding="utf-8"), encoding="utf-8")
         subprocess.run([sys.executable, str(fake_agent / "gen" / "pins.py"), "--magpie-root", str(root), "--json", str(Path(td) / "d.json")],
                        capture_output=True, text=True)
         dpk = {r["package"] for r in json.loads((Path(td) / "d.json").read_text())["rows"]}
@@ -7652,8 +7871,8 @@ def main() -> int:
                     help="a finished run folder, then module files, modules, realizations or symbols: their lines in the"
                          " run's full.gms and whether a module file may be named (see the docstring)")
     ap.add_argument("--all", action="store_true",
-                    help="with --locate: print every line, segment and file that the output otherwise leaves out after"
-                         " \"and N more\"")
+                    help="with --run or --locate: print every file, line and segment that the output otherwise leaves out"
+                         " after \"and N more\"")
     ap.add_argument("--self-test", action="store_true")
     argv = sys.argv[1:]
     if "--locate" in argv:                             # --all may stand anywhere, also among the names
@@ -7662,7 +7881,11 @@ def main() -> int:
     a = ap.parse_args(argv)
     if a.self_test:
         return self_test()
-    root = (a.magpie_root or find_magpie_root(REPO) or REPO.parent).resolve()
+    model_root.forget_git_place()
+    root = model_root.default_root(REPO, a.magpie_root)
+    warning = model_root.elsewhere(root, a.magpie_root)
+    if warning:
+        print(warning, file=sys.stderr)
     if not (root / "main.gms").is_file() or not (root / "modules").is_dir():
         print("no MAgPIE tree found; pass --magpie-root", file=sys.stderr)
         print(EXIT2, file=sys.stderr)
@@ -7686,6 +7909,8 @@ def main() -> int:
         return 2
     clones = a.clones or [REPO / ".cache" / "sources", REPO / "preproc" / ".cache" / "sources"]
     run = a.run.resolve() if a.run else None
+    if run:
+        LISTS.update(all=a.all, cmd=agent_commands.exact_command(REPO, root, "gen/pins.py", "--run", run, "--all"))
     st = status(root, [c.resolve() for c in clones], run, expected=() if a.clones else preprocessing_packages())
     print(render(st, run, full=a.full))
     if a.json:

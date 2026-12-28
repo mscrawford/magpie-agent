@@ -1,13 +1,13 @@
 #!/usr/bin/env python3
 """context_hook.py - Claude Code PreToolUse and PostToolUse hooks that enforce the hub's context rule.
 
-    python3 tools/context_hook.py [--post] [--magpie-root DIR] [--on-change context|deny]   (a hook: one event on stdin)
-    python3 tools/context_hook.py --install [--settings FILE] [--magpie-root DIR] [--on-change deny]
-    python3 tools/context_hook.py --installed [--settings FILE] [--magpie-root DIR] [--on-change deny]
-    python3 tools/context_hook.py --uninstall [--settings FILE]
-    python3 tools/context_hook.py --self-test
+    python3 magpie-agent/tools/context_hook.py [--post] [--magpie-root DIR] [--on-change context|deny]   (a hook: one event on stdin)
+    python3 magpie-agent/tools/context_hook.py --install [--settings FILE] [--magpie-root DIR] [--on-change deny]
+    python3 magpie-agent/tools/context_hook.py --installed [--settings FILE] [--magpie-root DIR] [--on-change deny]
+    python3 magpie-agent/tools/context_hook.py --uninstall [--settings FILE]
+    python3 magpie-agent/tools/context_hook.py --self-test
 
-The hub tells the agent to run the status command (python3 gen/status.py) once per reply, and again after
+The hub tells the agent to run the status command (python3 magpie-agent/gen/status.py) once per reply, and again after
 an edit, a pull or a branch switch, and to treat whatever it read under an old context token as void. A sentence can be skipped. This hook checks it.
 
 Claude Code runs the hook before each Read, Grep, Glob and Bash call (PreToolUse), and passes the call as
@@ -49,8 +49,8 @@ as a read.
 
 A Bash command counts as a status run only when a Python interpreter (python, python3, python3.N, or a path
 to one) starts a command with gen/status.py as its script (a file that exists where the command runs,
-after any cd before it), checking the hook's model root (its --magpie-root, abbreviated or not, or by
-default the model above its folder), without --help, -h or --self-test (or an abbreviation of them,
+after any cd before it), checking the hook's model root (its --magpie-root, abbreviated or not, or the
+default that gen/model_root.py gives for the folder it runs in), without --help, -h or --self-test (or an abbreviation of them,
 --hel, --self), and when its lines reach the agent:
   - the run is certain: the first command, or after ; or a newline, or after && of cd, true or : (not
     after ||, nor && of another command, nor after exit, exec COMMAND, or set -e and a command that may
@@ -80,7 +80,8 @@ file per session and model root, named by a hash; files older than 14 days are r
 written. When that folder cannot be written, a folder in the system's temporary directory is used.
 
 --install merges two hook entries into a Claude Code settings file (default: .claude/settings.local.json in
-the model root, the folder most sessions start in): PreToolUse for Read|Grep|Glob|Bash and PostToolUse for
+the model root, the folder most sessions start in; gen/model_root.py finds it, and where the model's magpie-agent is a
+link to this folder, the entries name that model with --magpie-root): PreToolUse for Read|Grep|Glob|Bash and PostToolUse for
 Bash. It leaves every other key and hook as it is, writes the file only when its content changes, keeps its
 indent (spaces, a tab, or one line) and final newline, and puts the command shims beside it (below). It
 refuses a model root without main.gms and modules/. Running it twice installs once. An entry is this hook's
@@ -137,6 +138,10 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve()
 REPO = HERE.parents[1]
+sys.path.insert(0, str(REPO / "gen"))             # gen -> `from agent_commands import`
+import model_root  # noqa: E402
+from agent_commands import HOOK_CMD, STATUS_CMD  # noqa: E402
+
 INDEX_DIR = REPO / "index"
 # The per-session state folder. STATE_ENV names another one; the self-test sets it to a temporary folder, for the
 # hook processes it starts too, so that it leaves no .cache/context_hook/ in the checkout.
@@ -149,7 +154,6 @@ MATCHER = "|".join(TOOLS)                # the PreToolUse entry
 POST_MATCHER = "Bash"                   # the PostToolUse entry: it records the token a status run printed
 EVENTS = ("PreToolUse", "PostToolUse")
 HOOK_TIMEOUT = 30                       # seconds Claude Code gives the hook (the token takes well under 1 s)
-STATUS_CMD = "python3 gen/status.py"
 SHIPPED_COMMAND = ('test -f "$CLAUDE_PROJECT_DIR/tools/context_hook.py" && python3 '
                    '"$CLAUDE_PROJECT_DIR/tools/context_hook.py" --shipped || true')
 SHIPPED_POST_COMMAND = ('test -f "$CLAUDE_PROJECT_DIR/tools/context_hook.py" && python3 '
@@ -507,13 +511,10 @@ _ENDS_SHELL = {"exit", "return", "logout"}
 _CONTEXT_LINE = re.compile(r"(?m)^\s*(?:\d+\s+)?context\s+([0-9a-f]{12})(?:\s|$)")
 
 
-def _default_root_of(script: str) -> str:
-    """The model root gen/status.py at `script` checks without --magpie-root (gen/status.py default_root)."""
-    repo = Path(script).parents[1]
-    for cand in (repo, *repo.parents):
-        if (cand / "main.gms").is_file() and (cand / "modules").is_dir():
-            return str(cand)
-    return str(repo.parent)
+def _default_root_of(script: str, here: str | None = None, typed: str | None = None) -> str:
+    """The model root gen/status.py at `script` checks without --magpie-root, typed as `typed` in the folder `here`
+    (gen/model_root.py default_root)."""
+    return str(model_root.default_root(Path(script).parents[1], cwd=here or os.path.dirname(script), typed=typed))
 
 
 def _same(a: str, b: str) -> bool:
@@ -593,7 +594,10 @@ def _is_status(node: dict, here, ctx: dict) -> bool:
     if ctx["root"] is None:
         return True
     if given is None:
-        status_root = _default_root_of(path)
+        at = here if isinstance(here, str) and here != _SET else None
+        if at and ctx.get("cwd") and os.path.realpath(ctx["cwd"]) == at:
+            at = ctx["cwd"]                     # the event's own folder, which keeps the name of a link
+        status_root = _default_root_of(path, at, script)
     else:
         v = _subst(given, ctx["assigns"], here)
         if v is None or v == _SET or (not os.path.isabs(os.path.expanduser(v)) and not isinstance(here, str)):
@@ -678,7 +682,8 @@ def runs_status(event: dict, root=None, strict: bool = True) -> bool:
     if event.get("tool_name") != "Bash" or not isinstance(cmd, str) or "status.py" not in cmd:
         return False
     tree = _parse(cmd)
-    ctx = {"errexit": False, "exec_hidden": False, "root": root, "strict": strict, "assigns": _assignments(tree)}
+    ctx = {"errexit": False, "exec_hidden": False, "root": root, "strict": strict, "assigns": _assignments(tree),
+           "cwd": event.get("cwd")}
     here = os.path.realpath(event.get("cwd") or os.getcwd())
     return _status_list(tree, here, True, True, ctx)[0]
 
@@ -999,13 +1004,13 @@ def change_words(old: str, new: str) -> str:
     return (f"magpie-agent context check: the model tree changed since this session last saw it (context token "
             f"{old} -> {new}). Everything read under {old}, index text and file contents alike, is void, and so is "
             f"the result of this call if it came from index/: the index has not been rebuilt. Run the status "
-            f"command ({STATUS_CMD}, from the magpie-agent folder, as the hub says) before you use index/ or cite the "
+            f"command ({STATUS_CMD}, from the model root, as the hub says) before you use index/ or cite the "
             "code, relay its lines, and read again what your answer rests on.")
 
 
 def baseline_words(token: str) -> str:
     return (f"magpie-agent context check: no run of the status command was seen in this session before this read "
-            f"of index/ (context token now {token}). Run it ({STATUS_CMD}, from the magpie-agent folder, as the hub "
+            f"of index/ (context token now {token}). Run it ({STATUS_CMD}, from the model root, as the hub "
             "says) and relay its lines before you rely on index/.")
 
 
@@ -1031,12 +1036,12 @@ def no_model_words(root) -> str:
 
 
 def stale_words(local: Path, why: list[str], root: str | None = None) -> str:
-    fix = f"python3 tools/context_hook.py --install --settings {shlex.quote(str(local))}"
+    fix = f"{HOOK_CMD} --install --settings {shlex.quote(str(local))}"
     fix += f" --magpie-root {shlex.quote(root)}" if root else ""
     return (f"magpie-agent context check: the hook entry installed in {local} would not run ({'; '.join(why)}), so "
             "this repository's own copy of the hook checks this session instead. Tell the user that, run from the "
-            f"magpie-agent folder, `{fix}` repairs the entry (with --magpie-root DIR when the model is not the folder "
-            f"above), and `python3 tools/context_hook.py --uninstall --settings {shlex.quote(str(local))}` removes it; "
+            f"model root, `{fix}` repairs the entry (with --magpie-root DIR when the model is not the folder "
+            f"above the agent folder, whose path then takes the place of magpie-agent), and `{HOOK_CMD} --uninstall --settings {shlex.quote(str(local))}` removes it; "
             "either takes effect in the next session.")
 
 
@@ -1135,7 +1140,7 @@ def decide(event: dict, root: Path | None, state_dir: Path | None = None, index_
         return "", "context"
     if token_fn is None:
         status = _status_module()
-        root = Path(root) if root else status.default_root()
+        root = Path(root) if root else model_root.default_root(REPO, cwd=event.get("cwd"))
         if not is_model(root):
             if not shipped:
                 return "", "context"           # no model tree: the status command says so and the hub says what to do
@@ -1146,7 +1151,7 @@ def decide(event: dict, root: Path | None, state_dir: Path | None = None, index_
                     return "", "context"
                 save(f, {**st, "nomodel_said": True})
             return no_model_words(root), "context"
-        token_fn = lambda: status.current_token(root, REPO)  # noqa: E731
+        token_fn = lambda: status.current_token(root)  # noqa: E731
     root = Path(root or ".")
     status_run = maybe_status and runs_status(event, root, strict=not post)
     verdict = response_verdict(event) if (post and status_run) else ("", None)
@@ -1491,9 +1496,7 @@ def leftover_words(t: Path, new: str) -> str:
 def install(f: Path, root: Path | None, mode: str = "context") -> tuple[int, str]:
     eff = root
     if eff is None:
-        sys.path.insert(0, str(REPO / "gen"))
-        import status
-        eff = status.default_root()
+        eff = model_root.default_root(REPO)
     if not is_model(eff):
         return 2, (f"{eff} is not a MAgPIE model tree (no main.gms and modules/ there); nothing was installed. "
                    "Pass the model root with --magpie-root DIR.")
@@ -2120,25 +2123,25 @@ def _self_test() -> int:
         expect("a state folder that cannot be written is an error that lets the call through", "could not run" in said(e3))
 
         # real token from status.py on a fixture
-        t1 = status.current_token(model, REPO)
+        t1 = status.current_token(model)
         decl = model / "core" / "declarations.gms"
         decl_text = decl.read_text(encoding="utf-8")
         decl.write_text(decl_text + "* touched\n", encoding="utf-8")
         expect("status.current_token is the context line's token and moves with the tree",
-               len(t1) == 12 and status.current_token(model, REPO) != t1
-               and status.context_token(status.builder.identity(model, REPO)) == status.current_token(model, REPO))
+               len(t1) == 12 and status.current_token(model) != t1
+               and status.context_token(status.builder.identity(model)) == status.current_token(model))
         real_idx = td / "fixture-agent" / "index"
         real_idx.mkdir(parents=True)
         (real_idx.parent / "gen").mkdir()
         (real_idx.parent / "gen" / "status.py").write_text("", encoding="utf-8")
         e1 = ev("Bash", session="r1", cwd=str(real_idx.parent), command=f"python3 gen/status.py --magpie-root {model}")
-        t_run = status.current_token(model, REPO)
+        t_run = status.current_token(model)
         o1 = (run(json.dumps(e1), model, st, real_idx)
               + run(json.dumps({**e1, "tool_response": resp(t_run)}), model, st, real_idx, post=True))
         decl.write_text(decl.read_text(encoding="utf-8") + "* again\n", encoding="utf-8")
         o2 = run(json.dumps(ev("Read", session="r1", cwd=str(real_idx.parent), file_path="index/gams/x.md")), model, st, real_idx)
         expect("with status.py's own hashing: silent on the status run, told on the next read after an edit",
-               o1 == "" and f"{t_run} -> {status.current_token(model, REPO)}" in said(o2))
+               o1 == "" and f"{t_run} -> {status.current_token(model)}" in said(o2))
         decl.write_text(decl_text, encoding="utf-8")
         expect("a root without a model tree says nothing",
                run(json.dumps(ev("Read", session="r2", file_path="index/x")), td / "nowhere", st, idx) == "")
@@ -2199,7 +2202,7 @@ def _self_test() -> int:
             run_cmd = {"command": f"python3 gen/status.py --magpie-root {model}"}
             for c, inp, extra in ((cmd, run_cmd, {}),
                                   (post_cmd, run_cmd, {"hook_event_name": "PostToolUse",
-                                                       "tool_response": resp(status.current_token(model, REPO))}),
+                                                       "tool_response": resp(status.current_token(model))}),
                                   (cmd, {"command": "cat index/gams/role_map.md"}, {})):
                 e = {"session_id": sid, "cwd": str(REPO), "hook_event_name": "PreToolUse", "tool_name": "Bash", "tool_input": inp,
                      **extra}
@@ -2433,6 +2436,9 @@ def _self_test() -> int:
                rc_flag == 2 and rc_abbrev == 2 and rc_inst == 0 and rc_un == 0)
         bad_test = td / "cli" / "tools" / "context_hook.py"
         bad_test.parent.mkdir(parents=True)
+        (td / "cli" / "gen").mkdir()                       # the files of gen/ it imports at its start
+        for name in ("agent_commands.py", "model_root.py"):
+            (td / "cli" / "gen" / name).write_text((REPO / "gen" / name).read_text(encoding="utf-8"), encoding="utf-8")
         src = HERE.read_text(encoding="utf-8")
         bad_test.write_text(src.replace("def self_test() -> int:\n", "def self_test() -> int:\n    return 1\n", 1),
                             encoding="utf-8")
@@ -2546,7 +2552,7 @@ def _self_test() -> int:
                 os.environ.pop("CLAUDE_PROJECT_DIR", None)
             else:
                 os.environ["CLAUDE_PROJECT_DIR"] = saved
-        fix = f"python3 tools/context_hook.py --install --settings {shlex.quote(str(sf))}"
+        fix = f"{HOOK_CMD} --install --settings {shlex.quote(str(sf))}"
         expect("a shipped run steps aside, before and after a call, when the launch folder holds installed entries that "
                "would run, and acts when there are none",
                aside == "" and aside_post == "" and not state_file("s6", model, st).exists()
@@ -2588,6 +2594,9 @@ def _self_test() -> int:
             ctrl, cut = behave_context.control_hub(hub), behave_context.hook_sentences(hub)
         except behave_context.SetupError as err:
             ctrl, cut = "", str(err)
+        offer = [x for x in re.split(r"(?<=\.)\s+(?=[A-Z])", " ".join(hub.split())) if "context_hook.py --install`" in x]
+        expect("the hub's offer to install this hook begins with `Only in Claude Code`: no other program runs it",
+               len(offer) == 1 and offer[0].startswith("Only in Claude Code"))
         expect("the behavioural control hub can be built from AGENT.md: the context rule, the hook sentences and the "
                "context bullet are taken out, and nothing else",
                ctrl and "context_hook.py" in cut and "context_hook.py" not in ctrl and "Run it again" not in ctrl
@@ -2635,12 +2644,13 @@ def main(argv: list[str] | None = None) -> int:
     if a.install or a.installed or a.uninstall:
         try:
             root = a.magpie_root.resolve() if a.magpie_root else None
-            if a.settings:
-                target = a.settings
-            else:
-                sys.path.insert(0, str(REPO / "gen"))
-                import status
-                target = status.default_root(root) / ".claude" / "settings.local.json"
+            stands = model_root.default_root(REPO, root)
+            if root is None and is_model(stands) and stands != model_root.home(REPO):
+                root = stands                  # through a link: the entry names the model it is for, wherever the session goes
+            target = a.settings or stands / ".claude" / "settings.local.json"
+            warning = model_root.elsewhere(stands, a.magpie_root or a.settings)
+            if warning:
+                print(warning, file=sys.stderr)
             rc, msg = (uninstall(target) if a.uninstall else installed(target, root, a.on_change) if a.installed
                        else install(target, root, a.on_change))
         except Exception as err:  # noqa: BLE001

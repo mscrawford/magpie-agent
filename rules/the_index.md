@@ -1,6 +1,6 @@
 # The index
 
-Load this before you search `index/` in a session. The hub's rule 2 holds: the index locates, the code proves.
+Load this before you search a product of `index/` in a session; `gen/lookup.py` (below) does not need it. The hub's rule 2 holds: the index locates, the code proves.
 
 Built per checkout by the status command, never committed. Three products, one per code base:
 
@@ -18,15 +18,36 @@ Built per checkout by the status command, never committed. Three products, one p
   describes the clone, whose version the `magpie4` line names; that need not be the magpie4 that wrote a run's
   report (rule 8).
 
+For a name in the GAMS code (a switch, variable, parameter, equation, set or input file), first run
+`python3 magpie-agent/gen/lookup.py NAME`. It prints what the model's files and `index/gams/` hold on that name: kind,
+declaration, a switch's default and the options its comments name, who fills and reads it, the bounds, a set's members,
+each with its `file:line`. It takes the name in the forms the code writes: `NAME.l`, `NAME(j)`, `%NAME%`, `cfg$gms$NAME`.
+Beside a line it says when the line does not apply, or only sometimes:
+
+- `[NOT ACTIVE: ...]`: in a realization that `config/default.cfg` does not choose.
+- `[branch off by default: ...]`: under a compile-time `$if` that the defaults switch off.
+- `[a test, false by default]`: the `$if` or `$elseif` test itself. A run that reaches the line makes it; what it guards is off.
+- `[only if: ...]`: under a `$if` that the defaults do not decide.
+- `[file not included by the active optimization]`: in a phase file that never runs with the chosen solver realization.
+- `[in if (...)]`, `[in loop(...)]`: inside these run-time blocks.
+
+Above 60 lines it prints the number left and the `--all` command that prints every line. A line that ends in `... [cut]`
+is cut; `--all` prints it whole. It refuses a missing or stale index. Its lines locate; open the code before you cite
+one. `filled by` and `read by` hold for a default run and are to be copied as they stand; `only in code that a default run
+leaves out` names the modules whose other realization, or a branch that is off, does it.
+
+For any other question, search the product (`command grep -n NAME magpie-agent/index/gams/<product>.md`) or
+read the lines you need. Never open one whole: the larger ones hold 300 to 900 KB, more than a model's context can take.
+
 | Question | Product |
 |---|---|
 | Which realizations exist, which is active | `realization_index` |
 | A switch: its default, where it is declared, where it is read | `switch_index` |
 | Who declares, populates and reads an interface symbol, by slice | `role_map` |
 | An equation's body and the symbols on each side | `equation_index` |
-| A symbol's domain, description, unit | `declarations_index` |
+| A symbol's domain, description, unit; the macros, models and output files | `declarations_index` |
 | Bounds and fixings, each with its run-time guard and phase | `bounds_index` |
-| Set members | `sets_index` |
+| Set members, in every dimension; the sets declared without a list, and the statements that fill them | `sets_index` |
 | Which input files a module lists, and, for a file on disk, the R call its header names | `input_inventory` |
 | Files the start scripts regenerate from data (sets, coupling inputs); they also rewrite `main.gms`, every `input.gms`, the output sections and the module embeddings, which this product does not list | `regenerated_at_run_start` |
 | What a start script or scenario table sets | `runscript_layer` |
@@ -42,4 +63,4 @@ The bounds index gives each bound its guard (the `if`, `else` and `loop` blocks 
 A bound under a guard applies only when the guard holds, so look up the switch's default before saying the bound is
 active; a bound in a phase file applies only if the active optimization realization includes that phase. A "phase"
 that is not a phase name is a file another phase includes: find who includes it. The bounds index does not list
-fixings made by macros (`core/macros.gms`), and it does not track compile-time `$if` lines; read them in the code.
+fixings made by macros (`core/macros.gms`), and it does not track compile-time `$if` lines; `gen/lookup.py` prints both.

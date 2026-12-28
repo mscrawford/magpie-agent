@@ -29,22 +29,22 @@ Questions it suits:
 
 ## The status line
 
-The agent runs `python3 gen/status.py` once per reply, and again after an edit, a pull or a branch switch. It prints one
-line each for `context`, `agent`, `gams`, `r`, `magpie4`, `input`, `clones` and `notes` (and a `layout` line when the
-agent folder is not on the new layout or an update is unfinished): whether the indexes describe your tree, which R
-package clones match what you run, and whether your input data match the configuration. At the end of an answer, for
-each line whose state or note limits what the answer can claim (an index that could not be built or is partial, clones
-or input data that do not match, a version to name, a source not known), the agent says in one plain sentence what that
-means and quotes the line as printed; a healthy state with no such note is not reported, and when no line limits the
-answer there is no Setup checks heading. `python3 gen/status.py --help` explains every state.
+The agent runs `python3 magpie-agent/gen/status.py` once per reply, and again after an edit, a pull or a branch switch.
+It prints one line each for `context`, `agent`, `gams`, `r`, `magpie4`, `input`, `clones` and `notes` (and a `layout`
+or `hub` line when the agent folder or a copy of the hub needs a step of yours): whether the indexes describe your tree,
+which R package clones match what you run, and whether your input data match the configuration. At the end of an answer,
+for each line whose state or note limits what the answer can claim (an index that could not be built or is partial,
+clones or input data that do not match, a version to name, a source not known), the agent says in one plain sentence
+what that means and quotes the line as printed; a healthy state with no such note is not reported, and when no line
+limits the answer there is no Setup checks heading. `python3 magpie-agent/gen/status.py --help` explains every state.
 
 ## Your notes
 
-No note ships with the agent. Notes are yours: when you correct the agent about the model, or it finds a trap the
-index does not show, it writes a short note with the code lines that make it true, and tells you. It reads your notes
-only in sessions that work for you, and treats each as a lead to check in the code, not as a fact. They are stored
-outside this repository when possible (`python3 tools/notes.py --personal` says where). `rules/notes.md` has
-the details.
+No note ships with the agent. Notes are yours: when you correct the agent about the model, or it finds a trap the index
+does not show, it writes a short note with the code lines that make it true, and tells you. It reads your notes only in
+sessions that work for you, and treats each as a lead to check in the code, not as a fact. They are stored outside this
+repository when possible (`python3 magpie-agent/tools/notes.py --personal` says where). `rules/notes.md` has the
+details.
 
 ## What it will not do
 

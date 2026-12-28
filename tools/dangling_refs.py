@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """dangling_refs.py - references from kept files to paths that a restructuring removed.
 
-    python3 tools/dangling_refs.py --before REF [--json OUT] [--show N]
-    python3 tools/dangling_refs.py --self-test
+    python3 magpie-agent/tools/dangling_refs.py --before REF [--json OUT] [--show N]
+    python3 magpie-agent/tools/dangling_refs.py --self-test
 
 A reference is DANGLING when a tracked text file names a path that was tracked at REF and is gone
 now. Comparing against what existed at REF, not against "does this path exist", keeps the two
@@ -33,10 +33,6 @@ released sections of CHANGELOG.md (every line under a `## [x.y...]` heading, up 
 heading), whose entries name the files of their release. The changelog's other lines, its
 `[Unreleased]` section among them, are scanned like any file; the report says how many lines of
 released sections it set aside.
-
-Exempt as a SOURCE (SOURCE_EXEMPTION): references made from files under `gen/gams_index/rolemap_lib/`
-are set aside, not counted, and the report says how many in one line. References from elsewhere TO
-files in that directory are checked like any other.
 
 A count of 0 does not prove the kept files are free of dead references: prose that names a removed
 thing without a path is invisible here.
@@ -96,12 +92,6 @@ def renamed_key(tok: str, form: str) -> str | None:
     if form == "path" and Path(tok).name in RENAMED:
         return Path(tok).name
     return None
-# One directory whose files are not counted as SOURCES of references: (directory, reason). References
-# TO files inside it are still checked. The report prints how many references this sets aside, so a
-# widening of the exemption shows up as a jump in that number.
-SOURCE_EXEMPTION = ("gen/gams_index/rolemap_lib/",
-                    "old checker code kept for release 1 as the engine of the role map; its comments and "
-                    "strings name files of the old documentation layout")
 
 
 def released_blanked(text: str) -> tuple[str, int]:
@@ -119,9 +109,7 @@ def released_blanked(text: str) -> tuple[str, int]:
     return "\n".join(out), n
 
 
-def exempt_source(rel: str, exemption: tuple[str, str] | None = SOURCE_EXEMPTION) -> bool:
-    """True when references made FROM the file `rel` are set aside under the exemption."""
-    return bool(exemption) and rel.startswith(exemption[0])
+
 
 
 def git(repo: Path, *args: str) -> str:
@@ -239,10 +227,9 @@ def scan_text(text: str, gone_files, gone_names, gone_dirs) -> list[tuple[int, s
     return scan(text, rem)
 
 
-def tally(texts: dict[str, str], rem: Removed, exemption: tuple[str, str] | None = SOURCE_EXEMPTION) -> dict:
-    """Scan each (repository-relative path -> text) and count. Files under the exemption's directory are
-    scanned too, but their hits go to `exempt`, not to the count."""
-    files, exempt = [], []
+def tally(texts: dict[str, str], rem: Removed) -> dict:
+    """Scan each (repository-relative path -> text) and count."""
+    files = []
     forms: dict[str, int] = {}
     for rel, text in texts.items():
         hits = scan(text, rem)
@@ -251,32 +238,15 @@ def tally(texts: dict[str, str], rem: Removed, exemption: tuple[str, str] | None
             continue
         row = {"file": rel, "n": len(counted), "uncounted": len(hits) - len(counted),
                "hits": [{"line": n, "ref": t, "form": f} for n, t, f in hits]}
-        if exempt_source(rel, exemption):
-            exempt.append(row)
-            continue
         for _, _, form in hits:
             forms[form] = forms.get(form, 0) + 1
         files.append(row)
     files.sort(key=lambda d: (-d["n"], d["file"]))
-    exempt.sort(key=lambda d: (-d["n"], d["file"]))
     return {"files_with_dangling": sum(1 for f in files if f["n"]), "dangling": sum(f["n"] for f in files),
-            "by_form": dict(sorted(forms.items())), "files": files,
-            "exemption": list(exemption) if exemption else None,
-            "set_aside": sum(f["n"] for f in exempt), "set_aside_files": sum(1 for f in exempt if f["n"]),
-            "exempt_files": exempt}
+            "by_form": dict(sorted(forms.items())), "files": files}
 
 
-def exemption_line(rep: dict) -> str | None:
-    """The one report line that makes the exemption visible; None when no exemption is in force."""
-    if not rep.get("exemption"):
-        return None
-    d, why = rep["exemption"]
-    return (f"  set aside: {rep['set_aside']} references from {rep['set_aside_files']} files under {d} "
-            f"(exempt as a source: {why})")
-
-
-def run(repo: Path, before_ref: str, model_root: Path | None, exclude: tuple[str, ...] = RECORDS,
-        exemption: tuple[str, str] | None = SOURCE_EXEMPTION) -> dict:
+def run(repo: Path, before_ref: str, model_root: Path | None, exclude: tuple[str, ...] = RECORDS) -> dict:
     before = git(repo, "ls-tree", "-r", "--name-only", before_ref).splitlines()
     now = git(repo, "ls-files").splitlines()
     rem = Removed(before, now, model_root, product_names(repo))
@@ -292,7 +262,7 @@ def run(repo: Path, before_ref: str, model_root: Path | None, exclude: tuple[str
     released = 0
     if CHANGELOG in texts:
         texts[CHANGELOG], released = released_blanked(texts[CHANGELOG])
-    rep = tally(texts, rem, exemption)
+    rep = tally(texts, rem)
     return {"before": before_ref, "tracked_before": len(before), "tracked_now": len(now),
             "removed_files": len(rem.files), "files_scanned": len(texts), "changelog_released_lines": released, **rep}
 
@@ -452,41 +422,6 @@ def self_test() -> int:
          == [(1, "modules/module_70.md", "path")]),
         ("a removed directory that exists in the model checkout (`modules/`) is never counted; `audit/` is", gd == {"audit/"}),
     ]
-    # The source exemption, through tally() with the real SOURCE_EXEMPTION constant. One dangling reference
-    # (`audit/answer_rubric.md`, removed) is planted in three files: inside the exempt directory (set aside),
-    # in a sibling under gen/gams_index/ (counted: catches a widening to gen/ or gen/gams_index/), and in a
-    # file whose name merely starts with the directory name (counted: catches a prefix test without the
-    # slash). A fourth file, outside, names a REMOVED file inside the exempt directory (counted).
-    # the fixture names the directory itself, so a removed or emptied constant fails the checks instead of crashing
-    xd = "gen/gams_index/rolemap_lib/"
-    ref = "See audit/answer_rubric.md for the rubric."
-    rem_x = Removed(before + [xd + "gone_checker.py"], now + [xd + "kept_checker.py"])
-    texts = {xd + "kept_checker.py": ref,
-             "gen/gams_index/build.py": ref,
-             xd.rstrip("/") + ".py": ref,
-             "tools/caller.md": f"The engine was {xd}gone_checker.py; {xd}kept_checker.py still is."}
-    t = tally(texts, rem_x)
-    by_file = {f["file"]: sorted((h["ref"], h["form"]) for h in f["hits"] if h["form"] in COUNTED) for f in t["files"]}
-    t_off = tally(texts, rem_x, None)
-    line = exemption_line(t)
-    checks += [
-        ("exempt (a): a dangling reference from a file inside the exempt directory is not counted, but set aside",
-         xd + "kept_checker.py" not in by_file and [f["file"] for f in t["exempt_files"]] == [xd + "kept_checker.py"]
-         and t["set_aside"] == 1 and t["set_aside_files"] == 1),
-        ("exempt (b): the same reference from a sibling under gen/gams_index/ is counted",
-         by_file.get("gen/gams_index/build.py") == [("audit/answer_rubric.md", "path")]),
-        ("exempt (b): ... and from a file whose name only starts with the directory's name",
-         by_file.get(xd.rstrip("/") + ".py") == [("audit/answer_rubric.md", "path")]),
-        ("exempt (c): a reference from outside to a removed file inside the exempt directory is counted; a kept one is not",
-         by_file.get("tools/caller.md") == [(xd + "gone_checker.py", "path")]),
-        ("exempt: the count is exactly the three counted references", t["dangling"] == 3 and t["files_with_dangling"] == 3),
-        ("exempt: without the exemption the same texts count four", t_off["dangling"] == 4 and t_off["set_aside"] == 0
-         and exemption_line(t_off) is None),
-        ("exempt: the report line names the directory and the set-aside count",
-         bool(line) and f"set aside: 1 references from 1 files under {xd}" in line),
-        ("exempt: the exemption is in force and is the role-map library, nothing wider",
-         bool(SOURCE_EXEMPTION) and SOURCE_EXEMPTION[0] == xd and bool(SOURCE_EXEMPTION[1].strip())),
-    ]
     # the move of the command layer: agent/commands/ deleted, commands/ kept
     rem_c = Removed(["agent/commands/trace.md", "agent/commands/validate.md", "commands/oldcmd.md", "AGENT.md"],
                     ["commands/trace.md", "AGENT.md"])
@@ -568,8 +503,6 @@ def main() -> int:
           f"({rep['files_scanned']} text files scanned of {rep['tracked_now']} tracked; {rep['removed_files']} files removed since {a.before})")
     print("  by form: " + ", ".join(f"{k} {v}" for k, v in rep["by_form"].items())
           + "   (ambiguous, generated and renamed are reported, not counted)")
-    if exemption_line(rep):
-        print(exemption_line(rep))
     if rep["changelog_released_lines"]:
         print(f"  set aside: {rep['changelog_released_lines']} lines of released sections of {CHANGELOG} "
               f"(its [Unreleased] section is scanned)")

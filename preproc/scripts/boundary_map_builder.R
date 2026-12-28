@@ -34,7 +34,7 @@ magpie_dir <- find_magpie_root(agent_dir)
 if (is.na(magpie_dir)) stop("MAgPIE checkout not found above ", agent_dir, " - set MAGPIE_DIR.")
 
 if (!file.exists(file.path(agent_dir, "project", "version_pins.json"))) {
-  stop("project/version_pins.json not found - run preproc/scripts/clone_packages.py first.")
+  stop("project/version_pins.json not found - from the model root, run python3 magpie-agent/preproc/scripts/clone_packages.py first.")
 }
 if (!dir.exists(file.path(magpie_dir, "modules"))) {
   stop("Cannot find magpie/modules/ — check directory structure")

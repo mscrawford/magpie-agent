@@ -28,7 +28,7 @@ One JSON file per note, written to the first of these places that can be written
 2. `notes/personal/` in this checkout, when the home directory cannot be written (a sandboxed
    agent). Git ignores it, and `git clean -fdx` deletes it.
 
-Notes are read from both. `python3 gen/status.py --personal` says where notes are written and what
+Notes are read from both. `python3 magpie-agent/gen/status.py --personal` says where notes are written and what
 else is read. To keep your notes somewhere else, for example in a private repository of your own,
 set the environment variable `MAGPIE_AGENT_NOTES` to that directory: with `--personal` it is then
 the only store read and written. Without `--personal` the variable is ignored. `--store DIR` names
@@ -42,9 +42,11 @@ with `--personal`: only a store named with `--store` is used.
 
 The hub says when a session passes `--personal`; a review, labelling or test session never passes it.
 
-    python3 tools/notes.py --personal --for NAME...   the notes about each symbol, file or word named
-    python3 tools/notes.py --personal --show ID       one note with all its quoted lines
-    python3 tools/notes.py --personal --stale         the notes that do not match this tree
+```
+python3 magpie-agent/tools/notes.py --personal --for NAME...   the notes about each symbol, file or word named
+python3 magpie-agent/tools/notes.py --personal --show ID       one note with all its quoted lines
+python3 magpie-agent/tools/notes.py --personal --stale         the notes that do not match this tree
+```
 
 Whether a note applies is computed against the tree in front of you every time, and nothing is
 stored about it. Each note comes with one of four words:
@@ -59,7 +61,7 @@ stored about it. Each note comes with one of four words:
   served again there.
 
 When you work on a file that a stale note quotes, read the code again. If the claim still holds,
-write it anew with the present lines: `python3 tools/notes.py --personal --add - --replace ID`
+write it anew with the present lines: `python3 magpie-agent/tools/notes.py --personal --add - --replace ID`
 adds the new note and then removes the old one. If the claim no longer holds, `--personal --remove ID`.
 
 A file may be named to `--for` from the model root, by its absolute path, or relative to where
@@ -70,9 +72,11 @@ you stand. When more than six notes match, `--for` prints one line each.
 Write a note when the user corrects a statement about the model, or when you find a trap that the
 index does not show. Do not note what an index product already holds.
 
-    python3 tools/notes.py --personal --add - <<'EOF'
-    { ...the note, as below... }
-    EOF
+```
+python3 magpie-agent/tools/notes.py --personal --add - <<'EOF'
+{ ...the note, as below... }
+EOF
+```
 
 Pass the note on standard input (`--add -`), as the hub says, so that no note file is left in this
 public repository. If you write it to a file first, put the file outside the repository

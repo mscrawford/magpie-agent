@@ -13,23 +13,22 @@ scenario, find what it sets first (the hub's "How to answer", step 1).
 
 ## 1. Classify the item
 
-Is it a GAMS symbol or equation, an input file, an R function, or a report variable? Take the kind from the index
-(`declarations_index`, `equation_index`, `input_inventory`, `index/r/functions.json`) or, failing that, a search by the
-hub's "When the index cannot help". If the name matches nothing, say so and list the near names the index holds;
-never trace a name you built.
+Is it a GAMS symbol or equation, an input file, an R function, or a report variable? For a name in
+the GAMS code or an input file, run `python3 magpie-agent/gen/lookup.py NAME`: it prints the kind, the roles and the
+sites. An R function stands in `index/r/functions.json`. Failing that, search by the hub's "When the index cannot help".
+If the name matches nothing, say so and list the near names it printed; never trace a name you built.
 
 ## 2. Fix the starting node
 
 Find and confirm the active realization of each module involved (the hub's "How to answer", step 2). For a GAMS
-symbol, name its three roles (hub rule 4) from `role_map`, then read each site; search for a symbol the role map
-lacks.
+symbol, name its three roles (hub rule 4) from the lookup, then read each site.
 
 ## 3. Upstream
 
 Follow each chain hub rule 7 lists, reading and citing every node:
 
-- **From an input file.** Find the statement that reads the file: search the module's code for the file name
-  (`input_inventory` lists the files each module requires, with their headers). Then follow
+- **From an input file.** Find the statement that reads the file: `lookup.py` with the file's name prints it, or says that
+  no GAMS file includes it. Then follow
   `rules/madrat_conventions.md` ("Tracing an input file to source data"): the `origin:` line, the producer in
   `index/r/boundary.json`, the call site in the `full*` function, then every `calcOutput`, `readSource` and
   `toolGetMapping` down to `readSource` or plain arithmetic. The hub's "Boundaries between the code bases" covers
@@ -37,7 +36,7 @@ Follow each chain hub rule 7 lists, reading and citing every node:
   account for every hard-coded number, condition and threshold in the computation, or say why it does not matter.
 - **Between time steps.** From the postsolve that sets the parameter, through every assignment to it, in the order
   hub rule 7 gives. Check the switches that guard the two paths that are off by default.
-- **Bounds and fixings.** Take them from `bounds_index`, with guard and phase, and decide which assignment holds by
+- **Bounds and fixings.** Take them from the lookup, with guard and file, and decide which assignment holds by
   hub rule 7. A `.fx` that nothing later loosens sets the value: trace its right-hand side instead.
 - **A variable set in the solve.** Name the equations that contain it and the bounds on it. That is where the chain
   enters the optimization; stop there (below).
@@ -47,7 +46,7 @@ For an R function, also say whether it is active, latent or orphaned (hub rule 5
 
 ## 4. Downstream
 
-- **Within the step.** Take the readers from `role_map` (or a search) and read each site. A reader is an equation
+- **Within the step.** Take the readers from the lookup and read each site. A reader is an equation
   (where the symbol enters the solve), an assignment in a later phase, or a bound. Report only direct readers; a
   reader reached through another symbol is a further hop.
 - **Across steps.** The postsolve assignments that carry it into the next step, and who reads those.
@@ -77,9 +76,9 @@ Say where you stopped and why, and what would take it further. On request you ca
 - the source data below `readSource`: no clone holds them, only the user's source folder and its `DOWNLOAD.yml`;
 - the report variables a magpie4 function writes from the symbols it reads.
 
-A chain also stops where material is missing: an index not served, a clone absent or off its pin (run `python3
-gen/pins.py` and follow it), no input data on disk. Say which; cloning needs the network, so run it only when the
-user agrees.
+A chain also stops where material is missing: an index not served, a clone absent or off its pin (run
+`python3 magpie-agent/gen/pins.py` and follow it), no input data on disk. Say which; cloning needs the network, so run
+it only when the user agrees.
 
 ## The answer
 

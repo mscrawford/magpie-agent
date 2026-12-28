@@ -58,8 +58,8 @@ One problem, or one class of problem, per pull request.
       description. This repository is public. Use `<magpie-root>`, `~` or a relative path.
 - [ ] The hub governs rules and commands. This change agrees with `AGENT.md`, or it changes `AGENT.md` too and asks
       for that change to be reviewed on its own.
-- [ ] If `AGENT.md` changed: the copies in the model root are redeployed
-      from the commit (the deploy block of `commands/magpie-update.md`).
+- [ ] If `AGENT.md` changed: the copies in the model root (`AGENT.md`, `CLAUDE.md`, `AGENTS.md`) are redeployed
+      from the commit (`python3 magpie-agent/tools/deploy_hub.py`).
 - [ ] No fact about the model tree (a module number, symbol name, default) written into the hub or a rule file;
       those come from the index and the code.
 - [ ] Every claim was re-derived this session, not recalled or taken from another agent's report.

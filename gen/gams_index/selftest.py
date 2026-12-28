@@ -18,7 +18,8 @@ from pathlib import Path
 
 from gams_index import build as builder
 from gams_index import ondemand
-from gams_index import regen
+from gams_index import regen, switches
+from gams_index import sets
 
 
 def _w(root: Path, relpath: str, text: str) -> None:
@@ -60,7 +61,7 @@ def write_fixture(root: Path) -> None:
        " i regions / A, B /\n"
        " cell(i,j) cells per region / A . (c1*c2), B . c3 /\n"
        " dyn2(j) dynamic subset\n"
-       " kncs14(kall14) a second active definition, labels in another case only (fix-audit LOW-6) / A3, a4 /\n"
+       " kncs14(kall14) a second active definition: labels in another case only (fix-audit LOW-6) / A3, a4 /\n"
        ";\n"
        "alias(j,j2);\n"
        "dyn2(j) = yes;\n")
@@ -80,6 +81,7 @@ def write_fixture(root: Path) -> None:
        '\n'
        'cfg$gms$c14_after <- "SSP2"\n'
        '# * options: SSP1, SSP2, SSP5\n'
+       '\n'
        'cfg$gms$c14_eq_key = "none"\n'
        'cfg$gms$s14_dead_key <- 1            # DEAD: no GAMS counterpart\n'
        'c14_bare_line <- "actual"            # prefix-less: never reaches GAMS\n'
@@ -90,7 +92,6 @@ def write_fixture(root: Path) -> None:
        'cfg$gms$c14_scen <- "opt_a"\n'
        'cfg$gms$c14_guarded <- "not_a_member"\n'
        'cfg$gms$c14_src <- "cfgval"\n'
-       '\n'
        '# ***--- 80_optimization ---***\n'
        '# * (nlp_x_sep19): a September-suffixed name that names no realization (A12 positive)\n'
        'cfg$gms$optimization <- "nlp_x"\n'
@@ -122,8 +123,8 @@ def write_fixture(root: Path) -> None:
        ' k_notrade14(kall14) exact partition (A14 near miss) / a3, a4 /\n'
        ' kx14(kall14) negation name but another parent (not a pair) / a1 /\n'
        ' knx14(j) negation name but another parent (not a pair) / c1 /\n'
-       ' kpl14(kall14) case-variant pair (A14 positive, GAMS is case-insensitive) / a1, a2 /\n'
-       ' kNotpl14(Kall14) case-variant pair, upper-case domain too / a3, a4 /\n'
+       ' kpl14(kall14) case-variant pair (A14 positive: GAMS is case-insensitive) / a1, a2 /\n'
+       ' kNotpl14(Kall14) case-variant pair with an upper-case domain / a3, a4 /\n'
        ' nox14(kall14) pair reachable from two insertion points (listed once) / a1 /\n'
        ' nonox14(kall14) pair reachable from two insertion points (listed once) / a2, a3 /\n'
        ' kfe14(kall14) `not` pair over an alias of the parent / a1, a2, a3 /\n'
@@ -134,7 +135,7 @@ def write_fixture(root: Path) -> None:
        ' kcs14(kall14) member labels differ in case only (fix-audit LOW-6) / A1, a2 /\n'
        ' kncs14(kall14) member labels differ in case only / a3, A4 /\n'
        ' kallc14 parent with mixed-case labels / Wa, Wb, Wc, Wd /\n'
-       ' kcm14(kallc14) labels in another case, and one real outsider / wA, WB, Zz9 /\n'
+       ' kcm14(kallc14) labels in another case and one real outsider / wA, WB, Zz9 /\n'
        ' kncm14(kallc14) labels in another case / wb, wc /\n;\n'
        'alias(kall14, kall14_2);\n')
     _w(root, "modules/14_yields/real_a/declarations.gms",
@@ -497,6 +498,12 @@ def fixture_checks(checks: list) -> None:
                        "both keys in this group" in " ".join(by["s14_grouped_b"]["comment_before"])))
         checks.append(("key-then-options comment kept as comment_after (L5-5)",
                        "options: SSP1" in " ".join(by["c14_after"]["comment_after"])))
+        checks.append(("a comment block right above the next key is that key's heading, not the text of the key before it (C02)",
+                       by["c_timesteps"]["comment_after"] == [] and "opt_a" in " ".join(by["c14_scen"]["comment_before"])))
+        checks.append(("a place that only names a switch in a text, and one that assigns it, are no reads; the other settings of "
+                       "default.cfg are listed",
+                       {s["role"] for e2 in sw["entries"] for s in e2["sites"]} <= {"declaration", "read", "assignment", "text"}
+                       and {"title", "input"} <= {x["name"] for x in sw["settings"]}))
         checks.append(("`=` assignment parsed as a key (L5-7)",
                        by.get("c14_eq_key", {}).get("op") == "=" and by["c14_eq_key"]["declaration"]["form"] == "setglobal"))
         checks.append(("$setglobal key read only as %key%",
@@ -659,6 +666,15 @@ def fixture_checks(checks: list) -> None:
         checks.append(("sets: mapping rendered as pairs with a range inside",
                        byname["cell"]["pairs"] == [("A", ["c1", "c2"]), ("B", ["c3"])]
                        or byname["cell"]["pairs"] == [["A", ["c1", "c2"]], ["B", ["c3"]]]))
+        checks.append(("sets: full tuples in every dimension, blanks round the dot or not, groups, ranges, texts and a line that "
+                       "ends in a dot",
+                       sets.tuples('a . (b1*b2, c) .d "text, with a comma"\n e.f.\n  (g,h), "x y" .z') ==
+                       [("a", "b1", "d"), ("a", "b2", "d"), ("a", "c", "d"), ("e", "f", "g"), ("e", "f", "h"), ("x y", "z")]
+                       and sets.tuples("0--4, 100+, 2100kcal, a01*a03") ==
+                       [("0--4",), ("100+",), ("2100kcal",), ("a01",), ("a02",), ("a03",)]
+                       and sets.spelled(sets.tuples("1*2200")) == ["1*2200"] and len(sets.tuples("1*2200")) == 2200))
+        checks.append(("sets: a declaration without a list is kept, apart from the static sets",
+                       any(x["name"] == "dyn2" and not x["lists"] for x in st["other"])))
         checks.append(("sets: alias captured", any(a["alias"] == ["j", "j2"] for a in st["aliases"])))
         dyn = {(d["name"], d["where"].split(":")[0]) for d in st["dynamic"]}
         checks.append(("sets: dynamic set in core/sets.gms and in a presolve file",
@@ -741,19 +757,14 @@ def fixture_checks(checks: list) -> None:
         joint = ('any one test of scripts/start_functions.R:4-16 holds: npi_ndc_aff_pol.cs3 lacking the column "affexp" '
                  'while c32_aff_policy is "affexp" (:9); npi_ndc_aff_pol.cs3 all zeros while c32_aff_policy is not "none" '
                  '(:11); the "forest" slice of npi_ndc_ad_aolc_pol.cs3 all zeros while c35_ad_policy is not "none" (:12). '
-                 'That one flag rewrites both NPI/NDC files together')
+                 'That one flag rewrites all NPI/NDC files together')
         checks.append(("regen: each NPI/NDC file states the ONE flag's joint condition, every test with its file (and "
                        "slice) and line, the line that runs the recalculation, and the default in config/default.cfg",
                        all(joint in x.get("mechanism", "") and "cfg$recalc_npi_ndc is TRUE at scripts/start_functions.R:18 "
                            '(default "ifneeded", config/default.cfg:29)' in x.get("mechanism", "") for x in (aff, ad))
                        and aff.get("trigger") == ["scripts/start_functions.R:4-16", "scripts/start_functions.R:18"]))
-        checks.append(("regen: the missing-column test reads the afforestation file only; the other file's line says it "
-                       "is rewritten by the tests on the afforestation file too, and that none of its own tests is a "
-                       "missing-column test",
-                       "the 1 on the other file included; 2 of the tests read this file." in aff.get("mechanism", "")
-                       and "the 2 on the other file included; 1 of the tests read this file, none of them a "
-                           "missing-column test" in ad.get("mechanism", "")
-                       and [x["kind"] for x in aff.get("condition", []) if x["file"].endswith("aff_pol.cs3")]
+        checks.append(("regen: the missing-column test reads the afforestation file only",
+                       [x["kind"] for x in aff.get("condition", []) if x["file"].endswith("aff_pol.cs3")]
                            == ["missing", "zeros"]))
         checks.append(("regen: the write and copy lines of start_npi_ndc.R are cited per file",
                        "writes it at :11 and copies it into this folder at :12" in aff.get("mechanism", "")
@@ -777,8 +788,23 @@ def fixture_checks(checks: list) -> None:
                                                  "path_to_report_bioenergy"}]]
                        and "default NA, config/default.cfg:31)" in ghg.get("mechanism", "")
                        and ghg.get("default_run") is False
-                       and "the coupling files written by write.magpie and the NPI/NDC files only under the condition"
-                           in regen.render(rg)))
+                       and "each only under the condition named on its line" in regen.render(rg)))
+        with tempfile.TemporaryDirectory() as td2:
+            _w(Path(td2), "scripts/start_functions.R",
+               'load <- function(cfg) {\n  gms::writeSets(sets, "core/sets.gms")\n}\n'
+               '  if(new_data | cfg$force_download) {\n    download_and_update(cfg)\n  }\n'
+               '  if(cfg$recalc_npi_ndc=="ifneeded") {\n    lock_missing <- !file.exists("modules/32_f/input/lock.cs3")\n'
+               '      cfg$recalc_npi_ndc <- FALSE\n  }\n  calib_file <- "modules/14_y/input/calib.csv"\n'
+               '  if(cfg$recalibrate_y=="ifneeded") {\n  }\n')
+            _w(Path(td2), "config/default.cfg", 'cfg$recalibrate <- TRUE\ncfg$recalibrate_y <- FALSE   # def = FALSE\n')
+            _w(Path(td2), "scripts/npi_ndc/start_npi_ndc.R",
+               '  outfolder_aff = c("policies/","../../modules/32_f/input/"),\n  out_lock_file = "lock.cs3") {\n'
+               '  lockfiles <- paste0(outfolder_aff, out_lock_file)\n  write.magpie(x, lockfiles[1])\n')
+            got = {x["path"]: x["mechanism"] for x in regen.build(Path(td2), {})["items"]}
+        checks.append(("regen: a third NPI/NDC file and its file.exists test, a calibration file, and the condition of the sets",
+                       "lock.cs3 not there (:8)" in got.get("modules/32_f/input/lock.cs3", "") 
+                       and "`cfg$recalibrate_y`, FALSE in config/default.cfg:2;" in got.get("modules/14_y/input/calib.csv", "")
+                       and "only when `new_data | cfg$force_download` at scripts/start_functions.R:5" in got["core/sets.gms"]))
         top = cpl.get("f14_demand.csv", {})
         on = regen.coupling_condition(
             ['g <- function(p) {', '  h <- function() {', '    f <- "./modules/x/input/a.cs3"', '    write.magpie(o,f)',
@@ -1119,27 +1145,24 @@ def regression_checks(checks: list) -> None:
                        sorted(got) == ["fm_after_set", "fm_slash_alone", "p_inline", "s_last"]))
     from gams_index import common, rolemap
     with tempfile.TemporaryDirectory() as td:
-        empty_agent = Path(td) / "agent_without_engine"
-        empty_agent.mkdir()
-        try:
-            got = rolemap.build(Path(td), {}, {"agent_root": str(empty_agent), "lib_search": [empty_agent / "scripts"]})
-            raised = False
-        except RuntimeError:
-            raised, got = True, None
-        checks.append(("role map: a missing engine raises instead of writing an empty product "
-                       "(was: exit 0 with 0 variables)", raised and got is None))
-        # H5-10 (8 Nov 2026): the product's header said `.l` writes count as POPULATED; the engine counts only `.fx`
-        # among attribute writes (rolemap_lib/check_attribution_omissions.py _POPULATING_ATTRS), as hub rule 4 says
-        hdr = rolemap.render({"whole": {}, "slices": {}, "stats": {"variables": 0, "sliced": 0}}).split("\n")[2]
-        sys.path.insert(0, str(Path(rolemap.__file__).resolve().parent / "rolemap_lib"))
-        try:
-            import check_attribution_omissions as cao
-            engine_attrs = set(cao._POPULATING_ATTRS)
-        finally:
-            sys.path.pop(0)
-        checks.append(("role map: the header counts only .fx among attribute writes as POPULATED, as the engine does "
-                       "(was: '.fx/.l', H5-10)", engine_attrs == {"fx"} and "via .fx;" in hdr and ".fx/.l" not in hdr
-                       and "a .l, .lo or .up write is not counted" in hdr))
+        said = rolemap.render({"whole": {"vm_x": {"declared_in": "50", "read_by": ["51"]}}, "slices": {}, "stats": {"variables": 1, "sliced": 0}})
+        hdr = said.split("\n")[2]
+        checks.append(("role map: a variable that only an inequality sets is not called exogenous", "exogenous" not in said
+                       and "populated by: no module by an `=e=` equation, an assignment or .fx (an input file, or chosen by the solver)" in said))
+        checks.append(("role map: the header counts only .fx among attribute writes as POPULATED (was: '.fx/.l', H5-10)",
+                       "via .fx;" in hdr and ".fx/.l" not in hdr and "a .l, .lo or .up write is not counted" in hdr))
+        rules = {"vm_aa(i) = pm_bb(i);": "vm_aa|pm_bb", "vm_aa.fx(i) = pm_bb(i);": "vm_aa|pm_bb",
+                 "vm_aa.up(i) = pm_bb(i);": "|pm_bb", "vm_aa.l(i) = vm_aa.up(i);": "|vm_aa", "vm_aa.scale(i) = 1;": "|",
+                 "pm_bb(i)$(vm_aa.l(i) > 0) = 1;": "pm_bb|vm_aa", "pm_bb(i)$(pm_bb(i) < 1) = 1;": "pm_bb|pm_bb",
+                 "q1_x(i) .. vm_aa(i) =e= vm_cc(i);": "vm_aa|vm_cc", "q1_x(i) .. vm_aa(i) =l= vm_cc(i);": "|vm_aa vm_cc",
+                 "q1_x(i) .. sum(j, vm_aa(i,j)) =e= pm_bb(i);": "vm_aa|pm_bb",
+                 "q1_x(i) .. sum(j, vm_aa(i,j) * pm_bb(i)) =e= 1;": "vm_aa|pm_bb",
+                 "q1_x(i) .. sum(j, vm_aa(i,j) * v1_y(j)) =e= 1;": "|vm_aa",
+                 "q1_x(i)$(pm_bb(i) > 0) .. v1_y(i) =e= vm_cc(i);": "|pm_bb vm_cc",
+                 "q1_x(i) .. vm_aa(i,\"a\") =e= vm_aa(i,\"b\") * 2;": "vm_aa|vm_aa"}
+        wrong = {t: got for t, want in rules.items()
+                 if (got := "|".join(" ".join(sorted(x)) for x in rolemap.classify(t[:-1]))) != want}
+        checks.append((f"role map: who fills and who reads, statement by statement{f' (wrong: {wrong})' if wrong else ''}", not wrong))
         mod = Path(td) / "modules" / "50_x"
         for sub in (".claude", "stale_dir/input", "real_a"):
             (mod / sub).mkdir(parents=True)
@@ -1795,6 +1818,103 @@ def bounds_block_checks(checks: list) -> None:
                    guard.get("v1_z") == "if (s1_w = 1); repeat" and guard.get("v1_za") == ""))
 
 
+
+def gams_file_checks() -> list[tuple[str, bool]]:
+    """common.GamsFile, the one reader of statements: roles, heads, branches, macros (C05, C06, C11, C12, C44, C45, C47)."""
+    from gams_index import common, rolemap
+    macros = common.tree_macros({"core/macros.gms": [
+        "$macro m_fix(x,arg) x.fx arg$(x.up arg > 0) = x.up arg;",
+        "$macro m_sum(x,sets) sum((&&sets), x(&&sets))"]})
+    src = ("$setglobal c1_way  up\n"                                    # 1
+           "scalar s1_a text, s1_b text (e.g., due to x) / 1 /;\n"            # 2 the commas start new entries
+           "$ifthen \"%c1_way%\" == \"down\"\n"                         # 3
+           "p1_x(j) = 1;\n"                                             # 4 off by default
+           "$elseif \"%c1_way%\" == \"up\" p1_x(j) = s1_a;\n"          # 5 on, the statement behind the condition
+           "$else\n"                                                    # 6
+           "p1_x(j) = 2;\n"                                             # 7 off
+           "$endif\n"                                                   # 8
+           "$if exist \"f.gdx\" p1_x(j) = 3;\n"                         # 9 undecided
+           "if (s1_a = 1, pm_y(j) = 1;\n"                               # 10
+           "elseif s1_a = 2, pm_y(j)$(s1_b = 1)\n"                      # 11
+           "   = p1_x(j);\n"                                            # 12
+           "else pm_y(j) = 3; );\n"                                     # 13
+           "loop(t, m_fix(vm_z,(j)); vm_z.lo(j) = 0; vm_z.scale(j) = 10; );\n"  # 14
+           "p1_x(j) = m_sum(p1_w,\"j,k\") + sum(k, p1_w(j,k));\n"        # 15
+           "display \"s1_a in a text\", p1_x;\n")                       # 16
+    f = common.GamsFile(src.splitlines(), macros)
+
+    def got(name, *roles):
+        return [(m.line, m.role, m.attr) for m in f.mentions.get(name, []) if m.role in roles]
+    up = {"c1_way": "up"}.get
+    guards = {st.line: st.guard for st in f.statements if st.kind == "assignment"}
+    checks = [
+        ("statement reader: the heads of $if, $elseif, if(, elseif and else are taken off, so what follows is an assignment",
+         got("p1_x", "assigned") == [(n, "assigned", "") for n in (4, 5, 7, 9, 15)]
+         and got("pm_y", "assigned") == [(n, "assigned", "") for n in (10, 11, 13)]),
+        ("statement reader: an `=` inside parentheses assigns nothing, and the names of a condition are read",
+         got("s1_a", "assigned", "read") == [(5, "read", ""), (10, "read", ""), (11, "read", "")]
+         and got("s1_b", "assigned", "read") == [(11, "read", "")]),
+        ("statement reader: the run-time blocks around a statement",
+         guards[10] == ("if (s1_a = 1)",) and guards[11] == ("elseif (s1_a = 2), after if (s1_a = 1)",)
+         and guards[13] == ("else of if (s1_a = 1)",) and guards[14] == ("loop(t)",)),
+        ("statement reader: branches are on, off or undecided under given values, and undecided without a value",
+         [f.on(n, up) for n in (4, 5, 7, 9, 10)] == [False, True, False, None, True] and f.on(4, lambda name: None) is None),
+        ("statement reader: a macro that assigns its argument, a bound and a scale are three attributes of one symbol",
+         got("vm_z", "assigned") == [(14, "assigned", "fx"), (14, "assigned", "lo"), (14, "assigned", "scale")]
+         and [m.macro for m in f.mentions["vm_z"]] == ["m_fix", "", ""]),
+        ("statement reader: names in a quoted argument that the macro writes with `&&` are uses; other quoted words are text",
+         got("k", "read") == [(15, "read", ""), (15, "read", ""), (15, "read", "")] and got("s1_a", "text") == [(16, "text", "")]),
+        ("statement reader: a comma in the text of a declaration starts a new entry, inside parentheses too (GAMS 51.3)",
+         [(st.name, st.stray, bool(st.lists)) for st in f.statements if st.kind == "declaration"]
+         == [("s1_a", "", False), ("s1_b", "s1_a", False), ("due", "s1_b", True)]),
+    ]
+    with tempfile.TemporaryDirectory() as td:
+        root = Path(td)
+        _w(root, "core/macros.gms", "$macro m_fix(x,arg) x.fx arg$(x.up arg > 0) = x.up arg;\n")
+        _w(root, "modules/12_a/real/declarations.gms", "parameters pm_rate(i) of im_shr (1);\npositive variable vm_zed(j) z (1);\n")
+        _w(root, "modules/12_a/real/preloop.gms",
+           '$if "%c12_x%" == "a" pm_rate(i) = 1;\n$else pm_rate(i) = 2;\nif (s12_y = 1, im_shr(i) = 1; );\nm_fix(vm_zed,(j));\n')
+        _w(root, "modules/13_b/real/preloop.gms", "p13(i) = pm_rate(i) + im_shr(i);\n")
+        whole = rolemap.build(root, {})["whole"]
+        # what only a default run counts: 13_b/off, a dead phase file, a `$if` that is off, a copy for the report
+        _w(root, "modules/13_b/off/preloop.gms", "vm_zed.fx(j) = im_shr(i);\n")
+        _w(root, "modules/13_b/real/nl_fix.gms", "pm_rate(i) = 5;\n")
+        _w(root, "modules/12_a/real/postsolve.gms", ' ov_zed(t,j,"level") = vm_zed.l(j);\n pm_rate(i) = pm_rate(i) + 1;\n')
+        rm = rolemap.build(root, {"12_a": {"active": "real"}, "13_b": {"active": "real"}},
+                           {"dead_files": {"modules/13_b/real/nl_fix.gms"}, "switch_index": {"entries": [{"key": "c12_x", "value": '"b"'}]}})
+        text = rolemap.render(rm)
+        _w(root, "modules/13_b/real/preloop.gms", "p13(i) = pm_rate(i) + im_shr(i);\n$if \"%c13_z%\" == \"a\" p13(i) = vm_zed.l(i);\n")
+        by_file = [rolemap.build(root, {}, {"switch_index": {k: [{"name": "c13_z", "form": "setglobal", "value": "b"}]}})["whole"]["vm_zed"]
+                   for k in ("no_cfg_key_switches", "no_cfg_key_switches_inactive")]
+    checks.append(("role map: a slice that the default run has as well is not listed as only in other code",
+                   "module 13 (only in code that a default run leaves out): populates (j)" in text
+                   and "module 12 (only in code that a default run leaves out)" not in text))
+    many = [["t", f'"k{i}"'] for i in range(12)]
+    checks.append(("role map: every slice of a module is printed, however many", all(f'(t,"k{i}")' in rolemap.render(
+        {"whole": {"vm_x": {}}, "slices": {"vm_x": {"51": {"READ": many}}}, "stats": {"variables": 1, "sliced": 1}}) for i in range(12))))
+    checks.append(("role map: a switch without a key in default.cfg decides a branch by its $setglobal",
+                   [(x["read_by"], x["elsewhere"]["read_by"]) for x in by_file] == [([], ["13"])] * 2))
+    checks.append(("role map: a default run apart from other code; a copy for the report reads nothing; a symbol on both sides is filled and read",
+                   {k: (v["populated_by"], v["read_by"], v["elsewhere"]["populated_by"], v["elsewhere"]["read_by"]) for k, v in rm["whole"].items()}
+                   == {"pm_rate": (["12"], ["12", "13"], ["13"], []), "im_shr": (["12"], ["13"], [], []), "vm_zed": (["12"], [], ["13"], [])}
+                   and "only in code that a default run leaves out: populated by: 13" in text))
+    with tempfile.TemporaryDirectory() as td:
+        root = Path(td)
+        _w(root, "modules/12_a/module.gms", '$Ifi "%rate%" == "r1" $include "./modules/12_a/r1/realization.gms"\n')
+        _w(root, "config/default.cfg", "# * (r1): the default\ncfg$gms$rate <- \"r1\"   # def = r1\ncfg$gms$c12_x <- \"a\"\ncfg$gms$c12_y <- \"a\"\n"
+                                       "# * options: a, b\n\ncfg$gms$rate <- 'r2'\n")
+        act = common.active_realizations(root)["12_a"]["active"]
+        said = {k["key"]: (k["comment_before"], k["comment_after"]) for k in switches.parse_default_cfg(root / "config/default.cfg")[0] if k["line"] < 6}
+    checks.append(("config/default.cfg: single quotes are read, and a later line wins, as in R", act == "r2"))
+    checks.append(("config/default.cfg: two switches below a module's selector get the comment below them and not the selector's",
+                   said == {"rate": (["* (r1): the default"], []), "c12_x": ([], ["* options: a, b"]), "c12_y": ([], ["* options: a, b"])}))
+    checks.append(("role map: an assignment behind `$if`, `$else` or `if(` fills, a macro that fixes its argument fills, and a "
+                   "declaration reads nothing (C44, C45: pm_interest and three others counted as filled by nobody)",
+                   {k: (v["populated_by"], v["read_by"]) for k, v in whole.items()}
+                   == {"pm_rate": (["12"], ["13"]), "im_shr": (["12"], ["13"]), "vm_zed": (["12"], [])}))
+    return checks
+
+
 def dollar_condition_checks(checks: list) -> None:
     """A line that starts (after indentation) with a dollar condition, `$(cond)`, continues its statement; only
     `$` followed by a control word is a dollar-control line. Before 2026-11-04 every `$` line was taken for
@@ -1823,6 +1943,7 @@ def dollar_condition_checks(checks: list) -> None:
                    and st[1].endswith("$(p1_c(j) > 1e-4) * p1_d(j);")
                    and st[5].endswith("$(p1_f(j) > 0);")
                    and st[11] == "q1_g(j) $(p1_c(j) < 1) .. v1_e(j) =g= p1_b(j);"))
+    checks += gams_file_checks()
     checks.append(("is_dollar_control: $ifi, $IFTHEN.t and $endif.t are control lines; `$(`, `$sameas(` and `$ (` "
                    "are dollar conditions",
                    [common.is_dollar_control(x) for x in
@@ -1940,8 +2061,6 @@ def build_driver_checks(checks: list) -> None:
                        builder.input_block({"modules": {"b": 1, "a": 2}})["headers_digest"]
                        == builder.input_block({"modules": {"a": 2, "b": 1}})["headers_digest"]))
         _, ctx, active, _ = builder.build_ctx(root, t / "idx_ctx", sha="s")
-        checks.append(("build driver: without an agent root the context names this repository",
-                       ctx["agent_root"] == str(builder.REPO)))
         checks.append(("build driver: build_ondemand with its defaults builds nothing",
                        builder.build_ondemand(root, t / "idx_ctx", ctx, active, "s") == {}
                        and not (t / "idx_ctx" / "input_columns.json").exists()))

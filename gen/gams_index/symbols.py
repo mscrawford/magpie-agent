@@ -1,7 +1,8 @@
 """gams_index.symbols - the declarations index: declared scalars, parameters, tables, variables and
-equations (not macros, models or files) with domain, description,
+equations with domain, description,
 UNIT and code default, from core/declarations.gms, main.gms and each active realization's
-declarations.gms + input.gms (alternatives flagged).
+declarations.gms + input.gms (alternatives flagged); and, in a list of their own, the macros, models
+and files the code declares.
 
 Units are the trailing parenthesised group of the description (`(mio. ha)`, `(1)`, `(USD17MER per
 Mg)`); 1,291 of 1,328 declared symbols carry one on 2c02843ec. No Stage A/v2 product carried
@@ -14,7 +15,7 @@ from __future__ import annotations
 import re
 from pathlib import Path
 
-from .common import is_dollar_control, module_dirs, read_lines, rel, strip_comments
+from .common import GamsFile, gms_files, is_dollar_control, module_dirs, read_lines, rel, site_tag, strip_comments
 
 BLOCK_RE = re.compile(r"^\s*((?:positive|negative|binary|integer|free)\s+variables?|variables?|"
                       r"scalars?|parameters?|tables?|equations?|sets?)\b(.*)$", re.I)
@@ -169,11 +170,19 @@ def build(root: Path, active: dict[str, dict]) -> dict:
                 groups.append({"scope": f"modules/{mod.name}/{real}",
                                "status": "active" if real == info["active"] else "alternative",
                                "symbols": sorted(syms, key=lambda d: d["name"])})
+    others: list[dict] = []
+    for f in gms_files(root):
+        for places in GamsFile(read_lines(f)).mentions.values():
+            for m in places:
+                if m.role == "declared" and m.statement.what in ("macro", "model", "file"):
+                    others.append({"name": m.name, "kind": m.statement.what, "where": f"{rel(f, root)}:{m.line}",
+                                   "status": site_tag(f, root, active)})
+    others.sort(key=lambda d: (d["kind"], d["where"].split(":")[0], int(d["where"].split(":")[1]), d["name"]))
     n = sum(len(g["symbols"]) for g in groups)
     nu = sum(1 for g in groups for s in g["symbols"] if s["unit"])
     return {"groups": groups, "parse_warnings": warnings, "census_missing": census_missing,
-            "accidental_symbols": accidental,
-            "stats": {"symbols": n, "with_unit": nu, "accidental_symbols": len(accidental),
+            "accidental_symbols": accidental, "others": others,
+            "stats": {"symbols": n, "others": len(others), "with_unit": nu, "accidental_symbols": len(accidental),
                       "conditional": sum(1 for g in groups for s in g["symbols"] if s.get("conditional")),
                       "active_scopes": sum(1 for g in groups if g["status"] != "alternative"),
                       "census_heads": census_n, "census_missing": len(census_missing),
@@ -193,7 +202,7 @@ def render(data: dict) -> str:
          f"{data['stats']['census_missing']} of those are missing from this index; "
          f"{data['stats']['parse_warnings']} parse warnings. The other symbols were read once. "
          f"{data['stats']['conditional']} symbols are declared only under a `$if` guard (marked conditional). "
-         f"Macros, models and files are not indexed.", ""]
+         f"Macros, models and files stand at the end.", ""]
     for a in data["accidental_symbols"]:
         L.append(f"- ACCIDENTAL DECLARATION: a comma in the description of `{a['in_description_of']}` makes GAMS "
                  f"declare a second symbol `{a['declared_by_accident']}` and cut the description there ({a['where']})")
@@ -216,4 +225,7 @@ def render(data: dict) -> str:
             L.append(f"| `{s['name']}` | {s['kind']} | {s['domain']} | {d} | {s['unit'] or ''} | "
                      f"{('`' + s['default'] + '`') if s['default'] is not None else ''} | {s['where']} |")
         L.append("")
+    L += ["## Macros, models and files", ""]
+    L += [f"- `{x['name']}` ({x['kind']}) at {x['where']}" for x in data["others"]]
+    L.append("")
     return "\n".join(L)

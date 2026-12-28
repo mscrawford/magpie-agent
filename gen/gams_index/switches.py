@@ -1,10 +1,10 @@
 """gams_index.switches - the switch index.
 
 For every `cfg$gms$<key>` in config/default.cfg: default value, the cfg comment block ABOVE the
-key's assignment group and BELOW the key (both untruncated), the trailing `# def =` note, the
-declaration FORM found in the active realization (module selector / $setglobal / scalar / none =
-dead key), and every reader site in the GAMS tree with comments stripped, tagged core / active /
-inactive and sorted active-first. Also: switches declared in active realizations that have NO cfg
+key's assignment group and BELOW the key (both untruncated; a block below that is the heading of
+the next key is left out), the trailing `# def =` note, the declaration FORM found in the active realization (module selector / $setglobal / scalar / none =
+dead key), and every site in the GAMS code (common.GamsFile) with its role - declaration, read,
+assignment, or named only in a text - tagged core / active / inactive and sorted active-first. Also: switches declared in active realizations that have NO cfg
 key (settable only with a check_config warning), and assignments in default.cfg that lack the
 `cfg$gms$` prefix (they create an R variable and never reach GAMS - the finding-4 class).
 
@@ -18,14 +18,15 @@ from __future__ import annotations
 import re
 from pathlib import Path
 
-from .common import (gms_files, is_dollar_control, read_lines, rel, site_tag, strip_comments)
+from .common import (GamsFile, clip, gms_files, is_dollar_control, read_lines, rel, site_tag, strip_comments,
+                     tree_macros)
 
 KEY_RE = re.compile(r"^\s*cfg\$gms\$(\w+)\s*(<-|=)\s*(.*)$")
 BARE_RE = re.compile(r"^\s*([sc]\d{2}_\w+)\s*(<-|=)\s*(.*)$")
+SETTING_RE = re.compile(r"^\s*cfg\$(?!gms\b)(\w+)(?:\$\w+)*\s*(?:<-|=(?!=))")
+SELECTOR_RE = re.compile(r"^\s*cfg\$gms\$(?![sc]\d*m?_)")      # a module's realization, not a switch of a module
 BANNER_RE = re.compile(r"^#\s*\*{3}")
 SETGLOBAL_RE = re.compile(r"^\$setglobal\s+(\w+)\s*(.*?)\s*$", re.I)
-SCALAR_DECL_RE = re.compile(r"^\s*([sc]\d{2}_\w+)\b(.*)$")
-SLASH_VAL_RE = re.compile(r"/\s*([^/]*?)\s*/\s*$")
 NUM_PREFIX_RE = re.compile(r"^[sc](\d\d)_")
 
 
@@ -51,12 +52,14 @@ def _comment_block(lines: list[str], j: int, step: int) -> list[str]:
     return out[::-1] if step < 0 else out
 
 
-def parse_default_cfg(cfg_path: Path) -> tuple[list[dict], list[dict]]:
-    """Return (keys, bare_assignments). keys: [{key, op, value, note, line, comment_before,
-    comment_after}] in file order; bare_assignments: prefix-less `sNN_/cNN_` assignments."""
+def parse_default_cfg(cfg_path: Path) -> tuple[list[dict], list[dict], list[dict]]:
+    """Return (keys, bare_assignments, settings). keys: [{key, op, value, note, line, comment_before,
+    comment_after}] in file order; bare_assignments: prefix-less `sNN_/cNN_` assignments; settings:
+    the other `cfg$name` lines, which the R scripts read."""
     lines = read_lines(cfg_path)
     keys: list[dict] = []
     bare: list[dict] = []
+    settings: list[dict] = []
     is_key = [bool(KEY_RE.match(l)) and not l.lstrip().startswith("#") for l in lines]
     for i, line in enumerate(lines):
         if line.lstrip().startswith("#"):
@@ -66,18 +69,33 @@ def parse_default_cfg(cfg_path: Path) -> tuple[list[dict], list[dict]]:
             value, note = split_value(m.group(3))
             # comment ABOVE the contiguous group of assignments this key belongs to
             j = i - 1
-            while j >= 0 and is_key[j]:
+            while j >= 0 and is_key[j] and not (SELECTOR_RE.match(lines[j]) and not SELECTOR_RE.match(line)):
                 j -= 1
-            before = _comment_block(lines, j, -1)
+            gap = j > 0 and not lines[j].strip()           # one empty line between the comment and the group
+            before = _comment_block(lines, j - gap, -1) if j >= 0 and not is_key[j] else []
+            if gap and is_key[j - 1 - len(before)]:        # a comment right below another key speaks of that key
+                before = []
             after = _comment_block(lines, i + 1, +1)
             keys.append({"key": m.group(1), "op": m.group(2), "value": value, "note": note,
                          "line": i + 1, "comment_before": before, "comment_after": after})
             continue
+        s = SETTING_RE.match(line)
+        if s:
+            settings.append({"name": s.group(1), "line": i + 1})
         b = BARE_RE.match(line)
         if b:
             value, note = split_value(b.group(3))
-            bare.append({"name": b.group(1), "value": value, "line": i + 1})
-    return keys, bare
+            bare.append({"name": b.group(1), "value": value, "line": i + 1, "note": note, "comment_after": [],
+                         "comment_before": _comment_block(lines, i - 1, -1)})
+    # a block between two keys that is the heading of the second one says nothing about the first (C02)
+    for a, b in zip(keys, keys[1:]):
+        if a["comment_after"] and a["comment_after"] == b["comment_before"]:
+            a["comment_after"] = []
+    # keys on successive lines share the comment below the last of them
+    for a, b in reversed(list(zip(keys, keys[1:]))):
+        if b["line"] == a["line"] + 1 and not SELECTOR_RE.match(lines[a["line"] - 1]):
+            a["comment_after"] = b["comment_after"]
+    return keys, bare, settings
 
 
 GAMS_KW = {"scalar", "scalars", "parameter", "parameters", "set", "sets", "table", "tables",
@@ -174,69 +192,69 @@ def declaration_form(key: str, active: dict[str, dict], decls: dict[str, list[di
     return best
 
 
-def reader_sites(root: Path, key: str, form: str, active: dict[str, dict],
-                 corpus: list[tuple[Path, list[str], list[str]]],
+SITE_ROLE = {"declared": "declaration", "assigned": "assignment", "text": "text", "alias": "text", "include": "text"}
+
+
+def reader_sites(key: str, form: str, sources: dict[str, tuple[list[str], GamsFile, str]],
                  dead_files: set[str] | None = None) -> list[dict]:
-    """Every site in comment-stripped source. Module-selector and $setglobal keys are read only
-    as `%key%`; scalars as a bare token. A read inside a phase file that is never compiled at
-    default is tagged `active-dead-phase` (the s14_yld_past_switch/nl_fix lesson)."""
+    """Every place in the code that names the switch, comments left out, one row for a line. A module selector is read
+    only as `%key%`; a $setglobal so too, or as a bare name where the code uses it as one; a scalar as a bare name. The
+    role is that of the name in its statement: only `read` counts as a read. `form` "none" is an unresolved key: either
+    form counts (the c80_nlp_solver class). A read inside a phase file that is never compiled at default is tagged
+    `active-dead-phase` (the s14_yld_past_switch/nl_fix lesson)."""
     dead_files = dead_files or set()
-    if form in ("module", "setglobal"):
-        pat = re.compile(r"%" + re.escape(key) + r"%")
-    elif form == "none":  # unresolved: either read form counts (the c80_nlp_solver class)
-        pat = re.compile(r"%" + re.escape(key) + r"%|(?<![\w%])" + re.escape(key) + r"(?![\w%])")
-    else:
-        pat = re.compile(r"(?<![\w%])" + re.escape(key) + r"(?![\w%])")
     sites: list[dict] = []
-    for f, raw, clean in corpus:
-        fr = rel(f, root)
-        for n, (r, c) in enumerate(zip(raw, clean), 1):
-            if not pat.search(c):
-                continue
-            s = r.strip()
-            sm = SETGLOBAL_RE.match(s)
-            sc = SCALAR_DECL_RE.match(r)
-            decl = bool(sm and sm.group(1) == key) or \
-                (form == "scalar" and bool(sc) and sc.group(1) == key and SLASH_VAL_RE.search(c) is not None)
-            tag = site_tag(f, root, active)
-            if tag == "active" and fr in dead_files:
-                tag = "active-dead-phase"
-            sites.append({"where": f"{fr}:{n}", "tag": tag,
-                          "role": "declaration" if decl else "read", "text": s[:140]})
+    rank = {"declaration": 0, "assignment": 1, "read": 2, "text": 3}
+    for fr, (raw, gf, tag) in sources.items():
+        found: dict[int, str] = {}
+        for m in gf.mentions.get(key.lower(), []):
+            role = SITE_ROLE.get(m.role, "read")
+            if form in ("module", "setglobal") and not m.percent and (form == "module" or role == "text"):
+                if role != "declaration":
+                    continue
+            if m.line not in found or rank[role] < rank[found[m.line]]:
+                found[m.line] = role
+        for n, role in found.items():
+            sites.append({"where": f"{fr}:{n}", "role": role, "text": " ".join(raw[n - 1].split()),
+                          "tag": "active-dead-phase" if tag == "active" and fr in dead_files else tag})
     order = {"core": 0, "module": 1, "active": 2, "active-dead-phase": 3, "inactive": 4}
-    sites.sort(key=lambda d: (d["role"] != "declaration", order[d["tag"]], d["where"]))
+    sites.sort(key=lambda d: (rank[d["role"]], order[d["tag"]], d["where"]))
     return sites
 
 
-def no_cfg_key_switches(decls: dict[str, list[dict]], cfg_keys: set[str]) -> list[dict]:
-    """$setglobal / scalar declarations in ACTIVE input.gms or main.gms with no cfg$gms key."""
+def no_cfg_key_switches(decls: dict[str, list[dict]], cfg_keys: set[str]) -> tuple[list[dict], list[dict]]:
+    """$setglobal / scalar declarations in an input.gms or main.gms with no cfg$gms key: (those of the active realizations
+    and main.gms, those that only a realization that is not active declares)."""
     out: list[dict] = []
+    inactive: list[dict] = []
     for name in sorted(decls):
         if name in cfg_keys:
             continue
-        for d in decls[name]:
-            f = d["where"].split(":")[0]
-            if d["form"] in ("setglobal", "scalar") and d["tag"] in ("active", "core") \
-                    and (f.endswith("/input.gms") or f == "main.gms"):
-                out.append({"name": name, "form": d["form"], "value": d["value"], "where": d["where"]})
-                break
-    return out
+        got = [d for d in decls[name] if d["form"] in ("setglobal", "scalar")
+               and (d["where"].split(":")[0].endswith("/input.gms") or d["where"].split(":")[0] == "main.gms")]
+        on = [d for d in got if d["tag"] in ("active", "core")]
+        for rows, into in ((on, out), ([] if on else got, inactive)):
+            if rows:
+                into.append({"name": name, **{k: rows[0][k] for k in ("form", "value", "where")}})
+    return out, inactive
 
 
 def build(root: Path, active: dict[str, dict], ctx: dict | None = None) -> dict:
     """ctx["dead_files"]: phase files never compiled at default (from the realization index)."""
     dead_files = set((ctx or {}).get("dead_files", ()))
     cfg_path = root / "config" / "default.cfg"
-    keys, bare = parse_default_cfg(cfg_path)
+    keys, bare, settings = parse_default_cfg(cfg_path)
     corpus = []
     for f in gms_files(root):
         raw = read_lines(f)
         corpus.append((f, raw, strip_comments(raw)))
     decls = scan_declarations(root, active, corpus)
+    macros = tree_macros({rel(f, root): raw for f, raw, _ in corpus})
+    sources = {rel(f, root): (raw, GamsFile(raw, macros), site_tag(f, root, active)) for f, raw, _ in corpus}
     entries: list[dict] = []
     for k in keys:
         form = declaration_form(k["key"], active, decls)
-        sites = reader_sites(root, k["key"], form["form"], active, corpus, dead_files)
+        sites = reader_sites(k["key"], form["form"], sources, dead_files)
         reads = [s for s in sites if s["role"] == "read"]
         entries.append({**k, "declaration": form, "sites": sites,
                         "n_reads_active": sum(1 for s in reads if s["tag"] in ("active", "core", "module")),
@@ -246,12 +264,13 @@ def build(root: Path, active: dict[str, dict], ctx: dict | None = None) -> dict:
             and not any(s["role"] == "read" for s in e["sites"])]
     undeclared_reads = [e["key"] for e in entries if e["declaration"]["form"] == "none"
                         and any(s["role"] == "read" for s in e["sites"])]
-    nokey = no_cfg_key_switches(decls, {e["key"] for e in entries})
+    nokey, nokey_inactive = no_cfg_key_switches(decls, {e["key"] for e in entries})
     forms = {}
     for e in entries:
         forms[e["declaration"]["form"]] = forms.get(e["declaration"]["form"], 0) + 1
     return {"entries": entries, "dead_keys": dead, "undeclared_reads": undeclared_reads,
-            "no_cfg_key_switches": nokey, "bare_assignments": bare,
+            "no_cfg_key_switches": nokey, "no_cfg_key_switches_inactive": nokey_inactive,
+            "bare_assignments": bare, "settings": settings,
             "stats": {"keys": len(entries), "by_form": forms, "dead": len(dead),
                       "undeclared_reads": len(undeclared_reads), "no_cfg_key": len(nokey),
                       "bare": len(bare)}}
@@ -287,9 +306,9 @@ def render(data: dict) -> str:
             L.append(f"- form: scalar (code default `/ {d['value']} /`) at {where}{tagtxt}: {d.get('desc', '')}")
         elif d["form"] == "set":
             L.append(f"- form: set `{e['key']}({d.get('domain', '')})` at {where}{tagtxt}: "
-                     f"{d.get('desc', '')} (code members: `{(d['value'] or '')[:160]}`)")
+                     f"{d.get('desc', '')} (code members: `{clip(' '.join((d['value'] or '').split()), 160)}`)")
         elif d["form"] in ("parameter", "assignment"):
-            L.append(f"- form: {d['form']} at {where}{tagtxt} (code value `{(d['value'] or '')[:120]}`)")
+            L.append(f"- form: {d['form']} at {where}{tagtxt} (code value `{clip(' '.join((d['value'] or '').split()), 120)}`)")
         else:
             if e["key"] in data["dead_keys"]:
                 L.append("- form: NONE - declared nowhere in the tree and never read: DEAD KEY")
@@ -311,7 +330,11 @@ def render(data: dict) -> str:
         L.append(f"- reads: {e['n_reads_active']} active/core, {e['n_reads_dead_phase']} in dead phase files, "
                  f"{e['n_reads_inactive']} inactive")
         for x in reads:
-            L.append(f"  - [{x['tag']}] `{x['where']}` `{x['text']}`")
+            L.append(f"  - [{x['tag']}] `{x['where']}` `{clip(x['text'], 160)}`")
+        for role, word in (("assignment", "assigned in the code"), ("text", "only named, in a text or a label")):
+            rows = [x for x in e["sites"] if x["role"] == role]
+            if rows:
+                L.append(f"- {word}: " + "; ".join(f"`{x['where']}` [{x['tag']}]" for x in rows))
         L.append("")
     L.append("## Switches declared in the active realizations with NO cfg$gms key")
     L.append("(settable via `cfg$gms$<name>` in a run config, with a gms::check_config 'Settings are "
@@ -320,9 +343,18 @@ def render(data: dict) -> str:
     for x in data["no_cfg_key_switches"]:
         L.append(f"- `{x['name']}` ({x['form']}, code default `{x['value']}`) at {x['where']}")
     L.append("")
+    L.append("## Switches with NO cfg$gms key that only a realization that is not active declares")
+    L.append("")
+    for x in data["no_cfg_key_switches_inactive"]:
+        L.append(f"- `{x['name']}` ({x['form']}, code default `{x['value']}`) at {x['where']}")
+    L.append("")
     L.append("## Assignments in default.cfg WITHOUT the cfg$gms$ prefix (never reach GAMS)")
     L.append("")
     for x in data["bare_assignments"]:
         L.append(f"- config/default.cfg:{x['line']} `{x['name']} <- {x['value']}`")
+    L.append("")
+    L.append("## Other settings of config/default.cfg (`cfg$name`: read by the R scripts, not by GAMS)")
+    L.append("")
+    L.append(", ".join(f"`{x['name']}` (line {x['line']})" for x in data["settings"]))
     L.append("")
     return "\n".join(L)

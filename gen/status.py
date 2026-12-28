@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
 """status.py - what is in front of the agent right now, and are the indexes indexes of it?
 
-    python3 gen/status.py               check; build any index that is not fresh; print the lines below
-    python3 gen/status.py --no-build    report only
-    python3 gen/status.py --retry       build now even if a build timed out in the last 6 hours
-    python3 gen/status.py --personal    also count your own notes (the notes line)
-    python3 gen/status.py --self-test
+    python3 magpie-agent/gen/status.py               check; build any index that is not fresh; print the lines below
+    python3 magpie-agent/gen/status.py --no-build    report only
+    python3 magpie-agent/gen/status.py --retry       build now even if a failed build is held back (6 hours)
+    python3 magpie-agent/gen/status.py --personal    also count your own notes (the notes line)
+    python3 magpie-agent/gen/status.py --self-test
 
 Run it once per reply, before the first index read or code citation, and again after an edit, a pull or
 a branch switch, or when the context hook says so: a session's tree can change under it. There is no separate build command: this
@@ -13,7 +13,8 @@ one builds a missing or stale index. The lines:
 
   context  a token for what the GAMS index is an index of: the content of the model tree (uncommitted
            changes included), the input data on disk, and the generator. Then the commit and
-           branch. If the token differs from the one you last saw, whatever you read under the old
+           branch, and the model folder all lines are about: --magpie-root, else the model you stand in when its
+           magpie-agent is this folder or a link to it, else the one above this folder (gen/model_root.py). If the token differs from the one you last saw, whatever you read under the old
            one, index text and file contents alike, is void: read it again. The token does not
            cover the R package clones or a finished run folder.
   agent    this agent repository's own commit, branch and the date of that commit, and "uncommitted
@@ -80,6 +81,10 @@ one builds a missing or stale index. The lines:
            version (gen/pins.py's row says the same). GDPuc and gdx2, cloned at input/renv.lock's pin,
            are counted only when the renv library holds that version too, since magpie4 calls them
            for its reports; otherwise the line names them as not counted, with what it found.
+  hub      only when AGENT.md or CLAUDE.md in the model root is a copy of another version of the hub, or a
+           copy of the hub is there and AGENTS.md, the one OpenCode loads, is missing. It names the command
+           that writes them (tools/deploy_hub.py). It is no error and changes no exit code; a file of the
+           user's own is not reported.
   layout   only when this agent folder is not on the new layout with nothing unfinished (the old-layout check,
            which reads git refs and trees only): switch (the old layout, or a rebase of an old-layout branch in
            progress) and old-checkout (HEAD an old-layout commit, `main` on the new one) print the agent line and
@@ -120,7 +125,7 @@ record is left in index/ (index/.gams-failed.json, index/.r-failed.json, index/.
 naming the tree, clones and input data it was building. For 6 hours, and only while that identity is unchanged, the command
 does not build that index again by itself: it reports the recorded failure (FAILED, exit 3, with the
 time; an index left from before that is not fresh is removed) and how to retry now (python3
-gen/status.py --retry, which deletes the record first). Any other outcome (built, ABSENT, a failure
+magpie-agent/gen/status.py --retry, which deletes the record first). Any other outcome (built, ABSENT, a failure
 that did not run out of time) removes the record; a cached GAMS index that passes its check is
 restored whatever the record says. Every build also writes a marker (index/.gams-running.json,
 index/.r-running.json, index/.magpie4-running.json: process, host, start, prong, the process groups it started) and removes it
@@ -128,8 +133,11 @@ when it ends. A run that finds the marker of a process that has ended (a session
 for example) kills the process groups it lists whose leader's command line still holds the string
 recorded for that step (never a group it cannot so identify), and, when the build had passed its
 preflight, writes the record "interrupted: a previous session's build was killed at about HH:MM"; a
-build stopped by SIGTERM or SIGINT writes such a record itself. So a killed session cannot make every
-later session start the same hanging build.
+build stopped by SIGTERM or SIGINT writes such a record itself. One interruption (a user who stops the
+session, a shell's own time limit) says little about the build, so the first does not hold the index back:
+the next run builds it once more, and its line says so. A second interruption in a row, of the same
+identity, holds it for 6 hours, as a build that ran out of time does. So a killed session cannot make
+every later session start the same hanging build.
 
 A lock beside each index (index/.gams.lock, index/.r.lock, index/.magpie4.lock) holds the builder's process id and host.
 A session that finds a live lock waits at most 5 s (never past the deadline) and then reports BUSY
@@ -199,7 +207,12 @@ sys.path.insert(0, str(REPO / "preproc" / "scripts"))  # -> `import check_index_
 
 import build as builder  # noqa: E402
 import check_index_freshness as r_fresh  # noqa: E402
+import deploy_hub  # noqa: E402
 import gdx_readers as m4_product  # noqa: E402
+import model_root  # noqa: E402
+from agent_commands import (AGENT_GIT, CLONE_CMD, M4_SYNC_CMD, PINS_CMD, PINS_RUN_CMD, RETRY_CMD,  # noqa: E402
+                            STATUS_CMD)
+from model_root import find_magpie_root  # noqa: E402
 
 KEEP_CLEAN, KEEP_DIRTY = 5, 2
 LOCK_WAIT = 5                                    # seconds to wait for another session's build, then BUSY
@@ -216,7 +229,7 @@ PREFLIGHT_ENV = "MAGPIE_AGENT_PREFLIGHT_CAP"
 RESERVE = 4                                      # seconds kept back from the deadline for the work after a build
 MIN_START = 3                                    # a build that would get less than this is not started
 ALARM_GRACE = 2                                  # the backstop alarm fires this long after the deadline
-FAIL_HOLD = 6 * 3600                             # seconds a timed-out build is not retried by itself
+FAIL_HOLD = 6 * 3600                             # seconds a build that is held is not retried by itself (active_record)
 WINDOWS = os.name == "nt"                        # builds are not supported there (see the docstring)
 GAMS_BUILD = HERE.parent / "gams_index" / "build.py"
 INDEX = REPO / "index" / "gams"
@@ -233,9 +246,6 @@ R_GENERATOR = ("preproc/scripts/build_index.R", "preproc/scripts/boundary_map_bu
 R_SCRIPTS = ("preproc/scripts/build_index.R", "preproc/scripts/boundary_map_builder.R")   # what R runs (and what they source)
 OLD_R_INDEX_FILES = {"functions.json", "callgraph.json", "unresolved_calls.json", "build_log.json", "boundary.json",
                      "liveness.json", ".DS_Store"}   # all an old preproc/index/ ever held when this tool made it
-STATUS_CMD = "python3 gen/status.py"
-RETRY_CMD = "python3 gen/status.py --retry"
-CLONE_CMD = "python3 preproc/scripts/clone_packages.py"
 DOWNLOAD_SCRIPT = "scripts/start/download_data.R"   # in the model tree (start.R runscripts=download_data runs the same)
 NO_INPUT_CMD = "input data missing: ask the user how they download input data"
 M4_INDEX = REPO / "index" / "magpie4"
@@ -247,7 +257,6 @@ M4_PRODUCTS = (m4_product.PRODUCT, m4_product.VIEW)
 M4_BUDGET = 60                                   # at most this for the magpie4 build (a real one takes about 5 s)
 M4_BUDGET_ENV = "MAGPIE_AGENT_MAGPIE4_BUDGET"
 M4_PACKAGES = ["jsonlite"]                       # what extract.R loads
-M4_SYNC_CMD = "python3 gen/sync_magpie4_clone.py"
 REQUIRE_R_ENV = "MAGPIE_AGENT_REQUIRE_R"           # =1: the self-test fails instead of skipping its real-R group
 HOST = socket.gethostname()
 HOSTTAG = hashlib.sha256(HOST.encode()).hexdigest()[:8]
@@ -315,13 +324,6 @@ def deadline_alarm(deadline: Deadline | None):
         signal.signal(signal.SIGALRM, old)
 
 
-def find_magpie_root(start: Path) -> Path | None:
-    for cand in (start, *start.parents):
-        if (cand / "main.gms").is_file() and (cand / "modules").is_dir():
-            return cand
-    return None
-
-
 def git(root: Path, *args: str) -> str | None:
     """git's output in `root`, None when it fails. Lazy fetching off (GIT_NO_LAZY_FETCH=1, and GIT_ALLOW_PROTOCOL=none
     for a git older than 2.44): the package clones are partial, and git would otherwise fetch an object they lack from
@@ -346,15 +348,20 @@ def context_token(ident: dict | None) -> str:
     return cache_key(ident)[:12] if ident else "unknown"
 
 
-def current_token(root: Path, agent_root: Path = REPO) -> str:
+def current_token(root: Path) -> str:
     """The context token of the tree as it is now. Hashes the tree, builds nothing (about 0.1 to 0.3 s)."""
-    return context_token(builder.identity(root, agent_root))
+    return context_token(builder.identity(root))
 
 
 def default_root(given: Path | None = None) -> Path:
-    """The model root the command checks: --magpie-root, else the nearest folder above this repository with
-    main.gms and modules/, else the folder above it."""
-    return (given or find_magpie_root(REPO) or REPO.parent).resolve()
+    """The model root the command checks (gen/model_root.py has the order: --magpie-root, the model the user stands in,
+    the one above this repository), with a warning on standard error when the user stands in another model. For commands
+    that print their answer: this script and gen/lookup.py."""
+    root = model_root.default_root(REPO, given)
+    warning = model_root.elsewhere(root, given)
+    if warning:
+        print(warning, file=sys.stderr)
+    return root
 
 
 def bucket(ident: dict) -> str:
@@ -665,11 +672,14 @@ def record_path(out: Path) -> Path:
     return out.parent / f".{out.name}-failed.json"
 
 
-def write_record(out: Path, reason: str, identity: str | None, at: float | None = None, approx: bool = False) -> dict:
+def write_record(out: Path, reason: str, identity: str | None, at: float | None = None, approx: bool = False,
+                 interrupted: int = 0) -> dict:
     """Hold the prong back: `identity` names what the build was building; the record applies only to it.
-    `approx`: the time is when the build was last seen (a killed build), not when it ended."""
+    `approx`: the time is when the build was last seen (a killed build), not when it ended. `interrupted`: how many
+    builds in a row were interrupted (write_interrupted); 1 holds nothing back yet."""
     rec = {"prong": out.name, "reason": reason, "at": time.time() if at is None else at, "identity": identity,
-           "host": HOST, "pid": os.getpid(), **({"approx": True} if approx else {})}
+           "host": HOST, "pid": os.getpid(), **({"approx": True} if approx else {}),
+           **({"interrupted": interrupted} if interrupted else {})}
     try:
         out.parent.mkdir(parents=True, exist_ok=True)
         tmp = out.parent / f".{out.name}-failed.json.tmp-{owner_tag()}"
@@ -680,18 +690,61 @@ def write_record(out: Path, reason: str, identity: str | None, at: float | None 
     return rec
 
 
-def active_record(out: Path, identity: str | None) -> dict | None:
-    """The record of a build of this same identity that ran out of time (or was killed) less than FAIL_HOLD
-    seconds ago, or None. A record of another identity, or without one, does not apply."""
+def read_record(out: Path, identity: str | None) -> dict | None:
+    """The record of a build of this same identity, whatever its age, or None. A record of another identity, or
+    without one, does not apply."""
     try:
         rec = json.loads(record_path(out).read_text(encoding="utf-8"))
     except (OSError, ValueError):
         return None
     if not isinstance(rec, dict) or not isinstance(rec.get("at"), (int, float)):
         return None
-    if identity is None or rec.get("identity") != identity:
+    return None if identity is None or rec.get("identity") != identity else rec
+
+
+def active_record(out: Path, identity: str | None) -> dict | None:
+    """The record that holds this build back: it ran out of time, or was interrupted for the second time in a row,
+    less than FAIL_HOLD seconds ago. None when there is none; a first interruption holds nothing back."""
+    rec = read_record(out, identity)
+    if rec is None or rec.get("interrupted") == 1:
         return None
     return rec if 0 <= time.time() - rec["at"] < FAIL_HOLD else None
+
+
+def write_interrupted(out: Path, reason: str, identity: str, at: float | None = None, approx: bool = False) -> dict:
+    """The record of a build stopped by a signal or killed. The first one lets the next run build once more; one that
+    follows it, with no build of this identity ended in between (any end removes the record or replaces it), holds."""
+    before = (read_record(out, identity) or {}).get("interrupted", 0)
+    n = 1 + (before if isinstance(before, int) else 0)
+    times = "" if n == 1 else " twice in a row" if n == 2 else f" {n} times in a row"
+    return write_record(out, f"interrupted{times}: {reason}", identity, at=at, approx=approx, interrupted=n)
+
+
+def rebuild_words(out: Path, identity: str) -> str:
+    """For the line of a build that is made because the one before it was interrupted; "" for any other."""
+    rec = read_record(out, identity) or {}
+    return (f"; the last build was interrupted at{' about' if rec.get('approx') else ''} {_clock(rec['at'])}, so this run "
+            "built it once more" if rec.get("interrupted") else "")
+
+
+def no_build_words(out: Path, identity: str) -> str:
+    """For --no-build: what the marker of a killed build, or the record of the last build of this identity, says about the
+    next run. It reads both and changes neither."""
+    with contextlib.suppress(OSError, ValueError, AttributeError):
+        p = marker_path(out)
+        m = json.loads(p.read_text(encoding="utf-8"))
+        if m.get("phase") == "build" and owner_ended(m, p.stat().st_mtime):
+            return "; a build was killed: the next run without --no-build builds it again, unless it was the second in a row"
+    rec = active_record(out, identity)
+    once = read_record(out, identity) or {}
+    if rec is None and once.get("interrupted") == 1:
+        return (f"; a build was interrupted at{' about' if once.get('approx') else ''} {_clock(once['at'])}: the next "
+                "run without --no-build builds it once more")
+    if rec is None:
+        return ""
+    n = rec.get("interrupted")
+    what = "timed out at" if not n else "was interrupted " + ("twice" if n == 2 else f"{n} times") + " in a row, last at"
+    return f"; a build {what} {_clock(rec['at'])}"
 
 
 def marker_path(out: Path) -> Path:
@@ -787,7 +840,8 @@ def kill_orphans(groups: list) -> list[int]:
 def reap_marker(out: Path) -> dict | None:
     """The marker of a build whose owner has ended (owner_ended): kill the orphaned groups it lists
     (kill_orphans, this host only), remove it, and return it with its last-written time ("seen"); None when
-    there is no marker or its owner is alive."""
+    there is no marker or its owner is alive. The marker is claimed by a rename: of several sessions that find it, one
+    gets it, so one killed build counts once."""
     p = marker_path(out)
     try:
         mtime, text = p.stat().st_mtime, p.read_text(encoding="utf-8")
@@ -803,20 +857,45 @@ def reap_marker(out: Path) -> dict | None:
         return None
     if not owner_ended(m, mtime):
         return None
+    mine = p.with_name(f"{p.name}.claimed-{os.urandom(6).hex()}")
+    try:
+        os.rename(p, mine)
+    except OSError:                                # another session was first
+        return None
+    try:
+        if mine.read_text(encoding="utf-8") != text:    # the marker of a new build, written since: put it back
+            try:                                        # (its session may have written a newer one already)
+                os.link(mine, p)
+            except FileExistsError:
+                pass
+            except OSError:                             # no hard links here
+                if not p.exists():
+                    os.rename(mine, p)
+            return None
+    except (OSError, ValueError):
+        return None
+    finally:
+        with contextlib.suppress(OSError):
+            mine.unlink()
     if m.get("host") == HOST:
         m["killed"] = kill_orphans(m.get("groups"))
-    with contextlib.suppress(OSError):
-        p.unlink()
     m["seen"] = mtime
     return m
 
 
 def record_cut(out: Path, cut: dict | None) -> None:
-    """A killed build (a marker reap_marker returned) that was past its preflight: hold the prong back as a
-    timeout would, for the identity it was building."""
+    """A killed build (a marker reap_marker returned) that was past its preflight: record it as interrupted, for the
+    identity it was building."""
     if cut and cut.get("phase") == "build" and isinstance(cut.get("identity"), str):
-        write_record(out, "interrupted: a previous session's build was killed", cut["identity"], at=cut["seen"],
-                     approx=True)
+        write_interrupted(out, "a previous session's build was killed", cut["identity"], at=cut["seen"], approx=True)
+
+
+def record_under_lock(out: Path, identity: str, retry: bool) -> dict | None:
+    """Marker and record as they are now that the lock is held: while this run waited, the session that held it can have
+    been stopped or killed, or have run out of time. The record that holds the build back, or None; with --retry
+    none does."""
+    record_cut(out, reap_marker(out))
+    return None if retry else active_record(out, identity)
 
 
 def clear_record(out: Path, identity: str | None = None) -> None:
@@ -859,7 +938,7 @@ def timeout_words(rec: dict, recorded: bool) -> str:
     until = _clock(rec["at"] + FAIL_HOLD)
     when = " at about " if rec.get("approx") else " at "
     head = f"{rec.get('reason', 'timed out')}{when}{_clock(rec['at'])}" if recorded else rec.get("reason", "timed out")
-    return f"{head}; not retried by itself until {until}; to retry now: {RETRY_CMD}"
+    return f"{head}; not retried by itself until {until}; to retry now, from the model root: {RETRY_CMD}"
 
 
 def limit_words(what: str, limit: float, budget: float, budget_env: str, deadline: Deadline | None) -> str:
@@ -897,35 +976,36 @@ def ensure_index(root: Path, out: Path, cache: Path, agent_root: Path = REPO, bu
     """(fresh | restored | built | busy | deferred | failed | stale | missing, detail, identity of the tree)."""
     if retry and build:
         clear_record(out)                          # --retry: the record goes first
-    sweep_leftovers(out.parent, cache=cache)
-    record_cut(out, reap_marker(out))              # a build killed in an earlier session
-    ident = builder.identity(root, agent_root)
+    if build:                                      # --no-build changes no file
+        sweep_leftovers(out.parent, cache=cache)
+        record_cut(out, reap_marker(out))          # a build killed in an earlier session
+    ident = builder.identity(root)
     key = cache_key(ident)
-    state, why = builder.check_index(out, root, agent_root, ident)
+    state, why = builder.check_index(out, root, ident)
     if state == "fresh":
         return state, why, ident
     rec = active_record(out, key)
     if not build:
-        return state, why + (f"; a build of this tree timed out at {_clock(rec['at'])}" if rec else ""), ident
+        return state, why + no_build_words(out, key), ident
     cached = [cache / kind / key for kind in ("clean", "dirty") if (cache / kind / key).is_dir()]
 
     def is_fresh():
-        return builder.check_index(out, root, agent_root, ident)[0] == "fresh"
+        return builder.check_index(out, root, ident)[0] == "fresh"
     if rec and not cached:                         # a checked cached index is restored whatever the record says
         if drop_unfresh(out, is_fresh, lock=True):     # the record holds: an index left from before is not served
             return "fresh", "", ident
         return "failed", timeout_words(rec, recorded=True), ident
     with Lock(out.parent / f".{out.name}.lock", wait=lock_wait(deadline)) as lock:
         if not lock.held:                          # never build without the lock
-            if builder.check_index(out, root, agent_root, ident)[0] == "fresh":
+            if builder.check_index(out, root, ident)[0] == "fresh":
                 return "fresh", "", ident
             return "busy", f"{lock.who()}; {why}", ident
-        if builder.check_index(out, root, agent_root, ident)[0] == "fresh":   # another session built it meanwhile
+        if builder.check_index(out, root, ident)[0] == "fresh":   # another session built it meanwhile
             clear_record(out, key)
             return "fresh", "", ident
         for kept in cached:                        # the same content may have been built before its commit
             try:
-                good = builder.check_index(kept, root, agent_root, ident)[0] == "fresh"
+                good = builder.check_index(kept, root, ident)[0] == "fresh"
             except (OSError, ValueError):
                 good = False
             if good:
@@ -934,6 +1014,7 @@ def ensure_index(root: Path, out: Path, cache: Path, agent_root: Path = REPO, bu
                 clear_record(out, key)
                 return "restored", why, ident
             shutil.rmtree(kept, ignore_errors=True)   # under the right key but not an index of this tree: refuse it
+        rec = record_under_lock(out, key, retry)
         if rec:
             drop_unfresh(out, is_fresh)                # not fresh (checked above under this lock): removed
             return "failed", timeout_words(rec, recorded=True), ident
@@ -945,6 +1026,7 @@ def ensure_index(root: Path, out: Path, cache: Path, agent_root: Path = REPO, bu
         out.parent.mkdir(parents=True, exist_ok=True)
         work = None
         marker = BuildMarker(out, key)
+        again = rebuild_words(out, key)
         t0 = time.time()
         try:
             marker.write(phase="build")
@@ -956,9 +1038,9 @@ def ensure_index(root: Path, out: Path, cache: Path, agent_root: Path = REPO, bu
             sha = [] if builder.magpie_sha(root) or "--sha" in build_args else ["--sha", "tree-" + ident["content_hash"][:12]]
             try:
                 rc, _, err = run_group([sys.executable, str(GAMS_BUILD), "--out", str(work), "--gams-root", str(root),
-                                        "--agent-root", str(agent_root), *sha, *build_args],
+                                        *sha, *build_args],
                                        timeout=limit, marker=marker, token=str(work))
-                fresh = rc == 0 and builder.check_index(work, root, agent_root, ident)[0] == "fresh"
+                fresh = rc == 0 and builder.check_index(work, root, ident)[0] == "fresh"
                 if fresh:
                     swap_in(work, out)
             except (subprocess.TimeoutExpired, DeadlineHit) as cut:
@@ -969,7 +1051,7 @@ def ensure_index(root: Path, out: Path, cache: Path, agent_root: Path = REPO, bu
                 return "failed", timeout_words(rec, recorded=False), ident
             except Interrupted as stop:
                 drop_unfresh(out, is_fresh)                     # the lock is still held: the old index goes too
-                write_record(out, f"interrupted: this session's build was stopped by signal {stop.signum}", key)
+                write_interrupted(out, f"this session's build was stopped by signal {stop.signum}", key)
                 raise
             if not fresh:
                 shutil.rmtree(out, ignore_errors=True)          # no index is in place, and none is left to be opened
@@ -985,7 +1067,7 @@ def ensure_index(root: Path, out: Path, cache: Path, agent_root: Path = REPO, bu
             evict(cache)
         except (OSError, DeadlineHit):
             pass
-        return "built", f"{why}; {time.time() - t0:.0f} s", ident
+        return "built", f"{why}{again}; {time.time() - t0:.0f} s", ident
 
 
 # ---- the R prong: index/r, built from the package clones (and, for two products, the input data) ----
@@ -1490,8 +1572,9 @@ def ensure_r_index(root: Path, out: Path = R_INDEX, repo: Path = REPO, build: bo
     env = dict(os.environ if env is None else env)
     if retry and build:
         clear_record(out)                          # --retry: the record goes first
-    sweep_leftovers(out.parent)
-    record_cut(out, reap_marker(out))              # a build killed in an earlier session
+    if build:                                      # --no-build changes no file
+        sweep_leftovers(out.parent)
+        record_cut(out, reap_marker(out))          # a build killed in an earlier session
     ident = r_identity(root, repo)
     pins = r_pins(repo)
     clones = r_clone_record(repo, pins)
@@ -1505,7 +1588,7 @@ def ensure_r_index(root: Path, out: Path = R_INDEX, repo: Path = REPO, build: bo
         if absent and not out.exists():
             return {"state": "absent", "detail": absent[0], "command": absent[1]}
         return {"state": state, "detail": why + (f"; it cannot be built here: {absent[0]}; to build it: {absent[1]}" if absent else "")
-                + (f"; a build timed out at {_clock(rec['at'])}" if rec else "")}
+                + no_build_words(out, key)}
     if rec and not absent and not retry:           # a missing prerequisite is said first: it is what to fix
         if drop_unfresh(out, lambda: check_r_index(out, root, repo, ident, clones)[0] == "fresh", lock=True):
             return _fresh(check_r_index(out, root, repo, ident, clones)[2])
@@ -1522,6 +1605,10 @@ def ensure_r_index(root: Path, out: Path = R_INDEX, repo: Path = REPO, build: bo
             return _fresh(man)
         if absent:
             return _r_absent(out, absent, why)
+        rec = record_under_lock(out, key, retry)
+        if rec:
+            shutil.rmtree(out, ignore_errors=True)     # not fresh (checked above under this lock)
+            return {"state": "failed", "detail": timeout_words(rec, recorded=True), "recorded": True}
         try:
             return _r_build_locked(root, out, repo, ident, pre, env, why, clones, key, deadline)
         except Exception as err:  # noqa: BLE001 - an unexpected error in a build is a failed build, not a crash
@@ -1554,6 +1641,7 @@ def _r_build_locked(root: Path, out: Path, repo: Path, ident: dict, pre: dict, e
     work = cwd = None
     made = False
     marker = BuildMarker(out, key)
+    again = rebuild_words(out, key)
     t0 = time.time()
     try:
         marker.write(phase="preflight")
@@ -1590,7 +1678,7 @@ def _r_build_locked(root: Path, out: Path, repo: Path, ident: dict, pre: dict, e
                                    install_hint([miss.name])), why)
         except Interrupted as stop:
             drop_unfresh(out, lambda: check_r_index(out, root, repo, ident, clones)[0] == "fresh")   # lock still held
-            write_record(out, f"interrupted: this session's build was stopped by signal {stop.signum}", key)
+            write_interrupted(out, f"this session's build was stopped by signal {stop.signum}", key)
             raise
         if err:
             shutil.rmtree(out, ignore_errors=True)    # no index is in place, and none is left to be opened
@@ -1609,7 +1697,7 @@ def _r_build_locked(root: Path, out: Path, repo: Path, ident: dict, pre: dict, e
         if made:
             shutil.rmtree(cwd, ignore_errors=True)
         marker.remove()
-    return {"state": "built", "detail": f"{why}; {time.time() - t0:.0f} s", "skipped": skipped, "coverage": coverage}
+    return {"state": "built", "detail": f"{why}{again}; {time.time() - t0:.0f} s", "skipped": skipped, "coverage": coverage}
 
 
 def _names(xs: list[str], k: int = 3) -> str:
@@ -1863,8 +1951,9 @@ def ensure_m4_index(root: Path, clone: Path, out: Path, build: bool = True,
     env = dict(os.environ if env is None else env)
     if retry and build:
         clear_record(out)                          # --retry: the record goes first
-    sweep_leftovers(out.parent)
-    record_cut(out, reap_marker(out))              # a build killed in an earlier session
+    if build:                                      # --no-build changes no file
+        sweep_leftovers(out.parent)
+        record_cut(out, reap_marker(out))          # a build killed in an earlier session
     ident = m4_identity(clone, env)
     state, why, man = check_m4_index(out, ident)
     if state == "fresh":
@@ -1876,7 +1965,7 @@ def ensure_m4_index(root: Path, clone: Path, out: Path, build: bool = True,
         if absent and not out.exists():
             return {"state": "absent", "detail": absent[0], "command": absent[1]}
         return {"state": state, "detail": why + (f"; it cannot be built here: {absent[0]}; to build it: {absent[1]}" if absent else "")
-                + (f"; a build timed out at {_clock(rec['at'])}" if rec else "")}
+                + no_build_words(out, key)}
     if rec and not absent and not retry:           # a missing prerequisite is said first: it is what to fix
         if drop_unfresh(out, lambda: check_m4_index(out, ident)[0] == "fresh", lock=True):
             return _m4_served("fresh", check_m4_index(out, ident)[2])
@@ -1893,6 +1982,10 @@ def ensure_m4_index(root: Path, clone: Path, out: Path, build: bool = True,
             return _m4_served("fresh", man)
         if absent:
             return _r_absent(out, absent, why)
+        rec = record_under_lock(out, key, retry)
+        if rec:
+            shutil.rmtree(out, ignore_errors=True)     # not fresh (checked above under this lock)
+            return {"state": "failed", "detail": timeout_words(rec, recorded=True), "recorded": True}
         try:
             return _m4_build_locked(root, clone, out, ident, pre, env, why, key, deadline)
         except Exception as err:  # noqa: BLE001 - an unexpected error in a build is a failed build, not a crash
@@ -1915,6 +2008,7 @@ def _m4_build_locked(root: Path, clone: Path, out: Path, ident: dict, pre: dict,
     work = cwd = None
     made = False
     marker = BuildMarker(out, key)
+    again = rebuild_words(out, key)
     t0 = time.time()
 
     def failed(detail: str) -> dict:
@@ -1978,7 +2072,7 @@ def _m4_build_locked(root: Path, clone: Path, out: Path, ident: dict, pre: dict,
                                    f"{miss.name} (R: there is no package called '{miss.name}')", install_hint([miss.name])), why)
         except Interrupted as stop:
             drop_unfresh(out, lambda: check_m4_index(out, ident)[0] == "fresh")   # the lock is still held
-            write_record(out, f"interrupted: this session's build was stopped by signal {stop.signum}", key)
+            write_interrupted(out, f"this session's build was stopped by signal {stop.signum}", key)
             raise
         c = product["counts"]
         man = {"generator": ident["generator"], "clone": ident["clone"], "r": ident["r"], "source": source,
@@ -1996,7 +2090,7 @@ def _m4_build_locked(root: Path, clone: Path, out: Path, ident: dict, pre: dict,
         if made:
             shutil.rmtree(cwd, ignore_errors=True)
         marker.remove()
-    return _m4_served("built", man, f"{why}; {time.time() - t0:.0f} s")
+    return _m4_served("built", man, f"{why}{again}; {time.time() - t0:.0f} s")
 
 
 def m4_words(m: dict) -> str:
@@ -2050,21 +2144,21 @@ def m4_pin_notes(root: Path, clone: Path) -> str:
                 + (f" at commit {row['pin_local_sha']}" if row.get("pin_local_sha") else "")
                 + " (RemoteType local or Source Local), which no clone can be shown to be (the folder may have held"
                 f" uncommitted changes): name the clone's version ({row['clone_version'] or '-'}) with any line number"
-                " from it; python3 gen/pins.py --run <run-folder> says which magpie4 wrote a run's report")
+                f" from it; {PINS_RUN_CMD} says which magpie4 wrote a run's report")
     if row["verdict"] == "SOURCE UNKNOWN":    # no record of where it came from: it may be a local build
         return (f"; the checkout's renv library holds magpie4 {row['pin_version'] or '-'} of unknown source"
                 f" ({row.get('pin_unknown') or 'not recorded'}), which no clone can be shown to be (it may be a local"
                 f" build): name the clone's version ({row['clone_version'] or '-'}) with any line number from it;"
-                " python3 gen/pins.py --run <run-folder> says which magpie4 wrote a run's report")
+                f" {PINS_RUN_CMD} says which magpie4 wrote a run's report")
     if row["verdict"] == "PIN MISSING" and st.get("m4_lock_note"):     # no renv library in the model root
         note = st["m4_lock_note"]
         return ("; no pin to compare (no renv library in the model root); " + note
                 + (", so cite it as that version" if st.get("m4_lock_pin") else
                    ": name the clone's version with any line number from it")
-                + "; python3 gen/pins.py --run <run-folder> says which magpie4 wrote a run's report")
+                + f"; {PINS_RUN_CMD} says which magpie4 wrote a run's report")
     return (f"; the clone is not the pinned magpie4 ({row['verdict']}: pin {row['pin_version'] or '-'} from the "
             f"{row['pin_source']}, clone {row['clone_version'] or '-'}): name the clone's version with any line number "
-            "from it; python3 gen/pins.py says what to do, and python3 gen/pins.py --run <run-folder> which magpie4 "
+            f"from it; {PINS_CMD} says what to do, and {PINS_RUN_CMD} which magpie4 "
             "wrote a run's report")
 
 
@@ -2091,12 +2185,12 @@ def agent_line(repo: Path = REPO) -> str:
 
 LAYOUT_WORDS = {
     "switch": ("switch: this folder is on the old layout, or a rebase of an old-layout branch is in progress here. Follow "
-               "rules/after_the_switch.md first (where it is missing, `git show "
+               f"rules/after_the_switch.md first (where it is missing, `{AGENT_GIT} show "
                "refs/remotes/origin/main:rules/after_the_switch.md` prints it), unless this folder's name starts with "
                "magpie-agent.old-layout-: that is the archive the switch left, and the switch is done; stop, and tell the "
                "user that sessions for the model start in the model root. Nothing else was checked"),
-    "old-checkout": ("old-checkout: HEAD is an old-layout commit while `main` here is on the new one: `git switch main` "
-                     "returns to it (theirs to run). Until then, answer from the code by \"When the index cannot help\". "
+    "old-checkout": ("old-checkout: HEAD is an old-layout commit while `main` here is on the new one: "
+                     f"`{AGENT_GIT} switch main` returns to it (theirs to run). Until then, answer from the code by \"When the index cannot help\". "
                      "Nothing else was checked"),
     "unfinished": ("unfinished: the folder is on the new layout, but files have conflicts here, or the top entry of its "
                    "stash list is named `autostash` (an update's or the user's own: the check cannot tell which). Follow "
@@ -2246,10 +2340,10 @@ def clones_line(root: Path, repo: Path | None = None) -> str:
                    " with the version in the renv library ("
                    + (aside[0]["m4_use"]["text"] if len({r["m4_use"]["text"] for r in aside}) == 1 else
                       "; ".join(f"{r['package']}: {r['m4_use']['text']}" for r in aside)) + "), so for a report"
-                   " value do not cite the clone as the code that ran: say which version you read (python3 gen/pins.py)"
+                   f" value do not cite the clone as the code that ran: say which version you read ({PINS_CMD})"
                    if aside else "")
     return (f"{st['n'] - st['n_not_matching']} of {st['n']} package clones match what you run"
-            + ("; name its version with any line number from one that does not (python3 gen/pins.py lists them)"
+            + (f"; name its version with any line number from one that does not ({PINS_CMD} lists them)"
                if st["n_not_matching"] > (1 if m4_cite else 0) else "")
             + (f"{', except' if st['n_not_matching'] > 1 else ';'} magpie4: there is no renv library in the model root to"
                f" compare it against, and its clone is at {m4_cite}, so cite it as that version" if m4_cite else "")
@@ -2333,6 +2427,7 @@ def _report(root, out, cache, build, build_args, notes_store, notes_personal, no
             agent_repo, retry, deadline, m4_out=M4_INDEX, m4_clone=M4_CLONE, m4_env=None) -> tuple[str, int, dict]:
     lay_state, lay_reason = layout_check(agent_repo)
     lay = layout_words(lay_state, lay_reason)
+    model_root.forget_git_place()                        # the layout line has said it; every git below is asked about its folder
     if lay_state in ("switch", "old-checkout"):          # rules/after_the_switch.md (or a switch back) comes first
         agent = agent_line(agent_repo)
         return "\n".join([label("agent", agent), label("layout", lay)]), 5, {"agent": agent, "layout": lay_state}
@@ -2377,7 +2472,7 @@ def _report(root, out, cache, build, build_args, notes_store, notes_personal, no
     elif ident is None:
         try:
             with deadline_alarm(deadline):             # a fresh alarm: the prongs' one may be spent
-                ident = builder.identity(root, REPO)
+                ident = builder.identity(root)
         except (Exception, DeadlineHit):  # noqa: BLE001
             ident = None
     pin_notes = ""
@@ -2399,7 +2494,7 @@ def _report(root, out, cache, build, build_args, notes_store, notes_personal, no
     sha, branch = git(root, "rev-parse", "--short=9", "HEAD"), git(root, "rev-parse", "--abbrev-ref", "HEAD")
     dirty = ident["dirty_files"] if ident else 0
     where = (f"model {sha} on {branch}" if sha else "model tree without a git commit") \
-        + (f", {dirty} uncommitted file(s)" if dirty else "")
+        + (f", {dirty} uncommitted file(s)" if dirty else "") + f"; model folder: {root}"
     try:
         notes, notes_ok = notes_line(root, notes_store, repo=notes_repo, personal=notes_personal)
     except Exception as err:  # noqa: BLE001 - a status line must not take the status command down
@@ -2409,12 +2504,16 @@ def _report(root, out, cache, build, build_args, notes_store, notes_personal, no
         inputs = input_line(root, inventory=state in SERVED + ("stale",) and (out / "input_inventory.md").is_file())
     except Exception as err:  # noqa: BLE001
         inputs = f"not checked: {type(err).__name__}: {err}"
+    try:
+        hub = deploy_hub.hub_line(root, agent_repo)
+    except Exception as err:  # noqa: BLE001
+        hub = f"the copies of the hub in the model root were not checked: {type(err).__name__}: {err}"
     token = context_token(ident)
     agent = agent_line(agent_repo)
     lines = [label("context", f"{token}{unhashed}  {where}"), label("agent", agent), label("gams", gams_words(state, detail)),
              label("r", r_words(r) + pin_notes + (f"; {old}" if old else "")), label("magpie4", m4_words(m4) + m4_pins),
              label("input", inputs), label("clones", clones_line(root)), label("notes", notes),
-             *([label("layout", lay)] if lay else []),
+             *([label("hub", hub)] if hub else []), *([label("layout", lay)] if lay else []),
              "Whatever you read under another context token, index text and file contents alike, read again."]
     states = {"gams": state, "r": r["state"], "magpie4": m4["state"]}
     failed = [k for k, v in states.items() if v in ("failed", "error")]
@@ -2451,6 +2550,9 @@ def real_r_group(built: dict) -> tuple[str, str]:
 
 
 def self_test() -> int:
+    import ctypes
+    import errno
+    import threading
     import types
     from gams_index import selftest
     import notes as notes_tool
@@ -2594,7 +2696,7 @@ def self_test() -> int:
 
             # an index or a cached build that cannot be trusted
             g("checkout", "-q", one)
-            kept = cache / "clean" / cache_key(builder.identity(root, REPO))
+            kept = cache / "clean" / cache_key(builder.identity(root))
             man = json.loads((kept / "MANIFEST.json").read_text(encoding="utf-8"))
             (kept / "MANIFEST.json").write_text(json.dumps(dict(man, generator_version="another")), encoding="utf-8")
             expect("a cached build made by another generator version is refused and the index is built",
@@ -2602,13 +2704,13 @@ def self_test() -> int:
             g("checkout", "-q", two)
             go()
             g("checkout", "-q", one)
-            kept = cache / "clean" / cache_key(builder.identity(root, REPO))
+            kept = cache / "clean" / cache_key(builder.identity(root))
             (kept / "declarations_index.json").write_text("{}", encoding="utf-8")
             expect("a cached build with an altered product is refused", go()[0] == "built" and "pm_x" in index_text())
             g("checkout", "-q", two)
             go()
             g("checkout", "-q", one)
-            kept = cache / "clean" / cache_key(builder.identity(root, REPO))
+            kept = cache / "clean" / cache_key(builder.identity(root))
             (kept / "MANIFEST.json").write_text('{"cut sho', encoding="utf-8")
             expect("a cached build whose manifest cannot be read is refused, without a crash", go()[0] == "built")
             (out / "MANIFEST.json").write_text('{"cut sho', encoding="utf-8")
@@ -2620,9 +2722,9 @@ def self_test() -> int:
 
             # input data
             data = root / "modules/14_yields/input/f14_yields.cs3"      # a file the module's list names
-            before_id, t_before = builder.identity(root, REPO), token()
+            before_id, t_before = builder.identity(root), token()
             data.write_text(data.read_text(encoding="utf-8").replace("Yields", "Other yields", 1), encoding="utf-8")
-            after_id = builder.identity(root, REPO)
+            after_id = builder.identity(root)
             expect("other input data: same tree content, another key and another token, so no cache hit, and a rebuild",
                    before_id["content_hash"] == after_id["content_hash"] and cache_key(before_id) != cache_key(after_id)
                    and token() != t_before and go()[0] == "built")
@@ -2730,6 +2832,32 @@ def self_test() -> int:
                    rc == 0 and [ln.split()[0] for ln in text.splitlines()[:8]]
                    == ["context", "agent", "gams", "r", "magpie4", "input", "clones", "notes"]
                    and info["token"] in text.splitlines()[0] and "none yet" in L(text, "notes"))
+            hub_repo = td / "hub agent"                    # a small agent repository: its hub, and an older one
+            (hub_repo / "gen").mkdir(parents=True)
+            (hub_repo / "gen" / "status.py").write_text("x\n", encoding="utf-8")
+            h_env = {**{k: v for k, v in os.environ.items() if not k.startswith("GIT_")}, "GIT_CONFIG_GLOBAL": os.devnull,
+                     "GIT_CONFIG_NOSYSTEM": "1"}
+            subprocess.run(["git", "init", "-q", str(hub_repo)], check=True, capture_output=True, env=h_env)
+            for h_text in ("# MAgPIE agent\n\nold\n", "# MAgPIE agent\n\nnew\n"):
+                (hub_repo / "AGENT.md").write_text(h_text, encoding="utf-8")
+                for h_args in (["add", "-A"], ["-c", "user.name=t", "-c", "user.email=t@example.org", "commit", "-qm", "x"]):
+                    subprocess.run(["git", "-C", str(hub_repo), *h_args], check=True, capture_output=True, env=h_env)
+            h_got = {}
+            for h_case, h_files in (("none", {}), ("same", {"AGENT.md": h_text, "CLAUDE.md": h_text, "AGENTS.md": h_text}),
+                                    ("own", {"CLAUDE.md": "# MAgPIE project notes\n"}), ("no AGENTS.md", {"CLAUDE.md": h_text}),
+                                    ("old", {"CLAUDE.md": "# MAgPIE agent\n\nold\n", "AGENTS.md": h_text})):
+                for h_name, h_file in h_files.items():
+                    (root / h_name).write_text(h_file, encoding="utf-8")
+                h_txt, h_rc, _ = rep(root, out, cache, build=False, notes_store=ns, agent_repo=hub_repo)
+                h_got[h_case] = (h_rc, [ln for ln in h_txt.splitlines() if ln.startswith("hub ")])
+                for h_name in h_files:
+                    (root / h_name).unlink()
+            expect("a `hub` line only for a copy of another version of the hub, or for a copy without AGENTS.md; it names "
+                   "tools/deploy_hub.py, and the exit code is as without it",
+                   [h_got[x] for x in ("none", "same", "own")] == [(rc, [])] * 3
+                   and all(h_got[x][0] == rc and len(h_got[x][1]) == 1 and "tools/deploy_hub.py" in h_got[x][1][0]
+                           for x in ("no AGENTS.md", "old"))
+                   and "AGENTS.md is missing" in h_got["no AGENTS.md"][1][0] and "another version" in h_got["old"][1][0])
             store.mkdir()
             (store / "bad.json").write_text("{", encoding="utf-8")
             text, rc, info = rep(root, out, cache, build=False, notes_store=ns)
@@ -2830,7 +2958,8 @@ def self_test() -> int:
                    "line names it, with the clone command and the ask",
                    "mstools" in pins_tool.preprocessing_packages(real) and ms_line.startswith("0 of 2 package clones")
                    and ms_line.endswith("; no clone of mstools, so its code cannot be read here (ask the user first, it needs "
-                                        "the network: python3 preproc/scripts/clone_packages.py, then python3 gen/status.py)"))
+                                        "the network: python3 magpie-agent/preproc/scripts/clone_packages.py, then "
+                                        "python3 magpie-agent/gen/status.py)"))
             (root / "input" / "renv.lock").write_text(json.dumps({"Packages": {p: {"Version": "1", "RemoteSha": "c" * 40}
                                                                                for p in ("mstools", "mrland", "madrat")}}),
                                                      encoding="utf-8")
@@ -2901,10 +3030,10 @@ def self_test() -> int:
                    " number from such a clone carries the version read) and excepts magpie4; a clone that is not the"
                    " lockfile's magpie4 is not called citable",
                    m4_with.startswith("0 of 2 package clones match what you run; name its version with any line number from"
-                                      " one that does not (python3 gen/pins.py lists them), except magpie4: there is no renv"
+                                      " one that does not (python3 magpie-agent/gen/pins.py lists them), except magpie4: there is no renv"
                                       " library")
                    and m4_other == "0 of 2 package clones match what you run; name its version with any line number from one"
-                   " that does not (python3 gen/pins.py lists them)")
+                   " that does not (python3 magpie-agent/gen/pins.py lists them)")
             # gdx2 (and GDPuc), cloned at input/renv.lock's pin, are called by magpie4 for its reports with the renv
             # library's version: release-6 audit F2's fixture (clone 0.5.0 at the lockfile's commit, library 0.6.0),
             # where the line counted gdx2 as matching what you run
@@ -2941,7 +3070,7 @@ def self_test() -> int:
                    "pin, the input data's, but magpie4 calls it for its reports with the version in the renv library (the "
                    "renv library has gdx2 0.6.0, commit fffffffff, not the clone's), so for a report value do not cite the "
                    "clone as the code that ran: say which version you "
-                   "read (python3 gen/pins.py)"
+                   "read (python3 magpie-agent/gen/pins.py)"
                    and rd_same == "2 of 2 package clones match what you run"
                    and "gdx2 is not counted" in rd_none
                    and "(the model root has no renv library to compare against)" in rd_none)
@@ -3506,14 +3635,19 @@ elif script == "boundary_map_builder.R":
             for d, n in ((a_dir, "x"), (b_dir, "y")):
                 d.mkdir()
                 (d / n).write_text(n, encoding="utf-8")
+            ctypes.set_errno(0)
             exchanged = _exchange(a_dir, b_dir)
+            # some file systems (GPFS on clusters) answer EINVAL: there swap_in's second way is the right one
+            refused = not exchanged and ctypes.get_errno() in (errno.EINVAL, errno.ENOSYS, errno.EOPNOTSUPP)
             swapped = (a_dir / "y").is_file() and (b_dir / "x").is_file()
             (td / "swap-c").mkdir()
             (td / "swap-c" / "z").write_text("z", encoding="utf-8")
             swap_in(td / "swap-c", b_dir)
-            expect("the final move swaps the new index and the served one in one system call (macOS, Linux); swap_in "
+            expect("the final move swaps the new index and the served one in one system call (macOS, Linux; not where the file system "
+                   "refuses it); swap_in "
                    "leaves the new content in place and nothing beside it",
-                   ((exchanged and swapped) or (not exchanged and not sys.platform.startswith(("darwin", "linux"))))
+                   ((exchanged and swapped) or (refused and not swapped)
+                    or (not exchanged and not sys.platform.startswith(("darwin", "linux"))))
                    and sorted(p.name for p in b_dir.iterdir()) == ["z"] and not (td / "swap-c").exists()
                    and not [p for p in td.iterdir() if p.name.startswith(".swap-b-old")])
 
@@ -3548,7 +3682,7 @@ elif script == "boundary_map_builder.R":
             expect("R prong, within 6 hours of a timeout: the recorded failure is reported (FAILED, with the time and "
                    "how to retry now), nothing is built, exit 3",
                    rec_r["state"] == "failed" and rec_r.get("recorded") and "not retried by itself until" in rec_r["detail"]
-                   and ncalls() == n0 and rc == 3 and f"to retry now: {RETRY_CMD}" in L(text, "r") and not rr.exists())
+                   and ncalls() == n0 and rc == 3 and f"to retry now, from the model root: {RETRY_CMD}" in L(text, "r") and not rr.exists())
             nb_text, nb_rc, _ = rrep(build=False)
             rt = rgo(retry=True)
             expect("R prong, --no-build mentions the timed-out build; --retry builds at once and clears the record",
@@ -3576,22 +3710,27 @@ elif script == "boundary_map_builder.R":
             sig_tmp.mkdir()
             sig_had = (rr / "MANIFEST.json").is_file()       # a stale index the build was to replace
             git_dir = os.path.dirname(shutil.which("git") or "/usr/bin/git")
-            proc = subprocess.Popen([sys.executable, str(HERE), "--magpie-root", str(root), "--index", str(out), "--cache",
-                                     str(cache), "--expect", "none", "--notes-store", ns2, "--r-index", str(rr),
-                                     "--r-repo", str(ra), "--magpie4-index", str(M4_INDEX), "--magpie4-clone", str(M4_CLONE)],
-                                    env={"PATH": os.pathsep.join([str(fakebin), git_dir, "/usr/bin", "/bin"]),
-                                         "TMPDIR": str(sig_tmp), "HOME": str(td / "test-home"), R_BUDGET_ENV: "60"},
-                                    stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
-            stop = time.time() + 60
-            while not (fakebin / "pids.json").exists() and time.time() < stop and proc.poll() is None:
-                time.sleep(0.1)
-            spids = read_pids(fakebin / "pids.json")
-            proc.send_signal(signal.SIGTERM)
-            try:
-                _, s_err = proc.communicate(timeout=30)
-            except subprocess.TimeoutExpired:
-                proc.kill()
-                _, s_err = proc.communicate()
+
+            def r_stopped():                             # a status run stopped by SIGTERM during its R build
+                (fakebin / "pids.json").unlink(missing_ok=True)
+                proc = subprocess.Popen([sys.executable, str(HERE), "--magpie-root", str(root), "--index", str(out), "--cache",
+                                         str(cache), "--expect", "none", "--notes-store", ns2, "--r-index", str(rr),
+                                         "--r-repo", str(ra), "--magpie4-index", str(M4_INDEX), "--magpie4-clone", str(M4_CLONE)],
+                                        env={"PATH": os.pathsep.join([str(fakebin), git_dir, "/usr/bin", "/bin"]),
+                                             "TMPDIR": str(sig_tmp), "HOME": str(td / "test-home"), R_BUDGET_ENV: "60"},
+                                        stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+                stop = time.time() + 60
+                while not (fakebin / "pids.json").exists() and time.time() < stop and proc.poll() is None:
+                    time.sleep(0.1)
+                spids = read_pids(fakebin / "pids.json")
+                proc.send_signal(signal.SIGTERM)
+                try:
+                    _, s_err = proc.communicate(timeout=30)
+                except subprocess.TimeoutExpired:
+                    proc.kill()
+                    _, s_err = proc.communicate()
+                return proc, spids, s_err
+            proc, spids, s_err = r_stopped()
             expect("SIGTERM during an R build: exit 143, the lock released, no building folder, R's working folder "
                    "removed, the R process group (a grandchild included) killed",
                    spids and proc.returncode == 128 + signal.SIGTERM and "stopped by signal 15" in s_err
@@ -3599,15 +3738,20 @@ elif script == "boundary_map_builder.R":
                    and not [p for p in sig_tmp.iterdir() if p.name.startswith("r-index-cwd-")]
                    and ended_within(spids.get("rscript", 0) or dead_pid) and ended_within(spids.get("child", 0) or dead_pid))
             sig_gone = not rr.exists()
+            sig_one, sig_nb = record_path(rr).is_file(), rgo(build=False)
+            sig_again = r_stopped()                      # so the next run did start the build once more
             sig_text, _, _ = rrep()
             expect("SIGTERM during an R build that was to replace a stale index: the old index is removed as well, and "
                    "the next run's line says there is no r index, as on disk",
-                   sig_had and sig_gone and "FAILED, there is no r index (interrupted: " in L(sig_text, "r")
+                   sig_had and sig_gone and "FAILED, there is no r index (interrupted twice in a row: " in L(sig_text, "r")
                    and not rr.exists())
             sig_rec = active_record(rr, rkey())
-            expect("SIGTERM during an R build: the build writes its own record (interrupted, with the signal), so the "
-                   "next session reports it with the retry command instead of starting the same build",
-                   sig_rec is not None and "stopped by signal 15" in sig_rec["reason"]
+            expect("SIGTERM during an R build: the build writes its own record (interrupted, with the signal); the next "
+                   "session starts the build once more, and when that one is stopped too, the one after it reports the "
+                   "record with the retry command instead of starting the same build",
+                   sig_one and "a build was interrupted at " in sig_nb["detail"] and bool(sig_again[1])
+                   and sig_again[0].returncode == 128 + signal.SIGTERM
+                   and sig_rec is not None and "stopped by signal 15" in sig_rec["reason"]
                    and rgo()["state"] == "failed" and not marker_path(rr).exists())
             mode("ok")
             rgo(retry=True)
@@ -3654,13 +3798,13 @@ elif script == "boundary_map_builder.R":
                 return len(gcalls.read_text(encoding="utf-8").splitlines()) if gcalls.exists() else 0
             decl_text = decl.read_text(encoding="utf-8")
             state_a = go()
-            key_a = cache_key(builder.identity(root, REPO))
+            key_a = cache_key(builder.identity(root))
             saved_build = GAMS_BUILD
             globals()["GAMS_BUILD"] = fake_build
             os.environ[GAMS_BUDGET_ENV] = "2"
             try:
                 decl.write_text(decl_text + "* state B\n", encoding="utf-8")
-                key_b = cache_key(builder.identity(root, REPO))
+                key_b = cache_key(builder.identity(root))
                 t_g = time.monotonic()
                 gt = go()
                 t_g = time.monotonic() - t_g
@@ -3681,12 +3825,12 @@ elif script == "boundary_map_builder.R":
                 expect("GAMS prong, the same tree within 6 hours: the recorded failure is reported (FAILED, exit 3), no "
                        "build is started",
                        g2[0] == "failed" and "not retried by itself until" in g2[1] and ngams() == n0 and rc_g == 3
-                       and f"to retry now: {RETRY_CMD}" in L(text_g, "gams"))
+                       and f"to retry now, from the model root: {RETRY_CMD}" in L(text_g, "gams"))
                 decl.write_text(decl_text, encoding="utf-8")
                 g3 = go()
                 expect("GAMS prong, back on a tree whose index is in the cache: restored though a record is in place "
                        "(a restore is a copy, not a build), and no build is started",
-                       g3[0] == "restored" and ngams() == n0 and cache_key(builder.identity(root, REPO)) == key_a)
+                       g3[0] == "restored" and ngams() == n0 and cache_key(builder.identity(root)) == key_a)
                 decl.write_text(decl_text + "* state B\n", encoding="utf-8")
                 g4 = go()
                 decl.write_text(decl_text + "* state C\n", encoding="utf-8")
@@ -3694,7 +3838,7 @@ elif script == "boundary_map_builder.R":
                 expect("GAMS prong, the record holds only its own tree: state B again is FAILED (recorded), a changed "
                        "tree is built as usual (the build is started)",
                        g4[0] == "failed" and "not retried by itself until" in g4[1] and g5[0] == "failed"
-                       and ngams() == n0 + 1 and active_record(out, cache_key(builder.identity(root, REPO))) is not None)
+                       and ngams() == n0 + 1 and active_record(out, cache_key(builder.identity(root))) is not None)
                 escaped.append(read_pids(fake_build.parent / "pids.json").get("escaped"))
                 decl.write_text(decl_text + "* state B\n", encoding="utf-8")
                 go()                                    # B's record again (C's replaced it)
@@ -3727,78 +3871,91 @@ elif script == "boundary_map_builder.R":
                 go()                                    # state A restored: an index the stopped build was to replace
                 decl.write_text(decl_text + "* state G\n", encoding="utf-8")
                 g_had = (out / "MANIFEST.json").is_file()
-                key_g = cache_key(builder.identity(root, REPO))
-                (fake_build.parent / "pids.json").unlink()
-                gproc = subprocess.Popen([sys.executable, str(gwrap), "--magpie-root", str(root), "--index", str(out),
-                                          "--cache", str(cache), "--expect", "none", "--notes-store", ns2,
-                                          "--r-index", str(r_iso["r_out"]), "--r-repo", str(r_iso["r_repo"]),
-                                          "--magpie4-index", str(M4_INDEX), "--magpie4-clone", str(M4_CLONE)],
-                                         env={"PATH": os.pathsep.join([git_dir, "/usr/bin", "/bin"]),
-                                              "HOME": str(td / "test-home")},
-                                         stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-                stop = time.time() + 30
-                while not (fake_build.parent / "pids.json").exists() and time.time() < stop and gproc.poll() is None:
-                    time.sleep(0.1)
-                gsp = read_pids(fake_build.parent / "pids.json")
-                escaped.append(gsp.get("escaped"))
-                gproc.send_signal(signal.SIGTERM)
-                g_rc = gproc.wait(timeout=30)
+                key_g = cache_key(builder.identity(root))
+
+                def gams_stopped():                     # a status run stopped by SIGTERM during its GAMS build
+                    (fake_build.parent / "pids.json").unlink(missing_ok=True)
+                    gproc = subprocess.Popen([sys.executable, str(gwrap), "--magpie-root", str(root), "--index", str(out),
+                                              "--cache", str(cache), "--expect", "none", "--notes-store", ns2,
+                                              "--r-index", str(r_iso["r_out"]), "--r-repo", str(r_iso["r_repo"]),
+                                              "--magpie4-index", str(M4_INDEX), "--magpie4-clone", str(M4_CLONE)],
+                                             env={"PATH": os.pathsep.join([git_dir, "/usr/bin", "/bin"]),
+                                                  "HOME": str(td / "test-home")},
+                                             stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+                    stop = time.time() + 30
+                    while not (fake_build.parent / "pids.json").exists() and time.time() < stop and gproc.poll() is None:
+                        time.sleep(0.1)
+                    gsp = read_pids(fake_build.parent / "pids.json")
+                    escaped.append(gsp.get("escaped"))
+                    gproc.send_signal(signal.SIGTERM)
+                    g_rc = gproc.wait(timeout=30)
+                    return gsp, g_rc
+                gsp, g_rc = gams_stopped()
+                g_gone = not out.exists()
+                g_free = active_record(out, key_g) is None and record_path(out).is_file()
+                gsp2, g_rc2 = gams_stopped()            # the next run started the build once more
                 g_rec = active_record(out, key_g)
                 expect("SIGTERM during a GAMS build: exit 143, its group killed, no marker or lock left, and its own record "
-                       "(interrupted, with the signal) for that tree",
-                       g_rc == 128 + signal.SIGTERM and ended_within(gsp.get("build")) and ended_within(gsp.get("child"))
+                       "(interrupted, with the signal) for that tree; that record lets the next run build once more, and "
+                       "holds after a second stop in a row",
+                       g_rc == g_rc2 == 128 + signal.SIGTERM and ended_within(gsp.get("build")) and ended_within(gsp.get("child"))
                        and not marker_path(out).exists() and not (out.parent / ".gams.lock").exists()
+                       and g_free and bool(gsp2) and ended_within(gsp2.get("build"))
                        and g_rec is not None and "stopped by signal 15" in g_rec["reason"])
-                g_gone = not out.exists()
                 g_text, _, _ = rep(root, out, cache, build_args=("--expect", "none"), notes_store=ns2)
                 expect("SIGTERM during a GAMS build that was to replace a stale index: the old index is removed as well, "
                        "and the next run's line says there is no gams index, as on disk",
-                       g_had and g_gone and "FAILED, there is no gams index (interrupted: " in L(g_text, "gams")
+                       g_had and g_gone and "FAILED, there is no gams index (interrupted twice in a row: " in L(g_text, "gams")
                        and not out.exists())
                 decl.write_text(decl_text, encoding="utf-8")
                 go()                                    # state A restored again
                 decl.write_text(decl_text + "* state K\n", encoding="utf-8")
                 gk_had = (out / "MANIFEST.json").is_file()
-                (fake_build.parent / "pids.json").unlink(missing_ok=True)
-                kproc = subprocess.Popen([sys.executable, str(gwrap), "--magpie-root", str(root), "--index", str(out),
-                                          "--cache", str(cache), "--expect", "none", "--notes-store", ns2,
-                                          "--r-index", str(r_iso["r_out"]), "--r-repo", str(r_iso["r_repo"]),
-                                          "--magpie4-index", str(M4_INDEX), "--magpie4-clone", str(M4_CLONE)],
-                                         env={"PATH": os.pathsep.join([git_dir, "/usr/bin", "/bin"]),
-                                              "HOME": str(td / "test-home")},
-                                         stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-                stop = time.time() + 30
-                while not (fake_build.parent / "pids.json").exists() and time.time() < stop and kproc.poll() is None:
-                    time.sleep(0.1)
-                gk = read_pids(fake_build.parent / "pids.json")
-                escaped.append(gk.get("escaped"))
 
-                def gams_group_recorded():
-                    try:
-                        groups = json.loads(marker_path(out).read_text(encoding="utf-8")).get("groups") or []
-                    except (OSError, ValueError):
-                        return False
-                    return any(".gams-building-" in str(x.get("token")) for x in groups)
-                stop = time.time() + 10
-                while not gams_group_recorded() and time.time() < stop:
-                    time.sleep(0.05)
-                kproc.kill()
-                kproc.wait()
+                def gams_killed():                      # a status run killed outright during its GAMS build
+                    (fake_build.parent / "pids.json").unlink(missing_ok=True)
+                    kproc = subprocess.Popen([sys.executable, str(gwrap), "--magpie-root", str(root), "--index", str(out),
+                                              "--cache", str(cache), "--expect", "none", "--notes-store", ns2,
+                                              "--r-index", str(r_iso["r_out"]), "--r-repo", str(r_iso["r_repo"]),
+                                              "--magpie4-index", str(M4_INDEX), "--magpie4-clone", str(M4_CLONE)],
+                                             env={"PATH": os.pathsep.join([git_dir, "/usr/bin", "/bin"]),
+                                                  "HOME": str(td / "test-home")},
+                                             stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+                    stop = time.time() + 30
+                    while not (fake_build.parent / "pids.json").exists() and time.time() < stop and kproc.poll() is None:
+                        time.sleep(0.1)
+                    gk = read_pids(fake_build.parent / "pids.json")
+                    escaped.append(gk.get("escaped"))
+
+                    def gams_group_recorded():
+                        try:
+                            groups = json.loads(marker_path(out).read_text(encoding="utf-8")).get("groups") or []
+                        except (OSError, ValueError):
+                            return False
+                        return any(".gams-building-" in str(x.get("token")) for x in groups)
+                    stop = time.time() + 10
+                    while not gams_group_recorded() and time.time() < stop:
+                        time.sleep(0.05)
+                    kproc.kill()
+                    kproc.wait()
+                    return gk
+                gk = gams_killed()
                 gk_left = out.is_dir()
+                gk2 = gams_killed()                     # the next run kills the orphans and builds once more
                 gk1 = go()
                 gk_text, gk_rc, _ = rep(root, out, cache, build_args=("--expect", "none"), notes_store=ns2)
-                gk_reaped = ended_within(gk.get("build")) and ended_within(gk.get("child"))
-                for pid in (gk.get("build"), gk.get("child")):
+                gk_reaped = all(ended_within(x.get(y)) for x in (gk, gk2) for y in ("build", "child"))
+                for pid in (gk.get("build"), gk.get("child"), gk2.get("build"), gk2.get("child")):
                     with contextlib.suppress(OSError):
                         if pid is not None and pid_alive(pid):
                             os.kill(pid, signal.SIGKILL)
                 expect("a session killed with SIGKILL during a GAMS build that was to replace a stale index: the next run "
-                       "kills the orphaned group, honours the record (FAILED, interrupted) and removes that index; the "
-                       "line says there is no gams index, as on disk",
-                       gk_had and gk_left and gk1[0] == "failed"
-                       and gk1[1].startswith("interrupted: a previous session's build was killed at about ")
+                       "kills the orphaned group and builds once more; when that session is killed too, the run after it "
+                       "honours the record (FAILED, interrupted twice in a row) and removes that index; the line says there is no gams index, as on disk",
+                       gk_had and gk_left and bool(gk2) and gk1[0] == "failed"
+                       and gk1[1].startswith("interrupted twice in a row: a previous session's build was killed at about ")
                        and gk_reaped and not out.exists() and gk_rc == 3
-                       and "FAILED, there is no gams index (interrupted: " in L(gk_text, "gams"))
+                       and "FAILED, there is no gams index (interrupted twice in a row: " in L(gk_text, "gams"))
             finally:
                 globals()["GAMS_BUILD"] = saved_build
                 os.environ.pop(GAMS_BUDGET_ENV, None)
@@ -3971,27 +4128,30 @@ elif script == "boundary_map_builder.R":
             orphan_alive = bool(kpids) and pid_alive(kpids.get("rscript"))
             mode("ok")
             n0 = ncalls()
+            record_cut(rr, reap_marker(rr))              # the first interruption, a record that holds nothing
+            k0 = rgo(build=False)
+            marker_path(rr).write_text(json.dumps({**left_marker, "groups": []}), encoding="utf-8")    # the retry, killed too
             k1 = rgo()
             expect("a session killed with SIGKILL during an R build leaves its marker (process, host, start, prong, "
                    "phase build, the process groups it started); the next run kills the orphaned group (a grandchild "
-                   "included), removes the marker, writes the record 'interrupted' and reports FAILED with the retry "
-                   "command, starting no build",
+                   "included), removes the marker and writes the record 'interrupted', which holds nothing yet; after a "
+                   "second kill in a row it reports FAILED with the retry command, starting no build",
                    orphan_alive and left_marker.get("phase") == "build" and left_marker.get("prong") == "r"
                    and left_marker.get("host") == HOST and left_marker.get("groups")
-                   and k1["state"] == "failed"
-                   and k1["detail"].startswith("interrupted: a previous session's build was killed at about ")
+                   and "the next run without --no-build builds it once more" in k0["detail"] and k1["state"] == "failed"
+                   and k1["detail"].startswith("interrupted twice in a row: a previous session's build was killed at about ")
                    and RETRY_CMD in k1["detail"] and ended_within(kpids.get("rscript")) and ended_within(kpids.get("child"))
                    and not marker_path(rr).exists() and ncalls() == n0)
             k1_gone = not rr.exists()
             k2_text, k2_rc, _ = rrep()
             expect("after a killed R build that was to replace a stale index: the run that honours the record removes "
                    "that index, and the line says there is no r index, as on disk",
-                   kill_had and k1_gone and "FAILED, there is no r index (interrupted: " in L(k2_text, "r")
+                   kill_had and k1_gone and "FAILED, there is no r index (interrupted twice in a row: " in L(k2_text, "r")
                    and not rr.exists())
             n_k2 = ncalls()
             k3 = rgo(retry=True)
-            expect("after the interrupted build: the next plain run reports the same record (exit 3, no build); --retry "
-                   "builds", "interrupted: a previous session's build was killed" in L(k2_text, "r") and k2_rc == 3
+            expect("after the second interrupted build: the next plain run reports the same record (exit 3, no build); --retry "
+                   "builds", "interrupted twice in a row: a previous session's build was killed" in L(k2_text, "r") and k2_rc == 3
                    and n_k2 == n0 and k3["state"] == "built" and not record_path(rr).exists())
             sleeper = subprocess.Popen([sys.executable, "-c", "import time; time.sleep(30)", "unrelated-sleeper"],
                                        start_new_session=True)
@@ -4215,7 +4375,7 @@ elif script == "boundary_map_builder.R":
                        t_dl < 4.5 and dl_rc == 3
                        and L(dl_text, "gams").startswith("gams     FAILED, there is no gams index (cut off after ")
                        and "deadline (MAGPIE_AGENT_DEADLINE sets it" in L(dl_text, "gams")
-                       and active_record(out, cache_key(builder.identity(root, REPO))) is not None
+                       and active_record(out, cache_key(builder.identity(root))) is not None
                        and L(dl_text, "r").startswith("r        NOT BUILT (the run's 4 s deadline left ")
                        and not record_path(rr).exists()
                        and [ln.split()[0] for ln in dl_text.splitlines()[:8]]
@@ -4242,7 +4402,7 @@ elif script == "boundary_map_builder.R":
                 expect("the wait for another session's lock never runs past the deadline (here 1.2 s, against a 5 s "
                        "LOCK_WAIT): BUSY sooner", saved_wait == LOCK_WAIT == 5 and lw["state"] == "busy" and t_lw < 2, timing=(t_lw, 2))
                 decl.write_text(decl_text + "* state H\n", encoding="utf-8")
-                key_h = cache_key(builder.identity(root, REPO))
+                key_h = cache_key(builder.identity(root))
                 gd = go(deadline=Deadline(0.6))
                 saved_start = PROCESS_START
                 globals()["PROCESS_START"] = time.monotonic() - 1000
@@ -4257,7 +4417,7 @@ elif script == "boundary_map_builder.R":
                        "command measures the deadline from the start of the process (one that started long ago builds "
                        "nothing and exits 1)",
                        gd[0] == "deferred" and active_record(out, key_h) is None and late_rc == 1
-                       and builder.check_index(out, root, REPO)[0] != "fresh")
+                       and builder.check_index(out, root)[0] != "fresh")
                 decl.write_text(decl_text, encoding="utf-8")
                 mode("pfhang")
                 touch_input()
@@ -4319,7 +4479,7 @@ elif script == "boundary_map_builder.R":
                 mode("sleep")
                 touch_input()
                 decl.write_text(decl_text + "* state E\n", encoding="utf-8")
-                key_e = cache_key(builder.identity(root, REPO))
+                key_e = cache_key(builder.identity(root))
                 t_dl = time.monotonic()
                 wp = subprocess.run([sys.executable, str(wrapper), "--magpie-root", str(root), "--index", str(out),
                                      "--cache", str(cache), "--expect", "none", "--notes-store", ns2, "--r-index", str(rr),
@@ -4721,7 +4881,7 @@ elif script == "boundary_map_builder.R":
                    "the clone is input/renv.lock's magpie4 (equal commit: equals; another: is not, and name the version), "
                    "never 'PIN MISSING: pin - from the active renv library'",
                    n_eq == ("; no pin to compare (no renv library in the model root); the clone equals input/renv.lock's "
-                            f"magpie4 (9.9.9, commit {m4sha[:9]}), so cite it as that version; python3 gen/pins.py --run "
+                            f"magpie4 (9.9.9, commit {m4sha[:9]}), so cite it as that version; python3 magpie-agent/gen/pins.py --run "
                             "<run-folder> says which "
                             "magpie4 wrote a run's report")
                    and n_ne.startswith("; no pin to compare (no renv library in the model root); the clone is not "
@@ -4753,6 +4913,132 @@ elif script == "boundary_map_builder.R":
             expect("the git helper takes no optional lock: m4_clone_state's and agent_line's git status leave the"
                    " clone's .git/index unchanged when a file's time changed (it used to rewrite it)",
                    idx.read_bytes() == before)
+            # ---- one automatic retry after an interrupted build, in all three prongs ----
+            edit = iter(range(1000))
+            decl_now = decl.read_text(encoding="utf-8")
+            for prong, o, run, edit_it, key_of in (
+                    ("gams", out, go, lambda: decl.write_text(decl_now + f"* retry {next(edit)}\n", encoding="utf-8"),
+                     lambda: cache_key(builder.identity(root))),
+                    ("r", rr, rgo, touch_input, rkey),
+                    ("magpie4", mo, m4go, lambda: (m4clone / "R" / "readers.R").write_text(
+                        m4src[RD] + f"# retry {next(edit)}\n", encoding="utf-8"),
+                     lambda: m4_key(m4_identity(m4clone, {"PATH": str(fakebin)})))):
+                def told(**kw):                          # (state, detail) of a run of this prong
+                    got = run(**kw)
+                    return got[:2] if isinstance(got, tuple) else (got["state"], got.get("detail", ""))
+
+                def killed():                            # what a session killed outright during a build leaves
+                    marker_path(o).write_text(json.dumps({"pid": dead_pid, "host": HOST, "phase": "build", "prong": prong,
+                                                          "identity": key_of(), "groups": []}), encoding="utf-8")
+                edit_it()
+                killed()
+                (o.parent / f".{o.name}-building-{dead_pid}-{HOSTTAG}-ab").mkdir()
+
+                def listing():                           # every file beside the index and in the cache, with its content
+                    return {p: p.is_file() and p.read_bytes() for d in {o.parent, cache} for p in d.rglob("*")}
+                had = listing()
+                first = told(build=False), listing() == had, told(), record_path(o).exists()
+                expect(f"{prong} prong, --no-build beside a killed build's marker and folder: it changes no file, and says that "
+                       "a build was killed; the next run builds it once more, says so, and leaves no record",
+                       first[0][0] in ("stale", "missing") and "a build was killed: " in first[0][1] and first[1]
+                       and first[2][0] == "built" and "the last build was interrupted at about " in first[2][1]
+                       and "this run built it once more" in first[2][1] and first[3] is False)
+                edit_it()
+                killed()
+                record_cut(o, reap_marker(o))
+                once = told(build=False)
+                killed()                                 # the retry was interrupted too
+                second = told(), told(build=False), told(retry=True)
+                expect(f"{prong} prong, a second interruption in a row: held for {FAIL_HOLD // 3600:.0f} hours, as a build that ran "
+                       "out of time: FAILED, says that it is the second, names the time and the retry command, builds "
+                       "nothing; --retry builds",
+                       second[0][0] == "failed"
+                       and second[0][1].startswith("interrupted twice in a row: a previous session's build was killed at about ")
+                       and "not retried by itself until" in second[0][1] and RETRY_CMD in second[0][1]
+                       and "a build was interrupted twice in a row, last at" in second[1][1] and second[2][0] == "built"
+                       and "the next run without --no-build builds it once more" in once[1])
+                edit_it()                                # stopped twice by others while this run waits for the lock
+                killed()
+                record_cut(o, reap_marker(o))
+                real_acquire, seen_there = Lock.acquire, []
+
+                def late(self, at=o):
+                    if self.path.name == f".{at.name}.lock" and not seen_there:
+                        killed()
+                        seen_there.append(1)
+                    return real_acquire(self)
+                Lock.acquire = late
+                try:
+                    waited = told()
+                finally:
+                    Lock.acquire = real_acquire
+                expect(f"{prong} prong, a build killed while this run waited for the lock: marker and record are read again under "
+                       "the lock, it counts as the second interruption, and nothing is built",
+                       seen_there == [1] and waited[0] == "failed" and waited[1].startswith("interrupted twice in a row: ")
+                       and not marker_path(o).exists() and not o.exists())
+                edit_it()
+                write_record(o, "timed out after 1 s", key_of())
+                third = told(), told(build=False), told(retry=True)
+                expect(f"{prong} prong, a build that ran out of time: held at once, never retried by itself, as before",
+                       third[0][0] == "failed" and third[0][1].startswith("timed out after 1 s at ")
+                       and "not retried by itself until" in third[0][1] and " timed out at " in third[1][1]
+                       and third[2][0] == "built")
+            decl.write_text(decl_now, encoding="utf-8")
+            go()
+            # one killed build, found by several sessions at once, and a marker that changes hands while it is judged
+            race = td / "race" / "gams"
+            race.parent.mkdir()
+            real_ended, meet, taken = owner_ended, threading.Barrier(3), []
+            dead_mark = json.dumps({"pid": dead_pid, "host": HOST, "phase": "build", "identity": "x", "groups": []})
+            live_mark = json.dumps({"pid": os.getpid(), "host": HOST, "phase": "build", "identity": "y", "groups": []})
+
+            def ended_together(owner, mtime):
+                got = real_ended(owner, mtime)
+                meet.wait(20)
+                return got
+
+            def ended_then_new(owner, mtime):
+                got = real_ended(owner, mtime)
+                BuildMarker(race, "y").write()
+                return got
+            marker_path(race).write_text(dead_mark, encoding="utf-8")
+            try:
+                globals()["owner_ended"] = ended_together
+                team = [threading.Thread(target=lambda: taken.append(reap_marker(race))) for _ in range(3)]
+                for t in team:
+                    t.start()
+                for t in team:
+                    t.join(30)
+                marker_path(race).write_text(dead_mark, encoding="utf-8")
+                globals()["owner_ended"] = ended_then_new
+                late_mark = reap_marker(race)
+            finally:
+                globals()["owner_ended"] = real_ended
+            expect("one killed build that three sessions find at the same moment is claimed by one of them, and counts once",
+                   len(taken) == 3 and sum(x is not None for x in taken) == 1)
+            expect("a marker that another session's new build has replaced meanwhile is not claimed, and stays",
+                   late_mark is None and marker_path(race).is_file()
+                   and json.loads(marker_path(race).read_text(encoding="utf-8")).get("identity") == json.loads(live_mark)["identity"]
+                   and [p.name for p in race.parent.iterdir()] == [marker_path(race).name])
+            saved_m4_build = m4_product.build
+            try:
+                stops = []
+                (m4clone / "R" / "readers.R").write_text(m4src[RD] + "# stopped\n", encoding="utf-8")
+
+                def stopped(*_a, **_k):
+                    raise Interrupted(signal.SIGTERM)
+                m4_product.build = stopped
+                for _ in range(2):
+                    with contextlib.suppress(Interrupted):
+                        stops.append(m4go())
+                    stops.append(json.loads(record_path(mo).read_text(encoding="utf-8")).get("interrupted"))
+                stops.append(m4go()["detail"])
+            finally:
+                m4_product.build = saved_m4_build
+            expect("magpie4 prong, a build stopped by a signal twice in a row: the first record does not hold the next run "
+                   "back, the second does, and names the signal",
+                   stops[:2] == [1, 2] and stops[2].startswith("interrupted twice in a row: this session's build was stopped by signal 15"))
+            m4go(retry=True)
             (m4clone / "R" / "readers.R").write_text(m4src[RD] + "# edited\n", encoding="utf-8")
             st, why, _ = check_m4_index(mo, m4_identity(m4clone, {"PATH": str(fakebin)}))
             e1 = m4go()
@@ -5395,8 +5681,9 @@ elif script == "boundary_map_builder.R":
         return subprocess.run([sys.executable, str(HERE), "--layout", str(d)], capture_output=True, text=True,
                               env={**genv, **(extra or {})}).stdout.strip()
 
-    def lfb(d: Path, extra: dict | None = None) -> list[str]:
-        return [subprocess.run([s, "-c", fb[0]], cwd=d, capture_output=True, text=True,
+    def lfb(d: Path, extra: dict | None = None, cwd: Path | None = None) -> list[str]:
+        """The hub's line in the agent folder `d`, or in the model root `cwd` that holds it."""
+        return [subprocess.run([s, "-c", fb[0]], cwd=cwd or d, capture_output=True, text=True,
                                env={**genv, **(extra or {})}).stdout.strip()
                 for s in ("bash", "zsh") if shutil.which(s)] if len(fb) == 1 else ["no fallback line in the hub"]
     with tempfile.TemporaryDirectory() as ltd:
@@ -5445,6 +5732,10 @@ elif script == "boundary_map_builder.R":
             subprocess.run(["git", "clone", "-q", src.as_uri(), str(o1)], check=True, capture_output=True, env=genv)
             lg(o1, "reset", "-q", "--hard", old)
             lay["old"] = [lcli(o1)] + lfb(o1)
+            mr = lt / "mr"                               # the same folder as magpie-agent/ in a model root: run from there
+            shutil.copytree(o1, mr / "magpie-agent", symlinks=True)
+            (mr / "main.gms").write_text("* m\n", encoding="utf-8")
+            lay["old_from_root"] = lfb(mr / "magpie-agent", cwd=mr)
             (o1 / "gen").mkdir()
             (o1 / "gen" / "status.py").write_text("an untracked file of the user's\n", encoding="utf-8")
             lay["old_untracked"] = lcli(o1)              # gen/status.py on disk, HEAD old: still switch
@@ -5481,6 +5772,12 @@ elif script == "boundary_map_builder.R":
             lay["conflicts"] = lcli(n1)
             lay["conflicts_fb"] = lfb(n1)
             lay["gitdir"] = lcli(n1, {"GIT_DIR": str(n1 / ".git")})
+            (n1 / "tree" / "modules").mkdir(parents=True)       # a model without git, and GIT_DIR naming another repository
+            (n1 / "tree" / "main.gms").write_text("* m\n", encoding="utf-8")
+            shutil.copytree(n1 / "tree", Path(ltd) / "tree")
+            lay["place"] = [subprocess.run([sys.executable, str(HERE), "--no-build", "--magpie-root", str(Path(ltd) / "tree"),
+                                            "--index", str(Path(ltd) / "ix" / "gams")], capture_output=True, text=True,
+                                           env={**genv, **x}).stdout.splitlines() for x in ({}, {"GIT_DIR": str(n1 / ".git")})]
             # a copy without its own .git inside another repository; the model root (main.gms here)
             cp = n1 / "copy"
             (cp / "gen").mkdir(parents=True)
@@ -5500,7 +5797,8 @@ elif script == "boundary_map_builder.R":
            "error" not in lay and len(lay.get("offline") or []) >= 2 and all(x == "old-checkout" for x in lay["offline"])
            and lay.get("online") == lay["offline"] and lay.get("missing0", 0) > 0
            and lay.get("missing1") == lay.get("missing0"))
-    states_ok = ("error" not in lay and set(lay.get("old") or []) == {"switch"} and lay.get("old_untracked") == "switch"
+    states_ok = ("error" not in lay and set(lay.get("old") or []) == {"switch"}
+                 and set(lay.get("old_from_root") or []) == {"switch"} and lay.get("old_untracked") == "switch"
                  and lay.get("rebase") == "switch" and lay.get("clean") == "" and lay.get("autostash_msg") == ""
                  and lay.get("autostash") == "unfinished" and lay.get("conflicts") == "unfinished"
                  and lay.get("gitdir") == "skipped" and set(lay.get("copy") or []) == {"skipped"}
@@ -5509,7 +5807,8 @@ elif script == "boundary_map_builder.R":
                  and set(lay.get("conflicts_fb") or []) == {"unfinished"})
     if not states_ok:
         print("  the layout states found:", {k: v for k, v in lay.items() if not k.startswith("missing")})
-    expect("the old-layout check's states: switch on the old layout (also with an untracked gen/status.py) and in a stopped"
+    expect("the old-layout check's states: switch on the old layout (also with an untracked gen/status.py; the"
+           " fallback run from the model root too) and in a stopped"
            " rebase of an old-layout branch; unfinished for an autostash entry on top and for conflicts outside a rebase"
            " or merge (the fallback too, for a gen/status.py that does not run); nothing on a clean new layout or for a"
            " stash entry merely named so; skipped for GIT_DIR, a copy inside another repository and a model root (the"
@@ -5531,6 +5830,9 @@ elif script == "boundary_map_builder.R":
             lr = {"text": t5, "rc": rc5, "info": i5}
         except (subprocess.CalledProcessError, OSError) as e:
             lr = {"error": str(e)}
+    expect("GIT_DIR set to another repository: the context line is the same as without it, and a layout line says that it is set",
+           "error" not in lay and lay["place"][0][0] == lay["place"][1][0] != "" and lay["place"][0][0].startswith("context")
+           and any(x.startswith("layout") for x in lay["place"][1]))
     with tempfile.TemporaryDirectory() as ltd3:
         loose = Path(ltd3) / "agent"
         (loose / "gen").mkdir(parents=True)
@@ -5569,15 +5871,15 @@ elif script == "boundary_map_builder.R":
            and all("a healthy state with no such note" in flat[f] for f in flat)
            and "a source not known" in flat["DECISIONS.md"] and "a source not known" in flat["commands/guide.md"]
            and "Where a status or `gen/pins.py` line asks you to name a version" in flat["AGENT.md"]
-           and "in one call: `python3 tools/notes.py --personal --for NAME...`" in flat["AGENT.md"])
+           and "in one call: `python3 magpie-agent/tools/notes.py --personal --for NAME...`" in flat["AGENT.md"])
     # release-8e: the Setup checks heading only when a status line limits the answer, said alike in the hub, the guide,
     # DECISIONS and CHANGELOG; no sentence for an answer that nothing limits; one status run per reply in hub and guide
     flat4 = {f: " ".join((REPO / f).read_text(encoding="utf-8").split()) if (REPO / f).is_file() else ""
-             for f in ("AGENT.md", "DECISIONS.md", "commands/guide.md", "CHANGELOG.md")}
+             for f in ("AGENT.md", "DECISIONS.md", "commands/guide.md", "CHANGELOG.md", "rules/run_provenance.md")}
     expect("the hub, the guide, DECISIONS and CHANGELOG leave out the Setup checks heading when no status line limits"
            " the answer, and the hub no longer asks for a sentence saying that nothing limits it; the hub and the guide"
            " ask for one status run per reply",
-           all("no Setup checks heading" in flat4[f] for f in flat4)
+           all("no Setup checks heading" in flat4[f] for f in flat4 if not f.startswith("rules/"))
            and "When nothing limits the answer, say so" not in flat4["AGENT.md"]
            and "once per reply" in flat4["AGENT.md"] and "once per reply" in flat4["commands/guide.md"]
            and "before each answer that cites the code" not in flat4["commands/guide.md"])
@@ -5585,18 +5887,21 @@ elif script == "boundary_map_builder.R":
     h8 = flat4["AGENT.md"]
     expect("the hub states once: lead with what a default run does (How to answer, not rule 5 too); how each claim is"
            " known, the index never cited and what was not checked (their rules, not repeated in How to answer); the"
-           " dated-lockfile mechanics (gen/pins.py --run --full), while rule 8 keeps that a missing file proves nothing,"
+           " dated-lockfile mechanics (gen/pins.py --run --full), while rules/run_provenance.md keeps that a missing file proves nothing,"
            " to say which file was used, and that the file the rule picks is a candidate",
            "Lead with what a default run does" not in h8 and h8.count("every answer leads with what a default run does") == 1
            and "(the paragraph after rule 13)" not in h8 and "Let the reader see how every claim is known" in h8
            and "Never cite the index as evidence" in h8 and "**9. Say what you did not check.**" in h8
-           and "No such file is left when an output script is run directly" not in h8 and "proves nothing" in h8
-           and "Say which file you used, or that the magpie4 that wrote the report is unknown" in h8
-           and "The file the rule picks is a candidate" in h8)
-    expect("the hub narrows searches of the model code: git grep or command grep -rwi --include='*.gms' on the folder that"
-           " holds the code, not a recursive search of the model root (one took 34 s), and keeps rule 9's search for an"
+           and "No such file is left when an output script is run directly" not in h8 and all(
+               x in flat4["rules/run_provenance.md"] for x in ("the absence of one proves nothing",
+               "Say which file you used, or that the magpie4 that wrote the report is unknown", "The file the rule picks is a candidate")))
+    expect("the hub narrows searches of the model code: git grep, from the model root, on the paths that hold the code and"
+           " config/ (the switch defaults), not a recursive search of the model root (one took 34 s), and keeps rule 9's search for an"
            " absence claim or a reader list",
-           "`git grep`" in h8 and "`command grep -rnwi --include='*.gms'`" in h8
+           "`git grep --untracked -nw NAME main.gms core modules config scripts` (`-nwi` for GAMS names" in h8 and "No output counts only if no error came" in h8
+           and "`no such path in the working tree` means the wrong folder" in h8
+           and "`command grep -rnw NAME main.gms start.R output.R core modules config scripts` (`-rnwi` for GAMS)" in h8
+           and "A search that gave an error" in h8
            and "not a recursive search of the model root" in h8 and "(rule 9's search)" not in h8
            and "for an absence claim or a reader list, use rule 9's search" in h8)
     hook = " ".join((REPO / "tools" / "context_hook.py").read_text(encoding="utf-8").split())
@@ -5629,8 +5934,8 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--magpie4-clone", type=Path, default=M4_CLONE,
                     help="the magpie4 clone it is built from (default: .cache/sources/magpie4)")
     ap.add_argument("--retry", action="store_true",
-                    help="delete the failure record and build now, even if a build timed out or was killed less than "
-                         "6 hours ago (the command does not retry by itself)")
+                    help="delete the failure record and build now, even if a build timed out, or was interrupted twice in a "
+                         "row, less than 6 hours ago (the command does not retry these by itself)")
     ap.add_argument("--layout", type=Path, metavar="DIR",
                     help="print only the old-layout check's state for the agent folder DIR (nothing when it is on the new"
                          " layout with nothing unfinished), and change nothing; for tests and rehearsals")

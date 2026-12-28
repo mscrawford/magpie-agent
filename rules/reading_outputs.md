@@ -7,7 +7,7 @@ magpie4 -> `report.mif`. The hub's rules hold throughout; this file adds the met
 
 A run folder sits under `output/` in the model root by default (`cfg$results_folder`), elsewhere if the user set
 it or moved it after the run (its `config.yml` keeps the original path as `results_folder`). As in the hub, model files are named from the model root, and
-commands run in the agent folder. GAMS writes `fulldata.gdx` with `Execute_Unload` in `core/calculations.gms`,
+commands run there. GAMS writes `fulldata.gdx` with `Execute_Unload` in `core/calculations.gms`,
 once per time step, after the postsolve phase of every module. Each write replaces the last, so the file holds the
 state after the last finished time step. R output scripts (`scripts/output/`) then write the reports and the
 gridded files. The folder also holds copies of input files, made at run start from a list in the configuration;
@@ -65,21 +65,22 @@ and the GAMS code that sets those symbols. Trace them in this order.
 
 ### 1. Fix the version
 
-Find which magpie4 wrote the report by hub rule 8: `python3 gen/pins.py --run <run-folder>`. Its `report writer`
-lines name, for each report in the folder, the magpie4 that wrote it, or say that it is unknown; with no report in
-the folder they name none. When none names the run's R session, a `run-end session` line names its magpie4, which ran
-the run-end output scripts and so is the code of the other files they wrote. Its magpie4 row says OTHER WRITER when
-one of these lines names a magpie4 not shown to be the run's `renv.lock`'s (another version or commit, a commit
-recorded on one side only, another kind of build). Read magpie4 only in its clone, `.cache/sources/magpie4/`. If the clone's row does not match, either say
-which version you read or offer the user `python3 gen/sync_magpie4_clone.py --renv-lock <lockfile>`, with the
-lockfile `gen/pins.py --run <run-folder> --full` names. Offer nothing for a row or a lockfile that says LOCAL BUILD
-(installed from a local folder): its code was that folder on the machine that installed it, perhaps with uncommitted changes, so it cannot
-be read here, and without a commit (no `RemoteSha`) the sync script refuses it; say which version you read and that.
-The same holds for SOURCE UNKNOWN (no record of where the build came from: it may be a local one).
-That command needs the network, and it replaces the only clone. Without `--renv-lock` it follows
-`../input/renv.lock`, the input data's lockfile, which can pin another magpie4 than the run's, else
-`../renv.lock`. `python3
-gen/sync_magpie4_clone.py --check` compares the clone only with that lockfile; take the verdict from `gen/pins.py`.
+Find which magpie4 wrote the report by hub rule 8: `python3 magpie-agent/gen/pins.py --run <run-folder>`. Its
+`report writer` lines name, for each report in the folder, the magpie4 that wrote it, or say that it is unknown; with no
+report in the folder they name none. When none names the run's R session, a `run-end session` line names its magpie4,
+which ran the run-end output scripts and so is the code of the other files they wrote. Its magpie4 row says OTHER WRITER
+when one of these lines names a magpie4 not shown to be the run's `renv.lock`'s (another version or commit, a commit
+recorded on one side only, another kind of build). Read magpie4 only in its clone, `.cache/sources/magpie4/`. If the
+clone's row does not match, either say which version you read or offer the user
+`python3 magpie-agent/gen/sync_magpie4_clone.py --renv-lock <lockfile>`, with the lockfile
+`python3 magpie-agent/gen/pins.py --run <run-folder> --full` names. Offer nothing for a row or a lockfile that says
+LOCAL BUILD (installed from a local folder): its code was that folder on the machine that installed it, perhaps with
+uncommitted changes, so it cannot be read here, and without a commit (no `RemoteSha`) the sync script refuses it; say
+which version you read and that. The same holds for SOURCE UNKNOWN (no record of where the build came from: it may be a
+local one). That command needs the network, and it replaces the only clone. Without `--renv-lock` it follows
+`input/renv.lock` in the model root, the input data's lockfile, which can pin another magpie4 than the run's, else the
+model root's `renv.lock`. `python3 magpie-agent/gen/sync_magpie4_clone.py --check` compares the clone only with that
+lockfile; take the verdict from `gen/pins.py`.
 
 ### 2. Use the index when it is served
 
@@ -129,7 +130,7 @@ answer, before the first line number you cite from it.
 
 Find the output script that wrote the file: `report.mif` comes from
 `scripts/output/rds_report.R`, which calls `getReport()`. The run's `config.yml` lists the output scripts started at
-run end; a script run later may have left a dated lockfile (hub rule 8). That
+run end; a script run later may have left a dated lockfile (`rules/run_provenance.md`). That
 function, in `R/getReport.R` of the clone, lists every `report<Topic>()` call the report makes. A report function
 that is neither on that list nor called from one on it does not write `report.mif`; other top-level functions use
 it for other reports. Other output scripts can append to `report.mif` later, so a variable with no source in
@@ -191,10 +192,10 @@ Check these before you read a difference as an effect of the scenario:
 - Model code: compare the runs' `full.gms` files and `config.yml` files. A start script can set more than the switch
   the user names (hub, "How to answer").
 - Input data: compare the `Used data set:` lines of each run's `info.txt` and the `md5sum:` line
-  after each (`grep -A1 'Used data set'`): the same name can come with another md5 sum (hub rule 8). Clusters, regions and
+  after each (`grep -A1 'Used data set' <run>/info.txt`): the same name can come with another md5 sum (`rules/run_provenance.md`). Clusters, regions and
   time steps come from the data and the configuration, so they can differ between runs.
-- magpie4: run `python3 gen/pins.py --run <run-folder>` for each run. Reports written by different versions differ
-  for reasons outside the model.
+- magpie4: run `python3 magpie-agent/gen/pins.py --run <run-folder>` for each run. Reports written by different versions
+  differ for reasons outside the model.
 - Status: read every time step's solver status in each run. A run with a failed step has `NA` from that step on, or
   an earlier end.
 - Units and meaning: read the unit in each report name, and each GDX symbol's unit in the declarations index. Know

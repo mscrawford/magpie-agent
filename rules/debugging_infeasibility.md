@@ -103,7 +103,7 @@ no single module's check can see it. Read what the scenario sets in `runscript_l
 switch it changes in `config/default.cfg`: some say that a value causes infeasibilities. Check the input data for the
 failing region and step (zeros, negative values, missing years). If an earlier run of the same scenario solved,
 compare the two runs' `full.gms` and the `Used data set:` lines of their `info.txt` with the `md5sum:` line after
-each (`grep -A1 'Used data set'`; the same name can come with another md5 sum) (hub rule 8) before you theorize.
+each (`grep -A1 'Used data set' <run>/info.txt`; the same name can come with another md5 sum: `rules/run_provenance.md`) before you theorize.
 
 ## 6. Penalty variables
 

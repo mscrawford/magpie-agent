@@ -90,8 +90,8 @@ Several sections of the code are written by the start scripts, between `R SECTIO
 markers: the module list in `modules/include.gms`, the realization lines in each `module.gms`, the phase lines in
 each `realization.gms`, the output declarations and definitions, the region- and cluster-dependent sets in the
 core, and a few module sets whose members are read from input files.
-`scripts/start_functions.R` regenerates them at every run start (with `gms::update_fulldataOutput`,
-`gms::update_modules_embedding` and its own set updates). Never edit inside these markers by hand: the next run
+`scripts/start_functions.R` regenerates them at every run start (`gms::update_fulldataOutput`,
+`gms::update_modules_embedding`), but the sets only when input data are downloaded. Never edit inside these markers by hand: a later run
 overwrites the edit. The same scripts rewrite switch defaults in `main.gms` and every `input.gms` (hub rule 8 and
 "How to answer", step 2).
 
@@ -258,9 +258,8 @@ run's value, and the committed code default can differ from the configuration. F
 All macros are defined in `core/macros.gms`, which `main.gms` includes before any module code. Macros named for a
 module (`m<NN>_<name>`) are defined there too. A macro is text substitution at compile time, so:
 
-- A macro can assign or fix. `m_boundfix(x, <domain>, <attribute>, <tolerance>)` fixes `x` at the attribute named by
-  its third argument (`l`, `lo` or `up`) wherever the two bounds are closer than the tolerance. A search that skips
-  macro arguments misses such writes (hub rule 4 and "When the index cannot help").
+- A macro can assign or fix: `m_boundfix` fixes the variable in its first argument where the two bounds lie very close
+  together. A search that skips macro arguments misses such writes (hub rule 4 and "When the index cannot help").
 - A macro body can use names that are not among its arguments (`ct`, `t2`, `j2` and others). It works only where
   those names are in scope and controlled, and the body decides which set it reads.
 - A macro body can hold constants (a step length, a horizon). Read the current body before you rely on an argument

@@ -5,7 +5,7 @@ status.py builds the product: it runs extract.R (R's own parser over the magpie4
 facts to build() here. By hand, from the agent folder (start R outside the model folder):
 
     Rscript --vanilla gen/magpie4_index/extract.R --clone .cache/sources/magpie4 --out <tmp>/raw.json
-    python3 gen/magpie4_index/gdx_readers.py --raw <tmp>/raw.json --out <dir>
+    python3 magpie-agent/gen/magpie4_index/gdx_readers.py --raw <tmp>/raw.json --out <dir>
 
 The product maps
   symbols           each GDX symbol name to the readGDX calls that read it: the function, file:line in the
@@ -657,7 +657,7 @@ HOW_TO_READ = [
     "generator version and a hash of its files, `built_by`). `source`: the clone it describes (`package`, "
     "`version`, `commit`, `dirty`: R/, NAMESPACE or DESCRIPTION differ from that commit, `content`: a hash of "
     "those files, `clone`: its folder). `r_version`: the R that parsed it. Every `file` and `line` is in that "
-    "clone, which may not be the magpie4 of a given run (gen/pins.py --run <run-folder> says which one wrote a "
+    "clone, which may not be the magpie4 of a given run (python3 magpie-agent/gen/pins.py --run <run-folder> says which one wrote a "
     "report).",
     "`symbols`: each name passed to readGDX, with its read entries. An entry's `function`, `file` and `line` give "
     "the readGDX call, or, for a name a caller passes in, the caller's call (`read_at` then names the readGDX "
@@ -679,7 +679,7 @@ HOW_TO_READ = [
     "the names. This is read from gdx2 " + GDX2_VERSION + ": with any other format, its readGDX meets a missing "
     "name with a warning when react is \"warning\" (its default), and returns NULL (or, among several names, "
     "leaves that one out); it stops only when react is \"error\"; it matches wildcards and types against the "
-    "GDX first. The lockfile that pins the magpie4 you read (`../input/renv.lock`, `../renv.lock` or a run's "
+    "GDX first. The lockfile that pins the magpie4 you read (the model root's `input/renv.lock` or `renv.lock`, or a run's "
     "`renv.lock`) may pin another gdx2 version, whose readGDX this tool has not checked, and this tool does not "
     "read gdx2. A try() or tryCatch() around the call is not taken into account.",
     "`conditional` and `conditions`: the readGDX call (or, for a name passed by a caller, that call) sits in an "

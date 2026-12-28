@@ -1,24 +1,44 @@
 # A finished run
 
 Load this before you answer a question about a finished run: which code, inputs or package versions it used. The
-hub's rule 8 names the run folder's records and holds the rules for reading them.
+run folder is the authority (hub rule 8). What its records show:
 
-`python3 gen/pins.py --run <run>` reports which code here is the run's, code base by code base: follow it (hub rule 8).
-It ends with the key rules, a short form of some rules below.
-`python3 gen/pins.py --locate <run> <name>...` finds module files, realizations and symbols in the run's `full.gms`
-in one call: each file's own lines in full.gms (found in place by comparison with the files at the run's commit),
-and whether the module file may be named beside them (`name beside: yes`) or cited alone (`cite alone: yes`: the
-run's text is the file at the commit and the file is unchanged since, the content test of command 1); for a symbol,
-its declaration and every line it occurs on, each with a label (a number without one has the label before it; file
-paths from the model root). Its last line is the citation rule, and where you ran it, it decides over every other
-test, the hub's included: cite `full.gms:N`; name a module file beside a full.gms line only where the line's label is
-`file:line` alone (that file's line at the run's commit: say "at the run's commit" where the symbol's line says this
-checkout changed the file since) or the line lies in the file's own lines, the `full.gms:a-b, ...` list that follows
-its name on a line that says `name beside: yes` (--all prints the whole list; say "at the run's commit" where that line
-says the file changed or was deleted since the run's commit); cite the module file alone only where its line says `cite
-alone: yes`; otherwise `full.gms:N` alone. Any other label allows the file only by that list; outside it, give
-`full.gms:N` alone. Copy its
-numbers rather than counting. What its phrases mean:
+- `runstatistics.rda` holds an R list `stats` (read it with R started as in the hub's "Sources outside the model"): the model
+  commit at run start (`stats$revision`) and the tree's `git status` then (`stats$status`), the run-end output window
+  (`stats$timeOutputStart` to `stats$timeOutputEnd`), and the R session of the run's end
+  (`stats$setup_info$sessionInfo`), whose magpie4 wrote a report modified inside that window when the run's
+  `submit.R` runs `output.R` in that session (the pins tool checks). Without `renv.lock`, take the
+  run's magpie4 from it.
+- `renv.lock` is written at run start. `output.R`, run in an active renv that is not the run's own, leaves a dated
+  `<date>__<scripts>__renv.lock`, at the run's end (dated inside the output window) or in a later output run, and
+  deletes the copy when it equals `renv.lock`; other ways of running output leave none (the pins command's `--full`
+  names them), so the absence of one proves nothing about a report written after the run ended. The pins command prints
+  the rule (its `dated lockfiles` line) for which file names the magpie4 that wrote a report, by the report's
+  modification time. Say which file you used, or that the magpie4 that wrote the report is unknown. The file the rule
+  picks is a candidate: a later rerun that left no file can have written it.
+- A run folder carries no input lockfile. When its `info.txt` names other data sets than `input/info.txt`, or a
+  name with another `md5sum:` (the line after it),
+  `index/r/` is not the run's code (it follows this checkout's pins). The `origin:` headers the run's `full.gms` keeps
+  name the madrat and package version that made each included input file; the pins rows say which clone is at those
+  versions. Other packages in the chain are unknown.
+- A run folder can be renamed after the run: its `config.yml` keeps the original path as `results_folder` (and the
+  run's `title`), and file names in the folder can carry that name.
+
+`python3 magpie-agent/gen/pins.py --run <run>` reports which code here is the run's, code base by code base: follow it
+(hub rule 8). It ends with the key rules, a short form of some rules below.
+`python3 magpie-agent/gen/pins.py --locate <run> <name>...` finds module files, realizations and symbols in the run's
+`full.gms` in one call: each file's own lines in full.gms (found in place by comparison with the files at the run's
+commit), and whether the module file may be named beside them (`name beside: yes`) or cited alone (`cite alone: yes`:
+the run's text is the file at the commit and the file is unchanged since, the content test of command 1); for a symbol,
+its declaration and every line it occurs on, each with a label (a number without one has the label before it; file paths
+from the model root). Its last line is the citation rule, and where you ran it, it decides over every other test, the
+hub's included: cite `full.gms:N`; name a module file beside a full.gms line only where the line's label is `file:line`
+alone (that file's line at the run's commit: say "at the run's commit" where the symbol's line says this checkout
+changed the file since) or the line lies in the file's own lines, the `full.gms:a-b, ...` list that follows its name on
+a line that says `name beside: yes` (--all prints the whole list; say "at the run's commit" where that line says the
+file changed or was deleted since the run's commit); cite the module file alone only where its line says
+`cite alone: yes`; otherwise `full.gms:N` alone. Any other label allows the file only by that list; outside it, give
+`full.gms:N` alone. Copy its numbers rather than counting. What its phrases mean:
 - Its first line names the run's commit: `held here` (this repository holds it, and every comparison below is with the
   files at that commit), `not held here` or `the run's commit is unknown: ...` (no committed text is read: no label
   names a file, and each file only `starts at full.gms:N`).
@@ -94,41 +114,42 @@ numbers rather than counting. What its phrases mean:
   one included. `its includes nest more than N deep`: a file that includes itself; nothing is compared, so cite
   `full.gms:N` alone.
 
-These commands, from this folder, show the records behind its lines (`<rev>` is `stats$revision`):
+These commands, from the model root, show the records behind its lines (`<rev>` is `stats$revision`):
 
-1. `git -C .. cat-file -e '<rev>^{commit}'`: succeeding shows only that this repository holds the run's commit, not
-   that the tree is the run's code; failing, nothing in the tree is shown to be the run's code. Once it succeeds,
-   whether one model file is unchanged since the run: `git -C .. rev-parse -q --verify '<rev>:./<file>' >/dev/null`
-   first (failing: the file is not at that commit; say so), then `GIT_NO_LAZY_FETCH=1 GIT_ALLOW_PROTOCOL=none git -C
-   .. cat-file --filters '<rev>:./<file>' | cmp - ../<file>`: 0 unchanged, 1 changed, 2 the working file is missing;
-   after an error from git, say "could not read the committed file (partial clone, offline)", never that it is
-   absent or changed. A file the run's start had changed (`stats$status`; the pins `gams` line lists them) is not the
-   run's code either.
-2. `git -C .. diff --no-renames --relative --name-status '<rev>' HEAD -- modules core main.gms config scripts start.R output.R`: the
-   committed differences between the run's commit and HEAD (`D`: a file only the run's side has), with paths for
+1. `git cat-file -e '<rev>^{commit}'`: succeeding shows only that this repository holds the run's commit, not that the
+   tree is the run's code; failing, nothing in the tree is shown to be the run's code. Once it succeeds, whether one
+   model file is unchanged since the run: `git rev-parse -q --verify '<rev>:./<file>' >/dev/null` first (failing: the
+   file is not at that commit; say so), then
+   `GIT_NO_LAZY_FETCH=1 GIT_ALLOW_PROTOCOL=none git cat-file --filters '<rev>:./<file>' | cmp - <file>`: 0 unchanged, 1
+   changed, 2 the working file is missing; after an error from git, say "could not read the committed file (partial
+   clone, offline)", never that it is absent or changed. A file the run's start had changed (the two lists
+   `modified at start` and `untracked at start` of the pins report, from `stats$status`) is not the run's code either.
+2. `git diff --no-renames --relative --name-status '<rev>' HEAD -- modules core main.gms config scripts start.R output.R`:
+   the committed differences between the run's commit and HEAD (`D`: a file only the run's side has), with paths for
    command 1, over more paths than the pins `gams` line, which compares `modules/`, `core/` and `main.gms` only. It
-   leaves out uncommitted edits: the tree's, and the run's own at its start (`stats$status`; the pins `gams` line
-   lists them, those outside the three paths in a plain list).
+   leaves out uncommitted edits: the tree's, and the run's own at its start (`modified at start` and
+   `untracked at start` in the pins report name every one; after `not listed` the run's untracked files are unknown).
 3. A setting the run used: `grep -n '<name>' <run>/full.gms` (the run's main.gms and every input.gms as it ran them,
-   includes expanded), beside the same line at the run's commit (`GIT_NO_LAZY_FETCH=1 GIT_ALLOW_PROTOCOL=none git -C
-   .. show '<rev>:./<file>'`; an error as in command 1). A later line can reset a value: search the name to the end
-   of the file (`fulldata.gdx` holds a parameter's or scalar's value at the end of the run, not a `$setglobal` switch). A value its `config.yml` sets is the start scripts' rewrite,
-   as are the sections they regenerate (the `regenerated_at_run_start` files, the output sections, the module
-   embedding and `main.gms`'s info block); any other difference in a setting of `main.gms` or an `input.gms` is an
-   edit. When the commit is held, say which.
+   includes expanded), beside the same line at the run's commit
+   (`GIT_NO_LAZY_FETCH=1 GIT_ALLOW_PROTOCOL=none git show '<rev>:./<file>'`; an error as in command 1). A later line can
+   reset a value: search the name to the end of the file (`fulldata.gdx` holds a parameter's or scalar's value at the
+   end of the run, not a `$setglobal` switch). A value its `config.yml` sets is the start scripts' rewrite, as are the
+   sections they regenerate (the `regenerated_at_run_start` files, the output sections, the module embedding and
+   `main.gms`'s info block); any other difference in a setting of `main.gms` or an `input.gms` is an edit. When the
+   commit is held, say which.
 4. `grep 'origin:' <run>/full.gms | sort | uniq -c`: the `origin:` header lines of the run's input files; one ending
    in `(madrat ... | <package> ...)` names the versions that made that file, others a script or a manual source. Files
    without such a line (about a fifth on two real runs) are not listed, so a file missing here may still be included.
 5. `python3 -c "import glob,json,sys; d=sys.argv[1]; [print(f.rsplit('/',1)[-1], {k: json.load(open(f))['Packages']['magpie4'].get(k) for k in ('Version','Source','RemoteType','RemoteUrl','RemoteSha')}) for f in [d+'/renv.lock']+sorted(glob.glob(d+'/*__renv.lock'))]" <run>`:
    the magpie4 recorded at run start (`renv.lock`) and at each later output run (`*__renv.lock`), by file name.
-6. `grep -A1 'Used data set' <run>/info.txt ../input/info.txt`: the run's data sets and md5 sums beside those on
+6. `grep -A1 'Used data set' <run>/info.txt input/info.txt`: the run's data sets and md5 sums beside those on
    disk; a shared name with another md5 sum is other data.
 
 Three traps. A policy input that is all zero, with a header calling it a dummy file, is a placeholder the start
 scripts may recompute before the run (the `regenerated_at_run_start` product names the switch and each test): for a
 finished run, read the values in its `full.gms`, written after that step; never say a policy does nothing from the
-file on disk. `../input/source_files.log` lists the data sets unpacked in `../input/`, the current ones first: they
-need not be a run's (command 6); `../input/info.txt` names the current ones, and archives (`.tgz`) lying in `../input/`
+file on disk. `input/source_files.log` lists the data sets unpacked in `input/`, the current ones first: they
+need not be a run's (command 6); `input/info.txt` names the current ones, and archives (`.tgz`) lying in `input/`
 can be older. When command 1 fails, today's `scripts/`, `start.R` and `output.R` are not the run's
 either (pins compares only `modules/`, `core/` and `main.gms`): read the run's `full.gms` and `submit.R`, and call the
 rest unknown. When the run folder has no `full.gms`, a value its `config.yml` does not give is unknown unless the run's

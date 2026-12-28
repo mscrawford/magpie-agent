@@ -15,13 +15,13 @@ angle-bracketed placeholder is exempt by design. Only concrete user/project
 names are flagged.
 
 Usage:
-    python3 tools/check_local_paths.py              # scan tracked files (mode: tracked)
-    python3 tools/check_local_paths.py --untracked  # tracked files plus untracked ones git does not
+    python3 magpie-agent/tools/check_local_paths.py              # scan tracked files (mode: tracked)
+    python3 magpie-agent/tools/check_local_paths.py --untracked  # tracked files plus untracked ones git does not
                                                     # ignore (mode: tracked+untracked): run it before
                                                     # `git add`, so a new file cannot pass vacuously
-    python3 tools/check_local_paths.py --files A B  # only the named files, any suffix (mode: files)
-    python3 tools/check_local_paths.py --verbose    # list every hit
-    python3 tools/check_local_paths.py --self-test  # positive+negative control
+    python3 magpie-agent/tools/check_local_paths.py --files A B  # only the named files, any suffix (mode: files)
+    python3 magpie-agent/tools/check_local_paths.py --verbose    # list every hit
+    python3 magpie-agent/tools/check_local_paths.py --self-test  # positive+negative control
 
 In tracked mode the report also counts the untracked files it did NOT scan, of any suffix. Every
 mode counts and names the files it skipped: a suffix outside SCAN_SUFFIXES, a path git lists that is
@@ -271,7 +271,7 @@ def self_test() -> int:
     # something that exempts everything.
     real = ALLOWLIST
     try:
-        globals()["ALLOWLIST"] = Path("/nonexistent/allowlist.json")
+        globals()["ALLOWLIST"] = Path(__file__).resolve().parent / "no-such-folder" / "allowlist.json"      # /nonexistent is "permission denied" on some clusters
         if load_allowlist() != {"entries": []}:
             print("SELF-TEST FAIL: load_allowlist() on a missing file did not return an empty allowlist")
             return 1

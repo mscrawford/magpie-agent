@@ -330,7 +330,7 @@ INCLUDE_RE = re.compile(r'^\s*(?:(\$if\w*\s+[^$]*?)\s*)?\$include\s+"([^"]+)"', 
 GUARD_KEY_RE = re.compile(r'^\$if\w*\s+(not\s+)?"%(\w+)%"\s*==\s*"([^"]*)"\s*$', re.I)
 GUARD_EXIST_RE = re.compile(r'^\$if\w*\s+(not\s+)?exist\s+"([^"]+)"\s*$', re.I)
 SETGLOBAL_RE = re.compile(r"^\$setglobal\s+(\w+)\s*(.*?)\s*$", re.I)
-CFG_ANY_RE = re.compile(r'^\s*cfg\$gms\$(\w+)\s*(?:<-|=)\s*("([^"]*)"|[^#\s]+)')
+CFG_ANY_RE = re.compile(r'^\s*cfg\$gms\$(\w+)\s*(?:<-|=)\s*(["\']([^"\']*)["\']|[^#\s]+)')
 
 
 def _cfg_values(root: Path) -> dict[str, str]:
@@ -342,7 +342,7 @@ def _cfg_values(root: Path) -> dict[str, str]:
                 continue
             m = CFG_ANY_RE.match(line)
             if m:
-                out.setdefault(m.group(1), m.group(3) if m.group(3) is not None else m.group(2))
+                out[m.group(1)] = m.group(3) if m.group(3) is not None else m.group(2)
     return out
 
 

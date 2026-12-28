@@ -98,7 +98,7 @@ whole list, so a caller can use a child's weight or unit.
    for each file. Its `_schema_doc` defines the fields: `in_magpie` means the file lies in an input folder, not that
    GAMS reads it; for a `dynamic` entry, read the full function to see how the name is built. A file the map does not
    list: search the full functions in the clones for the literal file name, then for the name without its prefix,
-   and search `../scripts` for the file name: the model's own scripts write some inputs (a calibration the start
+   and search `scripts` for the file name: the model's own scripts write some inputs (a calibration the start
    scripts can run writes into a module's `input/` folder). If nothing is found, say that no producer was found; do
    not invent one. The clustered `.mz` case is in the hub.
 
@@ -114,7 +114,7 @@ whole list, so a caller can use a child's weight or unit.
    of `rev`. A collection made by `retrieveData` is named
    `[WARNINGS<n>_]rev<rev><dev>_<region code>[-<code>...]_[<hash>_]<model, lower case>[_debug][_<tag>].tgz`.
    `<hash>` (or a word label made from it) covers every argument of the full function but `rev` and `dev`, and is
-   absent when there is none; `<tag>` is returned by the full function. The archive names in `../input/info.txt`
+   absent when there is none; `<tag>` is returned by the full function. The archive names in `input/info.txt`
    therefore give `rev`, `dev` and the full function. Do not judge a producer from an archive's name: read the
    `origin:` headers of its files.
 4. **The calc chain.** Follow every `calcOutput`, `readSource` and `toolGetMapping` in the calc function to the
@@ -177,7 +177,7 @@ line quoted, the condition, and what satisfies it (the signature default, a valu
 sets). Do not collapse the list into one verdict: a function reached by several paths is active if any path's gates hold.
 
 The arguments of a full function are set by whoever calls `retrieveData`, usually outside the model repository, so
-finding no such call in `../scripts` is expected. Read `rev` and `dev` from the archive name. A branch that no script
+finding no such call in `scripts` is expected. Read `rev` and `dev` from the archive name. A branch that no script
 you can see selects is latent in the checkout you can see; say that scope.
 
 ## Versions

@@ -12,12 +12,12 @@ local to the checkout, beside the clone it describes). `--check` compares that
 record with the lockfile to tell whether the lockfile changed since the sync.
 Which clone matches what a user runs is judged by gen/pins.py, not here.
 
-Usage (from the agent repository, where .. is the model root):
-  python3 gen/sync_magpie4_clone.py             # clone/update to pinned SHA
-  python3 gen/sync_magpie4_clone.py --check     # SHA alignment only, no changes
-  python3 gen/sync_magpie4_clone.py --renv-lock PATH  # explicit renv.lock
-  python3 gen/sync_magpie4_clone.py --allow-head-fallback  # accept HEAD if SHA+tag both unavailable (default: refuse)
-  python3 gen/sync_magpie4_clone.py --self-test # offline controls of the pin record and its canary
+Usage (from the model root):
+  python3 magpie-agent/gen/sync_magpie4_clone.py             # clone/update to pinned SHA
+  python3 magpie-agent/gen/sync_magpie4_clone.py --check     # SHA alignment only, no changes
+  python3 magpie-agent/gen/sync_magpie4_clone.py --renv-lock PATH  # explicit renv.lock
+  python3 magpie-agent/gen/sync_magpie4_clone.py --allow-head-fallback  # accept HEAD if SHA+tag both unavailable (default: refuse)
+  python3 magpie-agent/gen/sync_magpie4_clone.py --self-test # offline controls of the pin record and its canary
 
 Idempotent: re-running while already at the pinned SHA is a no-op.
 
@@ -40,6 +40,10 @@ import subprocess
 import sys
 from datetime import datetime, timezone
 from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import model_root  # noqa: E402
+from agent_commands import M4_SYNC_CMD  # noqa: E402
 
 PACKAGE = "magpie4"
 REPO_URL = f"https://github.com/pik-piam/{PACKAGE}.git"
@@ -70,10 +74,13 @@ def resolve_renv_lock(agent_dir, explicit_path):
             sys.exit(f"--renv-lock: file not found at {p}")
         return p
 
-    candidates = [
-        agent_dir / ".." / "input" / "renv.lock",
-        agent_dir / ".." / "renv.lock",
-    ]
+    root = Path(agent_dir) / ".."
+    if Path(agent_dir).resolve() == model_root.REPO:         # the model the user stands in, also through a link
+        root = model_root.default_root()
+        warning = model_root.elsewhere(root)
+        if warning:                                          # this script takes no --magpie-root
+            print(warning.replace("add --magpie-root", "give --renv-lock with the file input/renv.lock in"), file=sys.stderr)
+    candidates = [root / "input" / "renv.lock", root / "renv.lock"]
     for c in candidates:
         resolved = c.resolve()
         if resolved.exists():
@@ -153,7 +160,7 @@ def pin_canary(agent_dir, lock_path):
     pins_file = pin_file(agent_dir)
     if not pins_file.is_file():
         return True, (f"pin canary: not checked - no pin record at {PIN_RECORD}: "
-                      f"run python3 gen/sync_magpie4_clone.py once to write it")
+                      f"run {M4_SYNC_CMD} once to write it")
     try:
         stored_hash = json.loads(pins_file.read_text()).get("lock_file_sha256", "")
     except (ValueError, AttributeError):
@@ -241,9 +248,9 @@ def self_test():
         written.write_text("[]")
         ok4, msg4 = pin_canary(agent, lock)
         check("an unreadable record fails the canary", not ok4 and "UNREADABLE" in msg4)
-    # every file of this repository the docstring names is one of these (paths under .cache/ and the model's
+    # every file of this repository the docstring names (from the model root, or from here) is one of these (paths under .cache/ and the model's
     # input/ are outside the tracked tree); an older layout's path fails here
-    named = {t for t in (x.rstrip(".") for x in re.findall(r"[\w.-]+(?:/[\w.-]+)+", __doc__ or ""))
+    named = {t.removeprefix("magpie-agent/") for t in (x.rstrip(".") for x in re.findall(r"[\w.-]+(?:/[\w.-]+)+", __doc__ or ""))
              if re.search(r"\.(py|md|json|R|sh)$", t) and not t.startswith((".cache/", "input/"))}
     check("the docstring names no file of this repository but gen/pins.py and this script",
           named == {"gen/pins.py", "gen/sync_magpie4_clone.py"})
@@ -377,7 +384,7 @@ def self_test_main(check):
             pin_file(agent).unlink()
             code, out = call(L + ["--check"], agent, url)
             check("main --check with no pin record: exit 0, and it says how to write one",
-                  code == 0 and f"no pin record at {PIN_RECORD}: run python3 gen/sync_magpie4_clone.py once" in out)
+                  code == 0 and f"no pin record at {PIN_RECORD}: run {M4_SYNC_CMD} once" in out)
 
             missing = "0" * 40
             lockfile(missing, version="1.0")

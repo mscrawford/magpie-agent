@@ -11,9 +11,9 @@ goes the other way: `unknown_module` flags a module directory name (`<NN>_<name>
 module of the tree, a name that is wrong rather than merely tree-bound. The report's coverage line
 says how many files were scanned and how many module directory names were checked.
 
-    python3 tools/tree_fact_check.py --products DIR [--files f1 f2 ... | --list FILE | --layers L,L]
+    python3 magpie-agent/tools/tree_fact_check.py --products DIR [--files f1 f2 ... | --list FILE | --layers L,L]
                                                    [--allowlist FILE] [--json OUT]
-    python3 tools/tree_fact_check.py --self-test
+    python3 magpie-agent/tools/tree_fact_check.py --self-test
 
 The default scan set is derived from tools/partition.py (layers framework + split), never from a
 hand list: an earlier hand list scanned files the partition no longer had and omitted three command

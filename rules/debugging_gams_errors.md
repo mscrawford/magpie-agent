@@ -52,7 +52,7 @@ almost all follow from one or two root errors near the top. Do not start from th
    marker line, so this works:
 
    ```bash
-   command grep -oE '^\*\*\*\* +[0-9]+  ' full.lst | sort | uniq -c | sort -rn
+   command grep -oE '^\*\*\*\* +[0-9]+  ' <run>/full.lst | sort | uniq -c | sort -rn
    ```
 
    With `errmsg=0` the messages are listed at the end of the compilation output.
@@ -90,7 +90,7 @@ To find the statement:
 - look at the values of the symbols the statement uses:
 
   ```bash
-  gdxdump fulldata.gdx symb=<name> format=csv | head
+  gdxdump <run>/fulldata.gdx symb=<name> format=csv | head
   ```
 
   The zero, `Undf` or missing year behind the `log` or the division names the module that holds the bad value. A GDX

@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """check_semantic_invariance.py - did a prose rewrite change form but not meaning?
 
-    python3 tools/check_semantic_invariance.py --git-diff REF PATH [PATH ...] [--strict] [--magpie-root DIR]
-    python3 tools/check_semantic_invariance.py --before OLD.md --after NEW.md [--strict] [--magpie-root DIR]
-    python3 tools/check_semantic_invariance.py --self-test
+    python3 magpie-agent/tools/check_semantic_invariance.py --git-diff REF PATH [PATH ...] [--strict] [--magpie-root DIR]
+    python3 magpie-agent/tools/check_semantic_invariance.py --before OLD.md --after NEW.md [--strict] [--magpie-root DIR]
+    python3 magpie-agent/tools/check_semantic_invariance.py --self-test
 
 Use it on trims and rewrites of the hand-written prose: `AGENT.md`, `rules/*.md`, `commands/*.md`, for
 example `--git-diff HEAD rules/gams_magpie_conventions.md` before committing a rewrite of that file.

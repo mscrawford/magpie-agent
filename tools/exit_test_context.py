@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """exit_test_context.py - the scripted exit test of the context check.
 
-    python3 tools/exit_test_context.py              the scenario, then the scenario against each mutant
-    python3 tools/exit_test_context.py --no-mutants the scenario alone
+    python3 magpie-agent/tools/exit_test_context.py              the scenario, then the scenario against each mutant
+    python3 magpie-agent/tools/exit_test_context.py --no-mutants the scenario alone
 
 The hub tells the agent to run the status command and to treat whatever it read under an old context token
 as void; gen/status.py prints the token and rebuilds a stale index, and tools/context_hook.py tells the agent
@@ -100,9 +100,9 @@ MUTANTS = {
     "hook-git-lock": ("gen/gams_index/common.py", '["git", "--no-optional-locks", "-C", str(root), "status"',
                       '["git", "-C", str(root), "status"'),
     "status-stale": ("gen/status.py",
-                     '    state, why = builder.check_index(out, root, agent_root, ident)\n    if state == "fresh":\n'
+                     '    state, why = builder.check_index(out, root, ident)\n    if state == "fresh":\n'
                      "        return state, why, ident\n",
-                     '    state, why = builder.check_index(out, root, agent_root, ident)\n    if state in ("fresh", "stale"):\n'
+                     '    state, why = builder.check_index(out, root, ident)\n    if state in ("fresh", "stale"):\n'
                      '        return "fresh", why, ident\n'),
     "build-tree-hash": ("gen/gams_index/build.py",
                         '    if man.get("tree", {}).get("content_hash") != ident["content_hash"]:\n',

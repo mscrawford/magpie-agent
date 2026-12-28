@@ -15,7 +15,7 @@
 # `name <-\n  function(...)` definition form natively (old bug B-3).
 #
 # Outputs, in index/r/ at the top of the combined repository (gitignored; built and
-# kept fresh by `python3 gen/status.py`), or in the directory `--out DIR` names:
+# kept fresh by `python3 magpie-agent/gen/status.py`), or in the directory `--out DIR` names:
 #   functions.json        — every madrat-convention function definition
 #   callgraph.json        — calcOutput()/readSource() dispatch edges (from -> to)
 #   unresolved_calls.json — calcOutput/readSource calls with a non-literal type
@@ -48,7 +48,7 @@ dir.create(index_dir, showWarnings = FALSE, recursive = TRUE)
 
 pins_path <- file.path(agent_dir, "project", "version_pins.json")
 if (!file.exists(pins_path)) {
-  stop("project/version_pins.json not found — run scripts/clone_packages.py first.")
+  stop("project/version_pins.json not found - from the model root, run python3 magpie-agent/preproc/scripts/clone_packages.py first.")
 }
 pins <- fromJSON(pins_path)
 
@@ -377,4 +377,4 @@ write_json(list(
 ), file.path(index_dir, "build_log.json"), pretty = TRUE, auto_unbox = TRUE)
 
 cat("Wrote functions.json, callgraph.json, unresolved_calls.json, build_log.json to", index_dir, "\n")
-cat("Boundary mapping is built separately: Rscript --vanilla preproc/scripts/boundary_map_builder.R\n")
+cat("The boundary map is built separately; python3 magpie-agent/gen/status.py, from the model root, builds both.\n")
